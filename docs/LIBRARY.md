@@ -300,7 +300,8 @@ CompositionLocalProvider(LocalExternalResolver provides libraries) {
 ```
 
 It finds classes and objects, a package's top-level functions and properties, and members of the values library code
-returns, with named and default arguments. Library composables run too, with their default arguments, value class
+returns, with named and default arguments. Properties are read through public members only, so `zoneId.id` calls
+`ZoneId.getId()`. Library composables run too, with their default arguments, value class
 parameters (`Color`, `Dp`) and content lambdas written in the preview. Imported members (`import a.Settings.isDark`)
 work, and a name imported from a library wins over a binding of the same name, as in Kotlin. Project objects passed
 to a library interface parameter (`class FakeSettings : Settings`) are forwarded to their own members, and to the

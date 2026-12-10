@@ -1207,6 +1207,7 @@ public class Interpreter(
 
             is LambdaValue, is FunctionRef, is MemberRef -> if (name == "invoke") return Target.Value(receiver)
         }
+        localExtension(name, receiver, env)?.let { return Target.UserFunction(it.decl, receiver, it.closure) }
         resolveExtension(name, receiver, args, env)?.let {
             return Target.UserFunction(it, receiver, null)
         }
@@ -1244,6 +1245,15 @@ public class Interpreter(
                 // `rememberDraggableScroller(…, scroll = …)` inside the extension of the same name.
                     ?: candidates.firstOrNull()?.takeUnless { hasFittingTopLevel(name, args, env) }
             }
+
+    /** A local extension function declared in an enclosing body, e.g. `fun Color.fade() = …`, that takes [receiver]. */
+    private fun localExtension(name: String, receiver: Any?, env: Env): FunctionRef? {
+        val ref = env.find(name) as? FunctionRef ?: return null
+        val type = ref.decl.receiver ?: return null
+        val takes = baseTypeName(type.text) in ref.decl.typeParameters ||
+            isExtensionReceiver(receiver, type, ref.decl.isCompanion)
+        return ref.takeIf { takes }
+    }
 
     /** True when [env]'s file has a top-level function [name] without a receiver whose parameters take [args]. */
     private fun hasFittingTopLevel(name: String, args: CallArgs, env: Env): Boolean =

@@ -60,6 +60,7 @@ internal class Builtins(private val interpreter: Interpreter) {
 
     fun globalValue(name: String): Any = when (name) {
         "PI" -> PI
+        "TAU" -> 2 * PI
         "E" -> E
         "Unit" -> Unit
         // For their constants, e.g. `Float.NaN` and `Int.MAX_VALUE`.
@@ -422,6 +423,8 @@ internal class Builtins(private val interpreter: Interpreter) {
             } else {
                 s.removeSurrounding(str(a[0]))
             }
+            "trimIndent" -> s.trimIndent()
+            "trimMargin" -> s.trimMargin(str(a.getOrNull(0) ?: args.named["marginPrefix"] ?: "|"))
             "trimStart" -> s.trimStart()
             "trimEnd" -> s.trimEnd()
             "substring" -> if (a.size > 1) s.substring(

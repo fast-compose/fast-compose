@@ -170,6 +170,27 @@ private fun Registry.textStyles() {
             lineBreak = a.typed("lineBreak", LineBreak.Unspecified),
         )
     }
+    function(
+        "TextStyle(brush, alpha, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, " +
+            "textDecoration, shadow, textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
+    ) { a ->
+        TextStyle(
+            brush = a.typedOrNull<Brush>("brush"),
+            alpha = a.float("alpha", Float.NaN),
+            fontSize = a.sp("fontSize"),
+            fontWeight = a.typedOrNull<FontWeight>("fontWeight"),
+            fontStyle = a.typedOrNull<FontStyle>("fontStyle"),
+            fontFamily = a.typedOrNull<FontFamily>("fontFamily"),
+            letterSpacing = a.sp("letterSpacing"),
+            background = a.color("background"),
+            textDecoration = a.typedOrNull<TextDecoration>("textDecoration"),
+            shadow = a.typedOrNull<Shadow>("shadow"),
+            textAlign = a.typed("textAlign", TextAlign.Unspecified),
+            lineHeight = a.sp("lineHeight"),
+            lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle"),
+            lineBreak = a.typed("lineBreak", LineBreak.Unspecified),
+        )
+    }
     value("TextStyle", TextStyle.Companion)
     type<PreviewPlatformTextStyle>("PlatformTextStyle")
     function("PlatformTextStyle(includeFontPadding)") { _ -> PreviewPlatformTextStyle }

@@ -9,7 +9,7 @@ Numbers are for version 0.3.0, checked against the Jetpack Compose 1.12 API (Com
 ## What it can run
 
 **Kotlin.** Functions, default and named arguments, lambdas (also labeled), classes with secondary constructors, data
-classes, objects, enums, interfaces, type aliases, extension functions and properties, `when`, ranges, string templates, destructuring, `try`/`catch`/`throw`, collections
+classes, objects, enums, interfaces, type aliases, extension functions and properties (also local ones), `when`, ranges, string templates, destructuring, `try`/`catch`/`throw`, collections
 and their common operations, delegated properties (`by remember`), and coroutines (`LaunchedEffect`, `launch`,
 `delay`, `suspend` functions, `Flow`).
 
@@ -71,7 +71,8 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 
 Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
 groups, toggle buttons, FAB menus, loading indicators, floating toolbars and flexible app bars), the state-based
-text fields, sliders, search bars and list items, carousels and selectable menu items. Common components not
+text fields, sliders, search bars and list items, carousels and selectable menu items. Foundation 1.13's polygon
+shapes (`PolygonShape`, `MorphPolygonShape`, `toPolygonShape()`) and input length limits are covered too. Common components not
 covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `SecureTextField`.
 
 ### Modifiers

@@ -10,31 +10,16 @@ import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.Registry
 
 /**
- * Theme builders: `lightColorScheme`, `darkColorScheme`, `Typography` and `Shapes`. Values that are not passed keep
+ * Theme builders: `lightColorScheme`, `darkColorScheme`, `ColorScheme.copy`, `Typography` and `Shapes`. Values that are not passed keep
  * their Material defaults.
  */
 internal fun Registry.themes() {
     type<ColorScheme>("ColorScheme")
     type<Typography>("Typography")
     type<Shapes>("Shapes")
-    function(
-        "lightColorScheme(primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary, secondary, onSecondary, " +
-            "secondaryContainer, onSecondaryContainer, tertiary, onTertiary, tertiaryContainer, " +
-            "onTertiaryContainer, background, onBackground, surface, onSurface, surfaceVariant, " +
-            "onSurfaceVariant, surfaceTint, inverseSurface, inverseOnSurface, error, onError, errorContainer, " +
-            "onErrorContainer, outline, outlineVariant, scrim, surfaceBright, surfaceContainer, " +
-            "surfaceContainerHigh, surfaceContainerHighest, surfaceContainerLow, surfaceContainerLowest, " +
-            "surfaceDim)",
-    ) { a -> a.colorScheme(lightColorScheme()) }
-    function(
-        "darkColorScheme(primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary, secondary, onSecondary, " +
-            "secondaryContainer, onSecondaryContainer, tertiary, onTertiary, tertiaryContainer, " +
-            "onTertiaryContainer, background, onBackground, surface, onSurface, surfaceVariant, " +
-            "onSurfaceVariant, surfaceTint, inverseSurface, inverseOnSurface, error, onError, errorContainer, " +
-            "onErrorContainer, outline, outlineVariant, scrim, surfaceBright, surfaceContainer, " +
-            "surfaceContainerHigh, surfaceContainerHighest, surfaceContainerLow, surfaceContainerLowest, " +
-            "surfaceDim)",
-    ) { a -> a.colorScheme(darkColorScheme()) }
+    function("lightColorScheme(" + SCHEME_BUILDER_PARAMS + ")") { a -> a.colorScheme(lightColorScheme()) }
+    function("darkColorScheme(" + SCHEME_BUILDER_PARAMS + ")") { a -> a.colorScheme(darkColorScheme()) }
+    member<ColorScheme>("copy(" + SCHEME_COPY_PARAMS + ")") { scheme, a -> a.colorScheme(scheme) }
     function(
         "Typography(displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, " +
             "titleLarge, titleMedium, titleSmall, bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, " +
@@ -42,6 +27,30 @@ internal fun Registry.themes() {
     ) { a -> a.typography(Typography()) }
     function("Shapes(extraSmall, small, medium, large, extraLarge)") { a -> a.shapes(Shapes()) }
 }
+
+/** Parameters of `lightColorScheme` and `darkColorScheme`, in Material's order. */
+private const val SCHEME_BUILDER_PARAMS =
+    "primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary, secondary, onSecondary, " +
+        "secondaryContainer, onSecondaryContainer, tertiary, onTertiary, tertiaryContainer, onTertiaryContainer, " +
+        "background, onBackground, surface, onSurface, surfaceVariant, onSurfaceVariant, surfaceTint, inverseSurface, " +
+        "inverseOnSurface, error, onError, errorContainer, onErrorContainer, outline, outlineVariant, scrim, " +
+        "surfaceBright, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest, surfaceContainerLow, " +
+        "surfaceContainerLowest, surfaceDim, " +
+        "primaryFixed, primaryFixedDim, onPrimaryFixed, onPrimaryFixedVariant, secondaryFixed, secondaryFixedDim, " +
+        "onSecondaryFixed, onSecondaryFixedVariant, tertiaryFixed, tertiaryFixedDim, onTertiaryFixed, " +
+        "onTertiaryFixedVariant"
+
+/** Parameters of `ColorScheme.copy`, in Material's order: `surfaceDim` comes before the containers. */
+private const val SCHEME_COPY_PARAMS =
+    "primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary, secondary, onSecondary, " +
+        "secondaryContainer, onSecondaryContainer, tertiary, onTertiary, tertiaryContainer, onTertiaryContainer, " +
+        "background, onBackground, surface, onSurface, surfaceVariant, onSurfaceVariant, surfaceTint, inverseSurface, " +
+        "inverseOnSurface, error, onError, errorContainer, onErrorContainer, outline, outlineVariant, scrim, " +
+        "surfaceBright, surfaceDim, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest, " +
+        "surfaceContainerLow, surfaceContainerLowest, " +
+        "primaryFixed, primaryFixedDim, onPrimaryFixed, onPrimaryFixedVariant, secondaryFixed, secondaryFixedDim, " +
+        "onSecondaryFixed, onSecondaryFixedVariant, tertiaryFixed, tertiaryFixedDim, onTertiaryFixed, " +
+        "onTertiaryFixedVariant"
 
 private fun Args.colorScheme(base: ColorScheme): ColorScheme = base.copy(
         primary = color("primary", base.primary),
@@ -80,6 +89,18 @@ private fun Args.colorScheme(base: ColorScheme): ColorScheme = base.copy(
         surfaceContainerLow = color("surfaceContainerLow", base.surfaceContainerLow),
         surfaceContainerLowest = color("surfaceContainerLowest", base.surfaceContainerLowest),
         surfaceDim = color("surfaceDim", base.surfaceDim),
+        primaryFixed = color("primaryFixed", base.primaryFixed),
+        primaryFixedDim = color("primaryFixedDim", base.primaryFixedDim),
+        onPrimaryFixed = color("onPrimaryFixed", base.onPrimaryFixed),
+        onPrimaryFixedVariant = color("onPrimaryFixedVariant", base.onPrimaryFixedVariant),
+        secondaryFixed = color("secondaryFixed", base.secondaryFixed),
+        secondaryFixedDim = color("secondaryFixedDim", base.secondaryFixedDim),
+        onSecondaryFixed = color("onSecondaryFixed", base.onSecondaryFixed),
+        onSecondaryFixedVariant = color("onSecondaryFixedVariant", base.onSecondaryFixedVariant),
+        tertiaryFixed = color("tertiaryFixed", base.tertiaryFixed),
+        tertiaryFixedDim = color("tertiaryFixedDim", base.tertiaryFixedDim),
+        onTertiaryFixed = color("onTertiaryFixed", base.onTertiaryFixed),
+        onTertiaryFixedVariant = color("onTertiaryFixedVariant", base.onTertiaryFixedVariant),
 )
 
 private fun Args.typography(base: Typography): Typography = base.copy(

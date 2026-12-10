@@ -78,8 +78,10 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -874,6 +876,18 @@ private fun Registry.materialCore() {
         "scrim" to { it.scrim },
         "surfaceBright" to { it.surfaceBright },
         "surfaceDim" to { it.surfaceDim },
+        "primaryFixed" to { it.primaryFixed },
+        "primaryFixedDim" to { it.primaryFixedDim },
+        "onPrimaryFixed" to { it.onPrimaryFixed },
+        "onPrimaryFixedVariant" to { it.onPrimaryFixedVariant },
+        "secondaryFixed" to { it.secondaryFixed },
+        "secondaryFixedDim" to { it.secondaryFixedDim },
+        "onSecondaryFixed" to { it.onSecondaryFixed },
+        "onSecondaryFixedVariant" to { it.onSecondaryFixedVariant },
+        "tertiaryFixed" to { it.tertiaryFixed },
+        "tertiaryFixedDim" to { it.tertiaryFixedDim },
+        "onTertiaryFixed" to { it.onTertiaryFixed },
+        "onTertiaryFixedVariant" to { it.onTertiaryFixedVariant },
         "surfaceContainer" to { it.surfaceContainer },
         "surfaceContainerHigh" to { it.surfaceContainerHigh },
         "surfaceContainerHighest" to { it.surfaceContainerHighest },
@@ -929,6 +943,27 @@ private fun Registry.materialCore() {
             letterSpacing = a.sp("letterSpacing", style.letterSpacing),
             background = a.color("background", style.background),
             textDecoration = a.typedOrNull<TextDecoration>("textDecoration") ?: style.textDecoration,
+            textAlign = a.typed<TextAlign>("textAlign", style.textAlign),
+            lineHeight = a.sp("lineHeight", style.lineHeight),
+            lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle") ?: style.lineHeightStyle,
+            lineBreak = a.typed("lineBreak", style.lineBreak),
+        )
+    }
+    member<TextStyle>(
+        "copy(brush, alpha, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, textDecoration, " +
+            "shadow, textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
+    ) { style, a ->
+        style.copy(
+            brush = a.typedOrNull<Brush>("brush") ?: style.brush,
+            alpha = a.float("alpha", style.alpha),
+            fontSize = a.sp("fontSize", style.fontSize),
+            fontWeight = a.typedOrNull<FontWeight>("fontWeight") ?: style.fontWeight,
+            fontStyle = a.typedOrNull<FontStyle>("fontStyle") ?: style.fontStyle,
+            fontFamily = a.typedOrNull<FontFamily>("fontFamily") ?: style.fontFamily,
+            letterSpacing = a.sp("letterSpacing", style.letterSpacing),
+            background = a.color("background", style.background),
+            textDecoration = a.typedOrNull<TextDecoration>("textDecoration") ?: style.textDecoration,
+            shadow = a.typedOrNull<Shadow>("shadow") ?: style.shadow,
             textAlign = a.typed<TextAlign>("textAlign", style.textAlign),
             lineHeight = a.sp("lineHeight", style.lineHeight),
             lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle") ?: style.lineHeightStyle,
