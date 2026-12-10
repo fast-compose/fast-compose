@@ -158,8 +158,8 @@ internal class ReflectionResolver(
 
         override fun call(receiver: Any?, positional: List<Any?>, named: Map<String, Any?>): Any? {
             if (type.isInterface || Modifier.isAbstract(type.modifiers)) return callFactory(receiver, positional, named)
-            val kotlinClass: KClass<*>? = runCatching { type.kotlin.also { it.constructors } }.getOrNull()
-            kotlinClass?.constructors?.let { constructors ->
+            // Kotlin reflection fails on some classes, e.g. synthetic ones; their Java constructors are used below.
+            runCatching { type.kotlin.constructors }.getOrNull()?.let { constructors ->
                 for (constructor in constructors) bind(constructor, null, positional, named)?.let { return callBy(constructor, it) }
             }
             for (constructor in type.constructors.filter { it.parameterCount == positional.size }) {

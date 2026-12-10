@@ -91,12 +91,12 @@ public class Registry(private val parent: Registry? = null) {
 
     /** Registers read-only properties of [T], e.g. `properties<ColorScheme>("primary" to { it.primary })`. */
     public inline fun <reified T> properties(vararg entries: Pair<String, (T) -> Any?>) {
-        for ((name, getter) in entries) member<T>(name) { receiver, _ -> getter(receiver) }
+        for ([name, getter] in entries) member<T>(name) { receiver, _ -> getter(receiver) }
     }
 
     /** Registers constant members of [T], e.g. `constants<Color.Companion>("Red" to Color.Red)`. */
     public inline fun <reified T> constants(vararg entries: Pair<String, Any?>) {
-        for ((name, value) in entries) member<T>(name) { _, _ -> value }
+        for ([name, value] in entries) member<T>(name) { _, _ -> value }
     }
 
     /** Handles any member of [T] not registered by name, e.g. icons that are not bundled. */
@@ -156,7 +156,7 @@ public class Registry(private val parent: Registry? = null) {
         BindingInfo.Kind.MEMBER to members,
         BindingInfo.Kind.COMPOSABLE_MEMBER to composableMembers,
         BindingInfo.Kind.SUSPEND_MEMBER to suspendMembers,
-    ).flatMap { (kind, table) -> table.values.flatten().map { BindingInfo(kind, it.signature, it.receiver) } }
+    ).flatMap { [kind, table] -> table.values.flatten().map { BindingInfo(kind, it.signature, it.receiver) } }
 
     // ---------- Lookup ----------
 

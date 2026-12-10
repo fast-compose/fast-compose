@@ -33,8 +33,7 @@ public object GradleLayout {
      * `BuildInfo` task's output, but not Compose resource accessors, which the engine provides as `Res`.
      */
     public fun isPreviewRoot(path: String): Boolean {
-        if ("/build/" !in path) return true
-        return "/build/generated/" in path && "/generated/compose/resourceGenerator/" !in path
+        return "/build/" !in path || "/build/generated/" in path && "/generated/compose/resourceGenerator/" !in path
     }
 
     /**

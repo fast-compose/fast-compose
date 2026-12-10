@@ -2,7 +2,7 @@ package ma7moud3ly.fast.compose.parser.ast
 
 import ma7moud3ly.fast.compose.parser.Span
 
-/** Base of all syntax tree nodes. [id] is unique within a parse and unchanged across re-parses as long as no nodes are added or removed before it. */
+/** Base of all syntax tree nodes. [id] is unique within a parse and unchanged across reparses as long as no nodes are added or removed before it. */
 public sealed interface Node {
     public val id: Int
     public val span: Span

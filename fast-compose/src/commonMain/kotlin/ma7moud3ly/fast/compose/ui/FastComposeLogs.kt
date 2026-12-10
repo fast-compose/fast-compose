@@ -40,9 +40,14 @@ public fun FastComposeLogs(
     onLineClick: ((line: Int) -> Unit)? = null,
 ) {
     val diagnostics = if (showDiagnostics) {
-        code.diagnostics.map {
-            val isError = it.severity == Diagnostic.Severity.ERROR
-            LogLine("Line ${it.span.line}:${it.span.column}: ${it.message}", isError = isError, line = it.span.line, isWarning = !isError)
+        code.diagnostics.map { (val severity, val message, val span) ->
+            val isError = severity == Diagnostic.Severity.ERROR
+            LogLine(
+                text = "Line ${span.line}:${span.column}: $message",
+                isError = isError,
+                line = span.line,
+                isWarning = !isError,
+            )
         }
     } else {
         emptyList()
@@ -61,13 +66,13 @@ public fun FastComposeLogs(
         }
         SelectionContainer {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-                items(entries) { entry ->
-                    val line = entry.line.takeIf { entry.file == null }
+                items(entries) { (val text, val isError, val line1 = line, val isWarning, val file) ->
+                    val line = line1.takeIf { file == null }
                     Text(
-                        text = entry.text,
+                        text = text,
                         color = when {
-                            entry.isError -> colors.error
-                            entry.isWarning -> colors.tertiary
+                            isError -> colors.error
+                            isWarning -> colors.tertiary
                             else -> colors.onSurface
                         },
                         fontSize = 12.sp,

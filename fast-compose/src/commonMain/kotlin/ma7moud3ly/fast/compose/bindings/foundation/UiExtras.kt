@@ -396,7 +396,7 @@ private fun Registry.keyEvents() {
 }
 
 private fun Registry.easings() {
-    for ((name, easing) in listOf(
+    for ([name, easing] in listOf(
         "Ease" to Ease, "EaseIn" to EaseIn, "EaseOut" to EaseOut, "EaseInOut" to EaseInOut,
         "EaseInSine" to EaseInSine, "EaseOutSine" to EaseOutSine, "EaseInOutSine" to EaseInOutSine,
         "EaseInQuad" to EaseInQuad, "EaseOutQuad" to EaseOutQuad, "EaseInOutQuad" to EaseInOutQuad,
@@ -442,7 +442,7 @@ internal fun Modifier.intrinsicSize(size: IntrinsicSize, height: Boolean, requir
                 size == IntrinsicSize.Min -> measurable.minIntrinsicWidth(constraints.maxHeight)
                 else -> measurable.maxIntrinsicWidth(constraints.maxHeight)
             }
-        } catch (e: IllegalStateException) {
+        } catch (_: IllegalStateException) {
             null
         }
         val fitted = when {

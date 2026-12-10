@@ -133,24 +133,38 @@ internal fun PreviewList(
         val scrolling = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         Box(if (frameSize != null) scrolling.horizontalScroll(rememberScrollState()) else scrolling) {
             Column(
-                modifier = Modifier.then(if (frameSize != null) Modifier.widthIn(min = panelWidth) else Modifier).padding(16.dp),
+                modifier = Modifier.then(if (frameSize != null) Modifier.widthIn(min = panelWidth) else Modifier)
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
                 horizontalAlignment = if (frameSize != null) Alignment.CenterHorizontally else Alignment.Start,
             ) {
-                previews.forEachIndexed { index, preview ->
-                    val config = preview.config
-                    key(preview.function.name, index) {
+                previews.forEachIndexed { index, (val function, val config, val arguments) ->
+                    key(function.name, index) {
                         Column {
                             Box(Modifier.padding(bottom = 6.dp)) { label(config.label()) }
                             val size = Modifier
-                                .then(if (config.widthDp != null) Modifier.width(config.widthDp.dp) else Modifier.widthIn(max = maxFrameWidth))
-                                .then(if (config.heightDp != null) Modifier.height(config.heightDp.dp) else Modifier.heightIn(max = maxFrameHeight))
+                                .then(
+                                    if (config.widthDp != null) Modifier.width(config.widthDp.dp)
+                                    else Modifier.widthIn(max = maxFrameWidth),
+                                )
+                                .then(
+                                    if (config.heightDp != null) Modifier.height(config.heightDp.dp)
+                                    else Modifier.heightIn(max = maxFrameHeight),
+                                )
                             // Frames read the zoomed density, so their dp sizes and content scale together.
-                            CompositionLocalProvider(LocalDensity provides Density(baseDensity.density * scale, baseDensity.fontScale)) {
+                            CompositionLocalProvider(
+                                LocalDensity provides Density(
+                                    baseDensity.density * scale,
+                                    baseDensity.fontScale,
+                                ),
+                            ) {
                                 frame(config, size) {
                                     CompositionLocalProvider(
                                         LocalResourceProvider provides resources,
-                                        LocalResourceEnvironment provides ResourceEnvironment(config.locale, config.darkTheme),
+                                        LocalResourceEnvironment provides ResourceEnvironment(
+                                            config.locale,
+                                            config.darkTheme,
+                                        ),
                                         LocalPreviewDarkTheme provides config.darkTheme,
                                         LocalInspectionMode provides true,
                                         LocalPreviewWindowSize provides DpSize(
@@ -158,7 +172,7 @@ internal fun PreviewList(
                                             config.heightDp?.dp ?: maxFrameHeight,
                                         ),
                                     ) {
-                                        interpreter.Render(preview.function, preview.arguments)
+                                        interpreter.Render(function, arguments)
                                     }
                                 }
                             }
@@ -192,7 +206,12 @@ private fun PreviewConfig.label(): String {
  * Library names without a binding run through [LocalExternalResolver] when the host provides one.
  */
 @Composable
-internal fun rememberInterpreter(code: ComposeCode, program: Program, registry: Registry, resources: ResourceProvider): Interpreter {
+internal fun rememberInterpreter(
+    code: ComposeCode,
+    program: Program,
+    registry: Registry,
+    resources: ResourceProvider,
+): Interpreter {
     val dependencies = code.dependencies
     val externals = LocalExternalResolver.current
     var generation by remember(program, dependencies, registry, externals) { mutableIntStateOf(0) }

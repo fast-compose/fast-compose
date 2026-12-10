@@ -103,13 +103,13 @@ public class SourceLoader(
 
         reach(main, main.declarations)
         while (queue.isNotEmpty()) {
-            val (program, decl) = queue.removeFirst()
+            val [program, decl] = queue.removeFirst()
             if (decl is FunDecl && decl.isActual) {
                 // The defaults of an actual function's parameters are on its expect declaration.
                 val file = provider.findExpect(program.packageName, decl.name)
                 if (file != null && file.path != program.path && file.path != main.path) {
                     val expect = found[file.path] ?: run {
-                        val (fileProgram, errors) = parse(file)
+                        val [fileProgram, errors] = parse(file)
                         found[file.path] = fileProgram
                         if (errors.isNotEmpty()) diagnostics[file.path] = errors
                         fileProgram
@@ -144,7 +144,7 @@ public class SourceLoader(
                     }
                     for (file in files) {
                         val dependency = if (file.path == main.path) main else found[file.path] ?: run {
-                            val (fileProgram, errors) = parse(file)
+                            val [fileProgram, errors] = parse(file)
                             found[file.path] = fileProgram
                             if (errors.isNotEmpty()) diagnostics[file.path] = errors
                             fileProgram
@@ -200,8 +200,8 @@ public class SourceLoader(
 
     private fun parse(file: SourceFile): Pair<Program, List<Diagnostic>> {
         val cached = parsed[file.path]?.takeIf { it.text == file.text } ?: run {
-            val result = KotlinParser.parse(file.text, file.path)
-            Parsed(file.text, result.program, result.diagnostics).also { parsed[file.path] = it }
+            (val program, val diagnostics) = KotlinParser.parse(file.text, file.path)
+            Parsed(file.text, program, diagnostics).also { parsed[file.path] = it }
         }
         val errors = cached.diagnostics.filter { it.severity == Diagnostic.Severity.ERROR }
         if (errors.isEmpty()) lastGood[file.path] = cached.program

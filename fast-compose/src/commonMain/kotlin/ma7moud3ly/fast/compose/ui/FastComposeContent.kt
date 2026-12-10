@@ -37,8 +37,14 @@ public fun FastComposeContent(
             val function = remember(program, entry) { program.entry(entry) }
             when {
                 function != null -> key(function) {
-                    CompositionLocalProvider(LocalResourceProvider provides resources) { interpreter.Render(function, arguments) }
+                    CompositionLocalProvider(LocalResourceProvider provides resources) {
+                        interpreter.Render(
+                            function,
+                            arguments,
+                        )
+                    }
                 }
+
                 entry != null -> ErrorBox("No top-level @Composable function named '$entry'")
                 else -> ErrorBox("Add @Preview to a @Composable function, or pass the entry name")
             }
@@ -47,9 +53,10 @@ public fun FastComposeContent(
 }
 
 /** The composable named [name], or the first `@Preview` function when [name] is null. */
-private fun Program.entry(name: String?): FunDecl? =
-    if (name == null) {
-        previews.firstOrNull()?.first
-    } else {
-        functions.firstOrNull { fn -> fn.name == name && fn.receiver == null && fn.annotations.any { it.name == "Composable" } }
+private fun Program.entry(name: String?): FunDecl? = if (name == null) {
+    previews.firstOrNull()?.first
+} else {
+    functions.firstOrNull { (val name1 = name, val annotations, val receiver) ->
+        name1 == name && receiver == null && annotations.any { it.name == "Composable" }
     }
+}

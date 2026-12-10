@@ -51,6 +51,7 @@ private object PackagePath
 internal sealed interface Target {
     class UserFunction(val decl: FunDecl, val receiver: Any?, val closure: Env?) : Target
     class Constructor(val decl: ClassDecl) : Target
+
     /**
      * A composable binding; [plain] is the plain binding of the same name, used from plain code. Inline builders such as
      * `buildAnnotatedString` have both, so their lambda is composable code inside composition, as in Kotlin.
@@ -63,6 +64,7 @@ internal sealed interface Target {
         val receiver: Any?,
         val plain: (() -> Any?)?,
     ) : Target
+
     class Value(val fn: Any?) : Target
     class Intrinsic(val name: String, val receiver: Any?) : Target
     class Plain(val call: () -> Any?) : Target
@@ -144,7 +146,14 @@ public class Interpreter(
         running = 0
         startRun()
         running++
-        showIfError(callFunctionC(entry, NoReceiver, if (arguments.isEmpty()) CallArgs.Empty else CallArgs(arguments), null))
+        showIfError(
+            callFunctionC(
+                entry,
+                NoReceiver,
+                if (arguments.isEmpty()) CallArgs.Empty else CallArgs(arguments),
+                null,
+            ),
+        )
         running--
     }
 
@@ -236,7 +245,7 @@ public class Interpreter(
                     fn.decl,
                     fn.receiver,
                     CallArgs(args),
-                    fn.closure
+                    fn.closure,
                 )
                 else showIfError(guard { invokeValue(fn, CallArgs(args)) })
 
@@ -257,7 +266,7 @@ public class Interpreter(
         is LambdaValue -> invokeLambda(
             fn,
             NoReceiver,
-            args.positional + listOfNotNull(args.trailing)
+            args.positional + listOfNotNull(args.trailing),
         )
 
         is FunctionRef -> {
@@ -299,7 +308,8 @@ public class Interpreter(
      */
     private fun typedArgument(param: Param, value: Any?): Any? {
         if (value !is LambdaValue || value.receiverType != null) return value
-        val receiverType = param.type?.text?.let { RECEIVER_FUNCTION_TYPE.find(it)?.groupValues?.get(1) } ?: return value
+        val receiverType =
+            param.type?.text?.let { RECEIVER_FUNCTION_TYPE.find(it)?.groupValues?.get(1) } ?: return value
         return LambdaValue(value.lambda, value.closure, value.label, receiverType)
     }
 
@@ -310,7 +320,8 @@ public class Interpreter(
     private fun withImplicitReceiver(value: Any?, env: Env): Any? {
         if (value !is LambdaValue || value.boundReceiver != null) return value
         val type = value.receiverType ?: return value
-        val receiver = env.receivers.firstOrNull { runCatching { isInstance(it, type) }.getOrDefault(false) } ?: return value
+        val receiver =
+            env.receivers.firstOrNull { runCatching { isInstance(it, type) }.getOrDefault(false) } ?: return value
         return LambdaValue(value.lambda, value.closure, value.label, type, receiver)
     }
 
@@ -323,15 +334,15 @@ public class Interpreter(
                 if (name != "_") env.define(
                     name,
                     args.getOrNull(i),
-                    mutable = false
+                    mutable = false,
                 )
             }
-            fn.lambda.destructured.forEach { (i, names) ->
+            fn.lambda.destructured.forEach { [i, names] ->
                 destructure(
                     args.getOrNull(i),
                     names,
                     env,
-                    mutable = false
+                    mutable = false,
                 )
             }
         }
@@ -343,7 +354,7 @@ public class Interpreter(
             if (name != "_") env.define(
                 name,
                 component(value, i + 1, env),
-                mutable
+                mutable,
             )
         }
     }
@@ -373,12 +384,8 @@ public class Interpreter(
 
     private fun bindLoopVariable(stmt: ForStmt, item: Any?, env: Env) {
         val names = stmt.destructured
-        if (names == null) env.define(stmt.variable, item, mutable = false) else destructure(
-            item,
-            names,
-            env,
-            mutable = false
-        )
+        if (names == null) env.define(stmt.variable, item, mutable = false)
+        else destructure(item, names, env, mutable = false)
     }
 
     /**
@@ -406,7 +413,7 @@ public class Interpreter(
         name: String,
         args: CallArgs,
         extension: Boolean,
-        scope: FileScope
+        scope: FileScope,
     ): FunDecl? {
         val all = scope.functions[name]?.filter { (it.receiver != null) == extension } ?: return null
         // With both an expect and its actual loaded, the actual (with a body) runs.
@@ -422,33 +429,41 @@ public class Interpreter(
         if (args.named.isEmpty()) {
             var next = 0
             var trailingUsed = false
-            params.forEachIndexed { i, p ->
+            params.forEachIndexed { i, (val default, val isVararg) ->
                 when {
-                    p.isVararg -> next = args.positional.size
+                    isVararg -> next = args.positional.size
                     next < args.positional.size -> next++
                     i == params.lastIndex && args.trailing != null -> trailingUsed = true
-                    p.default == null -> return false
+                    default == null -> return false
                 }
             }
             return next == args.positional.size && (args.trailing == null || trailingUsed)
         }
         val match = matchParams(params, args, "function")
-        return match.problems.isEmpty() && params.all { it.isVararg || it.default != null || it.name in match.values }
+        return match.problems.isEmpty() && params.all { (val name, val default, val isVararg) ->
+            isVararg || default != null || name in match.values
+        }
     }
 
     /** True when the primary or a secondary constructor of [decl] takes [args]. */
     private fun constructorAccepts(decl: ClassDecl, args: CallArgs): Boolean =
-        accepts(decl.constructorParams.map { it.param }, args) || decl.secondaryConstructors.any { accepts(it.params, args) }
+        accepts(decl.constructorParams.map { it.param }, args) || decl.secondaryConstructors.any {
+            accepts(
+                it.params,
+                args,
+            )
+        }
 
     /** True when each positional argument is of its parameter's declared type, as far as [isInstance] can tell. */
     private fun fitsTypes(params: List<Param>, args: CallArgs): Boolean =
-        args.positional.zip(params).all { (value, param) ->
+        args.positional.zip(params).all { [value, param] ->
             val type = param.type?.text
             param.isVararg || type == null || runCatching { isInstance(value, type) }.getOrDefault(true)
         }
 
     private fun matchParams(params: List<Param>, args: CallArgs, owner: String): Signature.Match =
-        Signature.forParameters(owner, params.map { it.name }, params.firstOrNull { it.isVararg }?.name).match(args.shape)
+        Signature.forParameters(owner, params.map { it.name }, params.firstOrNull { it.isVararg }?.name)
+            .match(args.shape)
 
     /** Binds arguments into [env] and returns the parameters that need their default value evaluated. */
     private fun bindParams(
@@ -478,7 +493,13 @@ public class Interpreter(
         emptyDefault(param, "it is on the expect declaration of '$owner', which is not loaded")
 
     /** Positional-only calls need no intermediate signature or parameter map. */
-    private fun bindPositionalParams(params: List<Param>, args: CallArgs, env: Env, owner: String, lenient: Boolean): List<Param> {
+    private fun bindPositionalParams(
+        params: List<Param>,
+        args: CallArgs,
+        env: Env,
+        owner: String,
+        lenient: Boolean,
+    ): List<Param> {
         val missing = mutableListOf<Param>()
         var next = 0
         var trailingUsed = false
@@ -488,11 +509,18 @@ public class Interpreter(
                     env.define(p.name, args.positional.drop(next), mutable = false)
                     next = args.positional.size
                 }
-                next < args.positional.size -> env.define(p.name, typedArgument(p, args.positional[next++]), mutable = false)
+
+                next < args.positional.size -> env.define(
+                    p.name,
+                    typedArgument(p, args.positional[next++]),
+                    mutable = false,
+                )
+
                 i == params.lastIndex && args.trailing != null -> {
                     env.define(p.name, typedArgument(p, args.trailing), mutable = false)
                     trailingUsed = true
                 }
+
                 p.default != null -> missing += p
                 // An actual function whose expect (with the default values) is not loaded: the empty value is used.
                 lenient -> env.define(p.name, missingActualDefault(p, owner), mutable = false)
@@ -516,7 +544,7 @@ public class Interpreter(
      * Calls a function without a body, such as an `expect` function whose `actual` is not loaded: one that returns
      * nothing does nothing, with a warning the first time; one that returns a value fails.
      */
-    private fun callWithoutBody(decl: FunDecl): Any? {
+    private fun callWithoutBody(decl: FunDecl): Any {
         val reason = "'${decl.name}' has no body here, e.g. an expect function without its actual"
         if (returnsValue(decl)) throw InterpreterException("$reason, so it can't run in previews")
         if (warnedOnce.add("body:${decl.name}")) warn("$reason; it does nothing in previews")
@@ -581,12 +609,14 @@ public class Interpreter(
         val packageName = scopeOf(decl).program.packageName
         scopes.filter { it.program.packageName == packageName }
             .flatMap { it.program.declarations.filterIsInstance<FunDecl>() }
-            .firstOrNull { it.isExpect && it.name == decl.name && it.params.size == decl.params.size }
+            .firstOrNull { (val name, val params, val isExpect) ->
+                isExpect && name == decl.name && params.size == decl.params.size
+            }
     }
 
-    private fun functionResult(result: Any?): Any? = when {
-        result is Jump && result.kind == Jump.Kind.RETURN -> result.value
-        result is Jump -> throw InterpreterException("'break' and 'continue' are only allowed inside a loop")
+    private fun functionResult(result: Any?): Any? = when (result) {
+        is Jump if result.kind == Jump.Kind.RETURN -> result.value
+        is Jump -> throw InterpreterException("'break' and 'continue' are only allowed inside a loop")
         else -> Unit
     }
 
@@ -680,27 +710,26 @@ public class Interpreter(
         fun paramsOf(constructor: SecondaryConstructor?) = constructor?.params ?: primary
         val chosen = candidates.indexOfFirst { accepts(paramsOf(it), args) && fitsTypes(paramsOf(it), args) }
             .takeIf { it >= 0 } ?: candidates.indexOfFirst { accepts(paramsOf(it), args) }
-        val secondary = candidates.getOrNull(chosen) ?: return initialize(value, args)
+        (val params, val delegation, val body) = candidates.getOrNull(chosen) ?: return initialize(value, args)
         enter(decl.name)
         try {
             val env = (value.closure ?: scopeOf(decl).root).child(value)
-            for (p in bindParams(secondary.params, args, env, decl.name)) {
+            for (p in bindParams(params, args, env, decl.name)) {
                 val default = p.default ?: continue
                 env.define(p.name, defaultValue(p, default, env), mutable = false)
             }
-            val delegation = secondary.delegation
             if (delegation == null) {
                 initialize(value, CallArgs.Empty)
             } else {
                 val arguments = mutableListOf<EvaluatedArgument>()
-                for (arg in delegation) {
-                    val argValue = eval(arg.value, env)
-                    if (arg.isSpread && arg.name == null) spread(argValue).forEach { arguments += EvaluatedArgument(null, it) }
-                    else arguments += EvaluatedArgument(arg.name, argValue)
+                for ((val name, val value1 = value, val isSpread) in delegation) {
+                    val argValue = eval(value1, env)
+                    if (isSpread && name == null) spread(argValue).forEach { arguments += EvaluatedArgument(null, it) }
+                    else arguments += EvaluatedArgument(name, argValue)
                 }
                 construct(value, CallArgs.ordered(arguments, trailing = null))
             }
-            secondary.body?.let { evalBlock(it, env.child()) }
+            body?.let { evalBlock(it, env.child()) }
         } finally {
             depth--
         }
@@ -713,8 +742,9 @@ public class Interpreter(
             val default = p.default ?: continue
             env.define(p.name, defaultValue(p, default, env), mutable = false)
         }
-        for (pp in decl.constructorParams) if (pp.isProperty) value.fields[pp.param.name] =
-            env.get(pp.param.name)
+        for ((val param, val isProperty) in decl.constructorParams) {
+            if (isProperty) value.fields[param.name] = env.get(param.name)
+        }
         // Object properties are initialized on first read, so one that fails doesn't block the others.
         val isObject = decl.kind == ClassKind.OBJECT
         for (member in decl.members) {
@@ -722,8 +752,14 @@ public class Interpreter(
             val delegate = member.delegate
             val initializer = member.initializer
             val compute: (() -> Any?)? = when {
-                delegate != null -> { { Delegated(eval(delegate, env)) } }
-                initializer != null -> { { eval(initializer, env) } }
+                delegate != null -> {
+                    { Delegated(eval(delegate, env)) }
+                }
+
+                initializer != null -> {
+                    { eval(initializer, env) }
+                }
+
                 else -> null
             }
             when {
@@ -769,10 +805,10 @@ public class Interpreter(
     private fun enumEntries(decl: ClassDecl): List<EnumValue> =
         scopeOf(decl).enumValues.getOrPut(decl.id) {
             val root = scopeOf(decl).root
-            decl.enumEntries.mapIndexed { i, entry ->
-                val value = EnumValue(decl, entry.name, i)
-                val arguments = entry.args.map { arg ->
-                    EvaluatedArgument(arg.name, eval(arg.value, root))
+            decl.enumEntries.mapIndexed { i, (val name, val args) ->
+                val value = EnumValue(decl, name, i)
+                val arguments = args.map { (val name1 = name, val value1 = value) ->
+                    EvaluatedArgument(name1, eval(value1, root))
                 }
                 initialize(value, CallArgs.ordered(arguments, trailing = null))
                 value
@@ -786,18 +822,23 @@ public class Interpreter(
     /** True when a variable holding [value] can be called: a function value, a class, a stand-in or an `invoke` operator. */
     private fun isInvocable(value: Any?, args: CallArgs): Boolean = when (value) {
         is LambdaValue, is FunctionRef, is MemberRef, is ClassRef, is ComposableSlot, is StandIn, is StandInObject,
-        is PrecomputedLambda, is ErrorValue, is Function<*> -> true
+        is PrecomputedLambda, is ErrorValue, is Function<*>,
+            -> true
+
         is UserValue -> findMethod(value.decl, "invoke", args) != null
         else -> false
     }
 
     private fun findMethod(decl: ClassDecl, name: String, args: CallArgs): FunDecl? =
         findMethodWithBody(decl, name, args)
-            ?: decl.members.filterIsInstance<FunDecl>().firstOrNull { it.name == name && it.body == null }
+            ?: decl.members.filterIsInstance<FunDecl>().firstOrNull { (val name1 = name, val body) ->
+                name1 == name && body == null
+            }
 
     private fun findMethodWithBody(decl: ClassDecl, name: String, args: CallArgs): FunDecl? {
-        val methods =
-            decl.members.filterIsInstance<FunDecl>().filter { it.name == name && it.body != null }
+        val methods = decl.members.filterIsInstance<FunDecl>().filter { (val name1 = name, val body) ->
+            name1 == name && body != null
+        }
         methods.firstOrNull { accepts(it.params, args) }?.let { return it }
         methods.firstOrNull()?.let { return it }
         for (superType in decl.superTypes) {
@@ -809,7 +850,7 @@ public class Interpreter(
 
     private fun findGetter(decl: ClassDecl, name: String): PropertyDecl? =
         decl.members.filterIsInstance<PropertyDecl>()
-            .firstOrNull { it.name == name && it.getter != null }
+            .firstOrNull { (val name1 = name, val getter) -> name1 == name && getter != null }
 
     private fun evalGetter(property: PropertyDecl, receiver: Any?): Any? {
         val getter = property.getter
@@ -956,22 +997,33 @@ public class Interpreter(
     private fun resolveCall(name: String, args: CallArgs, env: Env): Target? {
         // As in Kotlin, a variable is called only when it can be invoked; `items(…)` inside `LazyColumn` with a
         // parameter `items: LazyPagingItems` calls the scope's `items`.
-        env.find(name).let { if (it !== Unresolved && isInvocable(it, args)) return Target.Value(withImplicitReceiver(it, env)) }
+        env.find(name)
+            .let { if (it !== Unresolved && isInvocable(it, args)) return Target.Value(withImplicitReceiver(it, env)) }
         for (receiver in env.receivers) {
             if (receiver is UserValue) continue
             val bound = registry.findComposableMember(receiver, name, args.shape) ?: continue
             val plain = registry.findMember(receiver, name, args.shape)
-            return Target.RegistryComposableMember(bound, receiver, plain?.let { { it.binding(receiver, toArgs(args, env, it.signature)) } })
+            return Target.RegistryComposableMember(
+                bound,
+                receiver,
+                plain?.let { { it.binding(receiver, toArgs(args, env, it.signature)) } },
+            )
         }
         for (receiver in env.receivers) resolveMemberCall(
             receiver,
             name,
             args,
-            env
+            env,
         )?.let { return it }
         // Members of a library scope, e.g. a call inside `LibraryRow { … }` whose receiver comes from library code.
         if (externals != null) {
-            for (receiver in env.receivers) externalMemberTarget(receiver, name, args, env, imported = false)?.let { return it }
+            for (receiver in env.receivers) externalMemberTarget(
+                receiver,
+                name,
+                args,
+                env,
+                imported = false,
+            )?.let { return it }
         }
         val function = resolveFunction(name, args, extension = false, env.file)
         val type = env.file.classes[name]
@@ -996,8 +1048,8 @@ public class Interpreter(
                     toArgs(
                         args,
                         env,
-                        bound.signature
-                    )
+                        bound.signature,
+                    ),
                 )
             }
         }
@@ -1007,8 +1059,8 @@ public class Interpreter(
                     toArgs(
                         args,
                         env,
-                        bound.signature
-                    )
+                        bound.signature,
+                    ),
                 )
             }
         }
@@ -1058,14 +1110,18 @@ public class Interpreter(
         when (receiver) {
             is StandIn -> return Target.Done(if (name == "not") true else StandIn("${receiver.name}.$name"))
             is StandInObject -> return Target.Done(
-                if (name == "copy") StandInObject(receiver.name, receiver.properties + args.named) else StandIn("${receiver.name}.$name"),
+                if (name == "copy") StandInObject(
+                    receiver.name,
+                    receiver.properties + args.named,
+                ) else StandIn("${receiver.name}.$name"),
             )
+
             is UserValue -> {
                 findMethod(receiver.decl, name, args)?.let {
                     return Target.UserFunction(
                         it,
                         receiver,
-                        memberClosure(receiver, it)
+                        memberClosure(receiver, it),
                     )
                 }
                 // A property is called only when its value can be invoked; `val Saver = Saver(…)` calls the function.
@@ -1085,9 +1141,7 @@ public class Interpreter(
                     if (name == "copy") return Target.Plain { copy(receiver, args) }
                     if (name.startsWith("component")) {
                         name.removePrefix("component").toIntOrNull()?.let { n ->
-                            return Target.Done(
-                                receiver.dataValues().getOrNull(n - 1)
-                            )
+                            return Target.Done(receiver.dataValues().getOrNull(n - 1))
                         }
                     }
                 }
@@ -1096,11 +1150,7 @@ public class Interpreter(
             is ClassRef -> {
                 val decl = receiver.decl
                 nestedClass(decl, name)?.let { return Target.Constructor(it) }
-                if (decl.kind == ClassKind.ENUM && name == "values") return Target.Done(
-                    enumEntries(
-                        decl
-                    )
-                )
+                if (decl.kind == ClassKind.ENUM && name == "values") return Target.Done(enumEntries(decl))
                 if (decl.kind == ClassKind.ENUM && name == "valueOf") {
                     return Target.Plain {
                         enumEntries(decl).firstOrNull { it.name == args.positional.firstOrNull() }
@@ -1108,23 +1158,14 @@ public class Interpreter(
                     }
                 }
                 companion(decl)?.let { companion ->
-                    resolveMemberCall(
-                        companion,
-                        name,
-                        args,
-                        env
-                    )?.let { return it }
+                    resolveMemberCall(companion, name, args, env)?.let { return it }
                 }
             }
 
             is LambdaValue, is FunctionRef, is MemberRef -> if (name == "invoke") return Target.Value(receiver)
         }
         resolveExtension(name, receiver, args, env)?.let {
-            return Target.UserFunction(
-                it,
-                receiver,
-                null
-            )
+            return Target.UserFunction(it, receiver, null)
         }
         if (name in LAMBDA_COLLECTION_FUNCTIONS && args.trailing is LambdaValue && isIterable(receiver)) {
             return Target.Intrinsic(name, receiver)
@@ -1133,10 +1174,8 @@ public class Interpreter(
             return Target.Intrinsic(name, receiver)
         }
         if (name in MEMBER_INTRINSICS && (args.trailing != null || args.positional.size == 1)) {
-            if (name !in ITERATING_INTRINSICS || isIterable(receiver)) return Target.Intrinsic(
-                name,
-                receiver
-            )
+            if (name !in ITERATING_INTRINSICS || isIterable(receiver))
+                return Target.Intrinsic(name, receiver)
         }
         registry.findSuspendMember(receiver, name, args.shape)?.let { bound ->
             return Target.Suspend { bound.binding(receiver, toArgs(args, env, bound.signature)) }
@@ -1150,17 +1189,19 @@ public class Interpreter(
     }
 
     private fun resolveExtension(name: String, receiver: Any?, args: CallArgs, env: Env): FunDecl? =
-        env.file.functions[name]?.filter { decl ->
+        env.file.functions[name]?.filter { (val receiver1 = receiver, val typeParameters) ->
             // A receiver type the interpreter doesn't know can't match, e.g. a library type in another extension.
             // A receiver that is a type parameter, `fun <S : ScrollableState> S.x()`, takes any receiver.
-            decl.receiver?.let {
-                baseTypeName(it.text) in decl.typeParameters || runCatching { isInstance(receiver, it.text) }.getOrDefault(false)
+            receiver1?.let {
+                baseTypeName(it.text) in typeParameters || runCatching {
+                    isInstance(receiver, it.text)
+                }.getOrDefault(false)
             } == true
         }
             ?.let { candidates ->
                 candidates.firstOrNull { accepts(it.params, args) }
-                    // Without a fitting extension, a top-level overload that fits wins, as Kotlin picks by parameters:
-                    // `rememberDraggableScroller(…, scroll = …)` inside the extension of the same name.
+                // Without a fitting extension, a top-level overload that fits wins, as Kotlin picks by parameters:
+                // `rememberDraggableScroller(…, scroll = …)` inside the extension of the same name.
                     ?: candidates.firstOrNull()?.takeUnless { hasFittingTopLevel(name, args, env) }
             }
 
@@ -1170,11 +1211,11 @@ public class Interpreter(
 
     private fun nestedClass(decl: ClassDecl, name: String): ClassDecl? =
         decl.members.filterIsInstance<ClassDecl>()
-            .firstOrNull { it.name == name && it.kind != ClassKind.OBJECT }
+            .firstOrNull { (val name1 = name, val kind) -> name1 == name && kind != ClassKind.OBJECT }
 
     private fun companion(decl: ClassDecl): ObjectValue? =
         decl.members.filterIsInstance<ClassDecl>()
-            .firstOrNull { it.name == "Companion" && it.kind == ClassKind.OBJECT }
+            .firstOrNull { (val name, val kind) -> name == "Companion" && kind == ClassKind.OBJECT }
             ?.let { objectInstance(it) }
 
     private fun copy(value: ObjectValue, args: CallArgs): ObjectValue {
@@ -1228,38 +1269,41 @@ public class Interpreter(
                     Box { showIfError(invokeComposable(content, this, emptyList())) }
                 }
             }
+
             is Target.UserFunction ->
                 if (target.decl.isComposable) callFunctionC(
                     target.decl,
                     target.receiver,
                     args,
-                    target.closure
+                    target.closure,
                 )
                 else showIfError(guard { invokeTarget(target, args, name) })
 
             is Target.Constructor -> showIfError(guard { instantiate(target.decl, args) })
             is Target.RegistryComposable -> target.bound.binding(
-                toArgs(
-                    args,
-                    env,
-                    target.bound.signature
-                )
+                toArgs(args, env, target.bound.signature),
             )
 
-            is Target.RegistryComposableMember -> target.bound.binding(target.receiver, toArgs(args, env, target.bound.signature))
+            is Target.RegistryComposableMember -> target.bound.binding(
+                target.receiver,
+                toArgs(args, env, target.bound.signature),
+            )
+
             is Target.Plain -> showIfError(guard { target.call() })
             is Target.Value -> invokeComposable(
                 target.fn,
                 NoReceiver,
-                args.positional + listOfNotNull(args.trailing)
+                args.positional + listOfNotNull(args.trailing),
             )
 
             is Target.Intrinsic -> intrinsicC(target, args)
             is Target.Suspend -> showIfError(fail(suspendFromPlain(name).message ?: name))
-            is Target.ExternalComposable -> when (val content = externalComposable(target.symbol, target.receiver, args, name)) {
+            is Target.ExternalComposable -> when (val content =
+                externalComposable(target.symbol, target.receiver, args, name)) {
                 null -> StandIn(name)
                 else -> content()
             }
+
             else -> showIfError(fail("Cannot call '$name'"))
         }
 
@@ -1270,45 +1314,41 @@ public class Interpreter(
             return InterpreterException("Unresolved reference '$name' (imported from ${it.declarationPackage})")
         }
         val suggestion = suggestionFor(name)
-        return InterpreterException("Unresolved reference '$name'" + (suggestion?.let { ". Did you mean '$it'?" }
-            ?: ""))
+        return InterpreterException(
+            "Unresolved reference '$name'" + (suggestion?.let { ". Did you mean '$it'?" } ?: ""),
+        )
     }
 
     /** A known name within two edits of [name], e.g. `Text` for `Txet`; null if none. */
     private fun suggestionFor(name: String): String? {
         // Kotlin type names are never typos, e.g. `String` in `String.format(…)` is not `spring`.
         if (name in KOTLIN_TYPES) return null
-        val known = registry.globalNames() + main.functions.keys + main.classes.keys
+        val known = buildSet {
+            addAll(this@Interpreter.registry.globalNames())
+            addAll(this@Interpreter.main.functions.keys)
+            addAll(this@Interpreter.main.classes.keys)
+        }
         return known.filter { it != name && editDistance(it, name) <= 2 }.minByOrNull { editDistance(it, name) }
     }
 
     /** True for a package prefix like `androidx.compose.ui` in `androidx.compose.ui.Modifier`: lowercase names that resolve to nothing. */
     private fun isPackagePath(expr: Expr, env: Env): Boolean = when (expr) {
         is Ident -> expr.name.first().isLowerCase() && !isKnownName(expr.name, env)
-        is Member -> !expr.isSafe && expr.name.first().isLowerCase() && isPackagePath(
-            expr.receiver,
-            env
-        )
+        is Member -> !expr.isSafe && expr.name.first().isLowerCase() && isPackagePath(expr.receiver, env)
 
         else -> false
     }
 
     private fun isKnownName(name: String, env: Env): Boolean =
         env.contains(name) || name in env.file.properties || name in env.file.classes || name in env.file.functions ||
-                name in env.file.memberImports || resourceAlias(name, env.file) != null || registry.isGlobalName(name) ||
-                builtins.globalValue(name) !== Unresolved || env.receivers.any {
-            hasProperty(
-                it,
-                name
-            )
+            name in env.file.memberImports || resourceAlias(name, env.file) != null || registry.isGlobalName(name) ||
+            builtins.globalValue(name) !== Unresolved || env.receivers.any {
+            hasProperty(it, name)
         }
 
     /** Checks for a property without evaluating it. */
     private fun hasProperty(receiver: Any?, name: String): Boolean = when {
-        receiver is UserValue && (receiver.hasField(name) || findGetter(
-            receiver.decl,
-            name
-        ) != null) -> true
+        receiver is UserValue && (receiver.hasField(name) || findGetter(receiver.decl, name) != null) -> true
 
         registry.hasMember(receiver, name) -> true
         extensionProperties.any { it.name == name && isReceiverOf(receiver, it) } -> true
@@ -1316,6 +1356,7 @@ public class Interpreter(
         // A property of a value from library code, e.g. `background` inside `fun EditorTheme.toColorScheme()`.
         externals != null && receiver != null && isForeign(receiver) &&
             externalLookup(name) { externals.member(receiver, name) } != null -> true
+
         else -> builtins.property(receiver, name) !== Unresolved
     }
 
@@ -1386,9 +1427,7 @@ public class Interpreter(
         }
         env.file.properties[name]?.let { return topLevelProperty(it) }
         env.file.classes[name]?.let {
-            return if (it.kind == ClassKind.OBJECT) objectInstance(it) else ClassRef(
-                it
-            )
+            return if (it.kind == ClassKind.OBJECT) objectInstance(it) else ClassRef(it)
         }
         explicitExternal(name, env.file)?.let { return externalRead(it, null, name) }
         resourceAlias(name, env.file)?.let { return registry.findValue(it) }
@@ -1443,7 +1482,9 @@ public class Interpreter(
     private fun tryGetMember(receiver: Any?, name: String): Any? {
         when (receiver) {
             is StandIn -> return StandIn("${receiver.name}.$name")
-            is StandInObject -> return if (receiver.properties.containsKey(name)) receiver.properties[name] else StandIn("${receiver.name}.$name")
+            is StandInObject -> return if (receiver.properties.containsKey(name)) receiver.properties[name]
+            else StandIn("${receiver.name}.$name")
+
             is UserValue -> {
                 if (receiver.hasField(name)) return receiver.read(name)
                 findGetter(receiver.decl, name)?.let { return evalGetter(it, receiver) }
@@ -1515,7 +1556,9 @@ public class Interpreter(
 
     private fun externalSymbol(packageName: String, name: String): ExternalSymbol? {
         val resolver = externals ?: return null
-        return externalSymbols.getOrPut(packageName to name) { externalLookup(name) { resolver.find(packageName, name) } }
+        return externalSymbols.getOrPut(packageName to name) {
+            externalLookup(name) { resolver.find(packageName, name) }
+        }
     }
 
     /**
@@ -1529,7 +1572,11 @@ public class Interpreter(
         val import = file.program.imports.firstOrNull { !it.isStar && it.visibleName == name }
         if (import != null && import.declarationName in RESOURCE_CLASSES) return null
         return when {
-            import != null && import.memberPath.isEmpty() -> externalSymbol(import.declarationPackage, import.declarationName)
+            import != null && import.memberPath.isEmpty() -> externalSymbol(
+                import.declarationPackage,
+                import.declarationName,
+            )
+
             import != null -> importedExternalMember(import)
             name in IMPLICIT_JAVA_LANG -> externalSymbol("java.lang", name)
             else -> null
@@ -1555,8 +1602,14 @@ public class Interpreter(
     private class BoundSymbol(private val symbol: ExternalSymbol, private val owner: Any) : ExternalSymbol {
         override val isComposable: Boolean get() = symbol.isComposable
         override fun read(receiver: Any?): Any? = symbol.read(owner)
-        override fun call(receiver: Any?, positional: List<Any?>, named: Map<String, Any?>): Any? = symbol.call(owner, positional, named)
-        override fun composable(receiver: Any?, positional: List<Any?>, named: Map<String, Any?>): @Composable () -> Unit =
+        override fun call(receiver: Any?, positional: List<Any?>, named: Map<String, Any?>): Any? =
+            symbol.call(owner, positional, named)
+
+        override fun composable(
+            receiver: Any?,
+            positional: List<Any?>,
+            named: Map<String, Any?>,
+        ): @Composable () -> Unit =
             symbol.composable(owner, positional, named)
     }
 
@@ -1581,7 +1634,9 @@ public class Interpreter(
 
     /** The call of library [symbol]: in composition for a composable, else a plain call. */
     private fun externalTarget(symbol: ExternalSymbol, receiver: Any?, args: CallArgs, name: String): Target =
-        if (symbol.isComposable) Target.ExternalComposable(symbol, receiver) else Target.Plain { externalCall(symbol, receiver, args, name) }
+        if (symbol.isComposable) Target.ExternalComposable(symbol, receiver) else Target.Plain {
+            externalCall(symbol, receiver, args, name)
+        }
 
     /** True for values library code may know: anything but the interpreter's own values. */
     private fun isForeign(value: Any): Boolean = value !is UserValue && value !is StandIn && value !is StandInObject &&
@@ -1592,7 +1647,13 @@ public class Interpreter(
      * A member call on a value from library code, or (when [imported]) an extension function the file imports from a
      * library. Calls on implicit receivers look up members only.
      */
-    private fun externalMemberTarget(receiver: Any?, name: String, args: CallArgs, env: Env, imported: Boolean = true): Target? {
+    private fun externalMemberTarget(
+        receiver: Any?,
+        name: String,
+        args: CallArgs,
+        env: Env,
+        imported: Boolean = true,
+    ): Target? {
         val resolver = externals ?: return null
         if (receiver == null || !isForeign(receiver)) return null
         val symbol = (if (imported) importedExternal(name, env.file) else null)
@@ -1633,7 +1694,12 @@ public class Interpreter(
      * Prepares a library composable's call: its content to run in composition, or null after reporting why the
      * arguments don't fit. Lambdas are passed as [InterpretedLambda]s, which the host makes composable where needed.
      */
-    private fun externalComposable(symbol: ExternalSymbol, receiver: Any?, args: CallArgs, name: String): (@Composable () -> Unit)? {
+    private fun externalComposable(
+        symbol: ExternalSymbol,
+        receiver: Any?,
+        args: CallArgs,
+        name: String,
+    ): (@Composable () -> Unit)? {
         val positional = (args.positional + listOfNotNull(args.trailing)).map(::toInterpretedLambda)
         val named = args.named.mapValues { toInterpretedLambda(it.value) }
         return try {
@@ -1674,13 +1740,19 @@ public class Interpreter(
      */
     private fun toExternal(value: Any?): Any? = when (value) {
         is UserValue -> InterpretedObject(this, value)
-        is LambdaValue -> externalFunction(this, value, value.lambda.params.size.takeIf { it > 0 } ?: if (value.lambda.usesIt()) 1 else 0)
+        is LambdaValue -> externalFunction(
+            this,
+            value,
+            value.lambda.params.size.takeIf { it > 0 } ?: if (value.lambda.usesIt()) 1 else 0,
+        )
+
         is FunctionRef -> externalFunction(this, value, value.decl.params.size)
         is MemberRef -> externalFunction(this, value, 1)
         else -> value
     }
 
-    internal fun objectHasFunction(obj: UserValue, name: String): Boolean = findMethod(obj.decl, name, CallArgs.Empty) != null
+    internal fun objectHasFunction(obj: UserValue, name: String): Boolean =
+        findMethod(obj.decl, name, CallArgs.Empty) != null
 
     /** Calls method [name] of [obj] from library code; errors are reported and give an [ErrorValue]. */
     internal fun objectCall(obj: UserValue, name: String, args: List<Any?>): Any? {
@@ -1689,7 +1761,8 @@ public class Interpreter(
         return invokeSafely(FunctionRef(method, obj, memberClosure(obj, method)), NoReceiver, args)
     }
 
-    internal fun objectHasProperty(obj: UserValue, name: String): Boolean = obj.hasField(name) || findGetter(obj.decl, name) != null
+    internal fun objectHasProperty(obj: UserValue, name: String): Boolean =
+        obj.hasField(name) || findGetter(obj.decl, name) != null
 
     internal fun objectRead(obj: UserValue, name: String): Any? = entry {
         guard { tryGetMember(obj, name).takeIf { it !== Unresolved } }
@@ -1704,13 +1777,15 @@ public class Interpreter(
      * type and name: a `Modifier` stays unchanged, so the rest of its chain still applies; anything else gives a
      * stand-in.
      */
-    private fun missingMember(receiver: Any?, name: String): Any? {
+    private fun missingMember(receiver: Any?, name: String): Any {
         val type = typeName(receiver)
         if (warnedOnce.add("member:$type.$name")) {
-            warn("'$name' on $type has no binding; " +
-                if (receiver is Modifier) "it is skipped" else "a stand-in is used, so the preview may differ")
+            warn(
+                "'$name' on $type has no binding; " + if (receiver is Modifier) "it is skipped"
+                else "a stand-in is used, so the preview may differ",
+            )
         }
-        return if (receiver is Modifier) receiver else StandIn("$type.$name")
+        return receiver as? Modifier ?: StandIn("$type.$name")
     }
 
     // ---------- Intrinsics: scope functions and loops whose lambdas may contain composable calls ----------
@@ -1730,16 +1805,13 @@ public class Interpreter(
         val fn = args.trailing ?: args.positional.last()
         val receiver = target.receiver
         fun invoke(r: Any?, vararg a: Any?) =
-            if (fn is LambdaValue) invokeLambda(fn, r, a.toList()) else invokeValue(
-                fn,
-                CallArgs(a.toList())
-            )
+            if (fn is LambdaValue) invokeLambda(fn, r, a.toList())
+            else invokeValue(fn, CallArgs(a.toList()))
         return when (target.name) {
             "repeat" -> {
                 val times = args.positional.firstOrNull() as? Int
                     ?: throw InterpreterException("repeat() needs an Int")
                 for (i in 0 until times) invoke(NoReceiver, i).let { if (it is Jump) return it }
-                Unit
             }
 
             "run" -> if (receiver === NoReceiver) invoke(NoReceiver) else invoke(receiver)
@@ -1747,26 +1819,22 @@ public class Interpreter(
             "List", "MutableList" -> MutableList(listSize(args)) { invoke(NoReceiver, it) }
             "buildList", "buildSet", "buildMap" -> {
                 val collection = builderCollection(target.name)
-                invoke(collection).let { if (it is Jump) it else collection }
+                invoke(collection).let { it as? Jump ?: collection }
             }
+
             "let" -> invoke(NoReceiver, receiver)
-            "also" -> invoke(NoReceiver, receiver).let { if (it is Jump) it else receiver }
-            "apply" -> invoke(receiver).let { if (it is Jump) it else receiver }
+            "also" -> invoke(NoReceiver, receiver).let { it as? Jump ?: receiver }
+            "apply" -> invoke(receiver).let { it as? Jump ?: receiver }
             "forEach" -> {
-                for (item in iterate(receiver)) invoke(
-                    NoReceiver,
-                    item
-                ).let { if (it is Jump) return it }
-                Unit
+                for (item in iterate(receiver)) invoke(NoReceiver, item,).let {
+                    if (it is Jump) return it
+                }
             }
 
             "forEachIndexed" -> {
-                for ((i, item) in iterate(receiver).withIndex()) invoke(
-                    NoReceiver,
-                    i,
-                    item
-                ).let { if (it is Jump) return it }
-                Unit
+                for ([i, item] in iterate(receiver).withIndex()) invoke(NoReceiver, i, item,).let {
+                    if (it is Jump) return it
+                }
             }
 
             in LAMBDA_COLLECTION_FUNCTIONS, in SINGLE_LAMBDA_FUNCTIONS -> builtinMember(receiver, target.name, args)
@@ -1809,17 +1877,23 @@ public class Interpreter(
             if (empty) SingleLambda.Run(emptyList()) else SingleLambda.Result(receiver)
         }
 
-        "ifBlank" -> if (receiver is CharSequence && receiver.isBlank()) SingleLambda.Run(emptyList()) else SingleLambda.Result(receiver)
+        "ifBlank" -> if (receiver is CharSequence && receiver.isBlank()) SingleLambda.Run(emptyList())
+        else SingleLambda.Result(receiver)
+
         "takeIf" -> SingleLambda.Run(listOf(receiver)) { if (it == true) receiver else null }
         "takeUnless" -> SingleLambda.Run(listOf(receiver)) { if (it == true) null else receiver }
         else -> {
             val key = args.positional.firstOrNull()
-            when {
-                receiver is List<*> && key is Int ->
-                    if (key in receiver.indices) SingleLambda.Result(receiver[key]) else SingleLambda.Run(listOf(key))
+            when (receiver) {
+                is List<*> if key is Int -> {
+                    if (key in receiver.indices) SingleLambda.Result(receiver[key])
+                    else SingleLambda.Run(listOf(key))
+                }
 
-                receiver is Map<*, *> ->
-                    if (receiver.containsKey(key)) SingleLambda.Result(receiver[key]) else SingleLambda.Run(emptyList())
+                is Map<*, *> -> {
+                    if (receiver.containsKey(key)) SingleLambda.Result(receiver[key])
+                    else SingleLambda.Run(emptyList())
+                }
 
                 else -> SingleLambda.Result(builtinMember(receiver, name, args))
             }
@@ -1852,7 +1926,8 @@ public class Interpreter(
             }
 
             "List", "MutableList" -> {
-                val size = (args.positional.firstOrNull() as? Number)?.toInt() ?: return showIfError(fail("List() needs a size"))
+                val size = (args.positional.firstOrNull() as? Number)?.toInt()
+                    ?: return showIfError(fail("List() needs a size"))
                 val items = ArrayList<Any?>(size)
                 for (i in 0 until size) key(i) { items += invokeComposable(fn, NoReceiver, listOf(i)) }
                 items
@@ -1861,7 +1936,7 @@ public class Interpreter(
             "run" -> invokeComposable(
                 fn,
                 if (receiver === NoReceiver) NoReceiver else receiver,
-                emptyList()
+                emptyList(),
             )
 
             "with" -> invokeComposable(fn, args.positional.firstOrNull(), emptyList())
@@ -1869,17 +1944,18 @@ public class Interpreter(
                 val collection = builderCollection(target.name)
                 invokeComposable(fn, collection, emptyList()).let { if (isStop(it)) it else collection }
             }
+
             "let" -> invokeComposable(fn, NoReceiver, listOf(receiver))
             "also" -> invokeComposable(
                 fn,
                 NoReceiver,
-                listOf(receiver)
+                listOf(receiver),
             ).let { if (isStop(it)) it else receiver }
 
             "apply" -> invokeComposable(
                 fn,
                 receiver,
-                emptyList()
+                emptyList(),
             ).let { if (isStop(it)) it else receiver }
 
             "forEach", "forEachIndexed" -> {
@@ -1890,7 +1966,7 @@ public class Interpreter(
                     invokeComposable(
                         fn,
                         NoReceiver,
-                        if (indexed) listOf(i, item) else listOf(item)
+                        if (indexed) listOf(i, item) else listOf(item),
                     )
                 }
             }
@@ -1901,10 +1977,22 @@ public class Interpreter(
                 val indexed = target.name in INDEXED_LAMBDAS
                 val results = ArrayList<Any?>()
                 val stop = loopC(items as List<*>) { item, i ->
-                    invokeComposable(fn, NoReceiver, if (indexed) listOf(i, item) else listOf(item)).also { results += it }
+                    invokeComposable(
+                        fn,
+                        NoReceiver,
+                        if (indexed) listOf(i, item) else listOf(item),
+                    ).also { results += it }
                 }
                 if (stop is Jump || stop is ErrorValue) return stop
-                showIfError(guard { builtinMember(receiver, target.name, withResults(args, target.name, items, results)) })
+                showIfError(
+                    guard {
+                        builtinMember(
+                            receiver,
+                            target.name,
+                            withResults(args, target.name, items, results),
+                        )
+                    },
+                )
             }
 
             in SINGLE_LAMBDA_FUNCTIONS -> when (val plan = singleLambdaPlan(receiver, target.name, args)) {
@@ -1922,7 +2010,7 @@ public class Interpreter(
     @Composable
     private inline fun loopC(
         items: List<*>,
-        body: @Composable (item: Any?, index: Int) -> Any?
+        body: @Composable (item: Any?, index: Int) -> Any?,
     ): Any? {
         var result: Any? = Unit
         var i = 0
@@ -1980,13 +2068,13 @@ public class Interpreter(
             when {
                 delegate != null -> eval(
                     delegate,
-                    env
-                ).let { if (it is Jump) it else env.defineDelegated(stmt.name, it) }
+                    env,
+                ).let { it as? Jump ?: env.defineDelegated(stmt.name, it) }
 
                 initializer != null -> eval(
                     initializer,
-                    env
-                ).let { if (it is Jump) it else env.define(stmt.name, it, stmt.isVar) }
+                    env,
+                ).let { it as? Jump ?: env.define(stmt.name, it, stmt.isVar) }
 
                 else -> env.define(stmt.name, null, mutable = true)
             }
@@ -1994,21 +2082,16 @@ public class Interpreter(
 
         is DestructuringDecl -> eval(
             stmt.initializer,
-            env
-        ).let { if (it is Jump) it else destructure(it, stmt.names, env, stmt.isVar) }
+            env,
+        ).let { it as? Jump ?: destructure(it, stmt.names, env, stmt.isVar) }
 
         is Assign -> eval(stmt.value, env).let {
-            if (it is Jump) it else assign(
-                stmt.target,
-                stmt.op,
-                it,
-                env
-            )
+            it as? Jump ?: assign(stmt.target, stmt.op, it, env)
         }
 
         is ForStmt -> {
             val iterable = eval(stmt.iterable, env)
-            if (iterable is Jump) iterable else forLoop(stmt, iterate(iterable), env)
+            iterable as? Jump ?: forLoop(stmt, iterate(iterable), env)
         }
 
         is WhileStmt -> whileLoop(stmt, env)
@@ -2024,12 +2107,10 @@ public class Interpreter(
         is ExprStmt -> evalC(stmt.expr, env)
         is PropertyDecl -> declareC(stmt, env)
         is DestructuringDecl -> {
-            val value = evalC(stmt.initializer, env)
-            when (value) {
+            when (val value = evalC(stmt.initializer, env)) {
                 is Jump -> value
                 is ErrorValue -> {
                     for (name in stmt.names) if (name != "_") env.define(name, value, stmt.isVar)
-                    Unit
                 }
 
                 else -> showIfError(guard { destructure(value, stmt.names, env, stmt.isVar) })
@@ -2038,14 +2119,9 @@ public class Interpreter(
 
         is Assign -> {
             val value = evalC(stmt.value, env)
-            if (isStop(value)) value else showIfError(guard {
-                assign(
-                    stmt.target,
-                    stmt.op,
-                    value,
-                    env
-                )
-            })
+            if (isStop(value)) value else showIfError(
+                guard { assign(stmt.target, stmt.op, value, env) }
+            )
         }
 
         is ForStmt -> {
@@ -2063,10 +2139,8 @@ public class Interpreter(
                     loopC(items as List<*>) { item, _ ->
                         val loopEnv = env.child()
                         val bound = guard { bindLoopVariable(stmt, item, loopEnv) }
-                        if (bound is ErrorValue) showIfError(bound) else evalBlockC(
-                            stmt.body,
-                            loopEnv
-                        )
+                        if (bound is ErrorValue) showIfError(bound)
+                        else evalBlockC(stmt.body, loopEnv)
                     }
                 }
             }
@@ -2196,7 +2270,7 @@ public class Interpreter(
                     receiver,
                     "set",
                     CallArgs(indices + newValue),
-                    env
+                    env,
                 )
             }
 
@@ -2286,34 +2360,27 @@ public class Interpreter(
                 when (expr.op) {
                     "&&" -> return if (!truthy(left)) false else eval(
                         expr.right,
-                        env
-                    ).let { if (it is Jump) it else truthy(it) }
+                        env,
+                    ).let { it as? Jump ?: truthy(it) }
 
                     "||" -> return if (truthy(left)) true else eval(
                         expr.right,
-                        env
-                    ).let { if (it is Jump) it else truthy(it) }
+                        env,
+                    ).let { it as? Jump ?: truthy(it) }
 
                     "?:" -> return left ?: eval(expr.right, env)
                 }
                 val right = eval(expr.right, env)
-                if (right is Jump) right else binary(expr.op, left, right)
+                right as? Jump ?: binary(expr.op, left, right)
             }
 
             is Unary -> unary(expr, env)
             is TypeCheck -> eval(expr.expr, env).let {
-                if (it is Jump) it else isInstance(
-                    it,
-                    expr.type.text
-                ) != expr.isNegated
+                it as? Jump ?: (isInstance(it, expr.type.text) != expr.isNegated)
             }
 
             is Cast -> eval(expr.expr, env).let {
-                if (it is Jump) it else cast(
-                    it,
-                    expr.type.text,
-                    expr.isSafe
-                )
+                it as? Jump ?: cast(it, expr.type.text, expr.isSafe)
             }
 
             is IfExpr -> {
@@ -2331,13 +2398,13 @@ public class Interpreter(
             is TryExpr -> evalTry(expr, env)
             is ThrowExpr -> eval(
                 expr.value,
-                env
-            ).let { if (it is Jump) it else throw throwable(it) }
+                env,
+            ).let { it as? Jump ?: throw throwable(it) }
 
             is ReturnStmt -> {
                 val valueExpr = expr.value
                 val value = if (valueExpr != null) eval(valueExpr, env) else Unit
-                if (value is Jump) value else Jump(Jump.Kind.RETURN, value, expr.label)
+                value as? Jump ?: Jump(Jump.Kind.RETURN, value, expr.label)
             }
 
             is BreakStmt -> Jump(Jump.Kind.BREAK)
@@ -2395,47 +2462,33 @@ public class Interpreter(
                 showIfError(guard { unary(expr, env) })
             } else {
                 val operand = evalC(expr.operand, env)
-                if (isStop(operand)) operand else showIfError(guard {
-                    unaryValue(
-                        expr.op,
-                        operand
-                    )
-                })
+                if (isStop(operand)) operand else showIfError(
+                    guard { unaryValue(expr.op, operand,) }
+                )
             }
         }
 
         is TypeCheck -> {
             val value = evalC(expr.expr, env)
-            if (isStop(value)) value else showIfError(guard {
-                isInstance(
-                    value,
-                    expr.type.text
-                ) != expr.isNegated
-            })
+            if (isStop(value)) value else showIfError(
+                guard { isInstance(value, expr.type.text,) != expr.isNegated }
+            )
         }
 
         is Cast -> {
             val value = evalC(expr.expr, env)
-            if (isStop(value)) value else showIfError(guard {
-                cast(
-                    value,
-                    expr.type.text,
-                    expr.isSafe
-                )
-            })
+            if (isStop(value)) value else showIfError(
+                guard { cast(value, expr.type.text, expr.isSafe,) }
+            )
         }
 
         is Index -> {
             val receiver = evalC(expr.receiver, env)
             val indices = mutableListOf<Any?>()
             for (e in expr.indices) indices += evalC(e, env)
-            (listOf(receiver) + indices).firstOrNull { isStop(it) } ?: showIfError(guard {
-                index(
-                    receiver,
-                    indices,
-                    env
-                )
-            })
+            (listOf(receiver) + indices).firstOrNull { isStop(it) } ?: showIfError(
+                guard { index(receiver, indices, env) }
+            )
         }
 
         is IfExpr -> evalIfC(expr, env)
@@ -2499,10 +2552,8 @@ public class Interpreter(
         try {
             evalBlock(expr.body, env.child())
         } catch (e: Throwable) {
-            val clause = catchClause(expr, e) ?: throw e
-            evalBlock(
-                clause.body,
-                env.child().apply { define(clause.name, caught(e), mutable = false) })
+            (val name, val body) = catchClause(expr, e) ?: throw e
+            evalBlock(body, env.child().apply { define(name, caught(e), mutable = false) })
         }
     } finally {
         expr.finallyBlock?.let { evalBlock(it, env.child()) }
@@ -2512,10 +2563,8 @@ public class Interpreter(
         try {
             evalBlockS(expr.body, env.child())
         } catch (e: Throwable) {
-            val clause = catchClause(expr, e) ?: throw e
-            evalBlockS(
-                clause.body,
-                env.child().apply { define(clause.name, caught(e), mutable = false) })
+            (val name, val body) = catchClause(expr, e) ?: throw e
+            evalBlockS(body, env.child().apply { define(name, caught(e), mutable = false) })
         }
     } finally {
         expr.finallyBlock?.let { evalBlockS(it, env.child()) }
@@ -2578,28 +2627,26 @@ public class Interpreter(
         val subject = if (subjectExpr != null) eval(subjectExpr, env) else null
         if (subject is Jump) return subject
         val scope = whenScope(expr, subject, env)
-        for (branch in expr.branches) {
-            val matches = branch.conditions.isEmpty() || branch.conditions.any { condition ->
+        for ((val conditions, val body, val guard) in expr.branches) {
+            val matches = conditions.isEmpty() || conditions.any { condition ->
                 when (condition) {
-                    is WhenCondition.Value -> eval(
-                        condition.expr,
-                        scope
-                    ).let { if (subjectExpr == null) truthy(it) else it == subject }
+                    is WhenCondition.Value -> eval(condition.expr, scope).let {
+                        if (subjectExpr == null) truthy(it) else it == subject
+                    }
 
                     is WhenCondition.Is -> isInstance(
                         subject,
-                        condition.type.text
+                        condition.type.text,
                     ) != condition.isNegated
 
                     is WhenCondition.In -> contains(
                         eval(condition.expr, scope),
                         subject,
-                        scope
+                        scope,
                     ) != condition.isNegated
                 }
             }
-            val guard = branch.guard
-            if (matches && (guard == null || truthy(eval(guard, scope)))) return evalBlock(branch.body, scope.child())
+            if (matches && (guard == null || truthy(eval(guard, scope)))) return evalBlock(body, scope.child())
         }
         return Unit
     }
@@ -2640,13 +2687,13 @@ public class Interpreter(
                                 is WhenCondition.Value -> if (subjectExpr == null) truthy(values[c]) else values[c] == subject
                                 is WhenCondition.Is -> isInstance(
                                     subject,
-                                    condition.type.text
+                                    condition.type.text,
                                 ) != condition.isNegated
 
                                 is WhenCondition.In -> contains(
                                     values[c],
                                     subject,
-                                    null
+                                    null,
                                 ) != condition.isNegated
                             }
                         }
@@ -2672,14 +2719,15 @@ public class Interpreter(
     private fun evalCall(call: Call, env: Env): Any? {
         val label = calleeName(call.callee)
         val arguments = mutableListOf<EvaluatedArgument>()
-        for (arg in call.args) {
-            val value =
-                arg.value.let { if (it is Lambda) LambdaValue(it, env, label) else eval(it, env) }
+        for ((val name, val value1 = value, val isSpread) in call.args) {
+            val value = value1.let {
+                if (it is Lambda) LambdaValue(it, env, label)
+                else eval(it, env)
+            }
             if (value is Jump) return value
-            val name = arg.name
             when {
                 name != null -> arguments += EvaluatedArgument(name, value)
-                arg.isSpread -> spread(value).forEach { arguments += EvaluatedArgument(null, it) }
+                isSpread -> spread(value).forEach { arguments += EvaluatedArgument(null, it) }
                 else -> arguments += EvaluatedArgument(null, value)
             }
         }
@@ -2692,24 +2740,18 @@ public class Interpreter(
                 args,
                 callee.name,
             )
+
             is Member -> {
-                if (isPackagePath(
-                        callee.receiver,
-                        env
-                    )
-                ) return invokeTarget(resolveCall(callee.name, args, env), args, callee.name)
+                if (isPackagePath(callee.receiver, env))
+                    return invokeTarget(resolveCall(callee.name, args, env), args, callee.name)
                 val receiver = eval(callee.receiver, env)
                 if (receiver is Jump) return receiver
                 locate(call.span, env)
-                if (callee.isSafe && receiver == null) null else callMember(
-                    receiver,
-                    callee.name,
-                    args,
-                    env
-                )
+                if (callee.isSafe && receiver == null) null
+                else callMember(receiver, callee.name, args, env)
             }
 
-            else -> eval(callee, env).let { if (it is Jump) it else invokeValue(it, args) }
+            else -> eval(callee, env).let { it as? Jump ?: invokeValue(it, args) }
         }
     }
 
@@ -2717,14 +2759,13 @@ public class Interpreter(
     private fun evalCallC(call: Call, env: Env): Any? {
         val label = calleeName(call.callee)
         val arguments = mutableListOf<EvaluatedArgument>()
-        for (arg in call.args) {
-            val argExpr = arg.value
-            val value =
-                if (argExpr is Lambda) LambdaValue(argExpr, env, label) else evalC(argExpr, env)
-            val name = arg.name
+        for ((val name, val argExpr = value, val isSpread) in call.args) {
+            val value = if (argExpr is Lambda) LambdaValue(argExpr, env, label)
+            else evalC(argExpr, env)
+
             when {
                 name != null -> arguments += EvaluatedArgument(name, value)
-                arg.isSpread && !isStop(value) -> spread(value).forEach { arguments += EvaluatedArgument(null, it) }
+                isSpread && !isStop(value) -> spread(value).forEach { arguments += EvaluatedArgument(null, it) }
                 else -> arguments += EvaluatedArgument(null, value)
             }
         }
@@ -2737,23 +2778,19 @@ public class Interpreter(
                 guard { resolveCall(callee.name, args, env) },
                 args,
                 env,
-                callee.name
+                callee.name,
             )
 
             is Member -> {
-                val receiver = if (isPackagePath(callee.receiver, env)) PackagePath else evalC(
-                    callee.receiver,
-                    env
-                )
+                val receiver = if (isPackagePath(callee.receiver, env)) PackagePath
+                else evalC(callee.receiver, env)
+
                 locate(call.span, env)
                 when {
-                    receiver === PackagePath -> invokeTargetC(guard {
-                        resolveCall(
-                            callee.name,
-                            args,
-                            env
-                        )
-                    }, args, env, callee.name)
+                    receiver === PackagePath -> invokeTargetC(
+                        guard { resolveCall(callee.name, args, env) },
+                        args, env, callee.name
+                    )
 
                     isStop(receiver) -> receiver
                     callee.isSafe && receiver == null -> null
@@ -2763,17 +2800,13 @@ public class Interpreter(
                         if (composableMember != null) {
                             composableMember.binding(
                                 receiver,
-                                toArgs(args, env, composableMember.signature)
+                                toArgs(args, env, composableMember.signature),
                             )
                         } else {
-                            invokeTargetC(guard {
-                                memberTarget(
-                                    receiver,
-                                    callee.name,
-                                    args,
-                                    env
-                                )
-                            }, args, env, callee.name)
+                            invokeTargetC(
+                                guard { memberTarget(receiver, callee.name, args, env) },
+                                args, env, callee.name,
+                            )
                         }
                     }
                 }
@@ -2784,7 +2817,7 @@ public class Interpreter(
                 if (isStop(fn)) fn else invokeComposable(
                     fn,
                     NoReceiver,
-                    args.positional + listOfNotNull(args.trailing)
+                    args.positional + listOfNotNull(args.trailing),
                 )
             }
         }
@@ -2805,7 +2838,13 @@ public class Interpreter(
             // extension of `LazyListState`.
             for (receiver in env.receivers) {
                 if (receiver is UserValue) {
-                    findMethod(receiver.decl, expr.name, CallArgs.Empty)?.let { return FunctionRef(it, receiver, memberClosure(receiver, it)) }
+                    findMethod(receiver.decl, expr.name, CallArgs.Empty)?.let {
+                        return FunctionRef(
+                            it,
+                            receiver,
+                            memberClosure(receiver, it),
+                        )
+                    }
                 } else if (hasCallableMember(receiver, expr.name)) {
                     return MemberRef(typeName(receiver), expr.name, env, bound = receiver)
                 }
@@ -2840,7 +2879,9 @@ public class Interpreter(
      */
     private fun resourceAlias(name: String, file: FileScope): String? {
         val import = file.program.imports.firstOrNull { it.alias == name } ?: return null
-        val resourceClass = import.declarationName.takeIf { import.memberPath.isEmpty() && it in RESOURCE_CLASSES } ?: return null
+        val resourceClass = import.declarationName.takeIf {
+            import.memberPath.isEmpty() && it in RESOURCE_CLASSES
+        } ?: return null
         return resourceClass.takeIf { registry.hasValue(it) }
     }
 
@@ -2848,7 +2889,8 @@ public class Interpreter(
     private fun hasCallableMember(receiver: Any?, name: String): Boolean =
         receiver != null && receiver !is StandIn && receiver !is StandInObject && (
             registry.hasMember(receiver, name) || registry.hasSuspendMember(receiver, name) ||
-                externals != null && isForeign(receiver) && externalLookup(name) { externals.member(receiver, name) } != null
+                externals != null && isForeign(receiver) && externalLookup(name) {
+                externals.member(receiver, name) } != null
             )
 
     /**
@@ -2856,9 +2898,11 @@ public class Interpreter(
      * arguments, else a member call.
      */
     private fun invokeMemberRef(ref: MemberRef, args: CallArgs): Any? {
-        val (receiver, rest) = memberRefCall(ref, args)
+        val [receiver, rest] = memberRefCall(ref, args)
         if (rest.positional.isEmpty()) {
-            val value = tryGetMember(receiver, ref.name).let { if (it === Unresolved) externalProperty(receiver, ref.name) else it }
+            val value = tryGetMember(receiver, ref.name).let {
+                if (it === Unresolved) externalProperty(receiver, ref.name,) else it
+            }
             if (value !== Unresolved) return value
         }
         return callMember(receiver, ref.name, rest, ref.env)
@@ -2866,9 +2910,11 @@ public class Interpreter(
 
     /** [invokeMemberRef] from suspend code, so suspend members such as `scrollToItem` can run. */
     private suspend fun invokeMemberRefS(ref: MemberRef, args: CallArgs): Any? {
-        val (receiver, rest) = memberRefCall(ref, args)
+        val [receiver, rest] = memberRefCall(ref, args)
         if (rest.positional.isEmpty()) {
-            val value = tryGetMember(receiver, ref.name).let { if (it === Unresolved) externalProperty(receiver, ref.name) else it }
+            val value = tryGetMember(receiver, ref.name).let {
+                if (it === Unresolved) externalProperty(receiver, ref.name) else it
+            }
             if (value !== Unresolved) return value
         }
         return invokeTargetS(memberTarget(receiver, ref.name, rest, ref.env), rest, ref.name)
@@ -2898,12 +2944,8 @@ public class Interpreter(
     private fun index(receiver: Any?, indices: List<Any?>, env: Env): Any? {
         if (receiver is StandIn) return StandIn("${receiver.name}[]")
         val value = builtins.index(receiver, indices)
-        return if (value !== Unresolved) value else callMember(
-            receiver,
-            "get",
-            CallArgs(indices),
-            env
-        )
+        return if (value !== Unresolved) value
+        else callMember(receiver, "get", CallArgs(indices), env)
     }
 
     internal fun binary(op: String, left: Any?, right: Any?): Any? {
@@ -2940,13 +2982,14 @@ public class Interpreter(
      * Result of an operator nothing provides. On your own classes it is an error; on library values, e.g. a
      * Compose type without a binding for it, a stand-in with one warning (a comparison is false).
      */
-    private fun missingOperator(op: String, left: Any?, right: Any?): Any? {
+    private fun missingOperator(op: String, left: Any?, right: Any?): Any {
         val message = "Operator '$op' is not defined for ${typeName(left)} and ${typeName(right)}"
         if (left is UserValue) throw InterpreterException(message)
         if (warnedOnce.add("operator:$op:${typeName(left)}:${typeName(right)}")) {
             warn("$message; a stand-in is used, so the preview may differ")
         }
-        return if (op in setOf("<", ">", "<=", ">=")) false else StandIn("${typeName(left)} $op ${typeName(right)}")
+        return if (op in setOf("<", ">", "<=", ">=")) false
+        else StandIn("${typeName(left)} $op ${typeName(right)}")
     }
 
     private fun contains(container: Any?, element: Any?, env: Env?): Boolean {
@@ -2974,12 +3017,8 @@ public class Interpreter(
         if (op == "!") true else operand
     } else when (op) {
         "-" -> Operators.negate(operand).let {
-            if (it !== Unresolved) it else callMember(
-                operand,
-                "unaryMinus",
-                CallArgs.Empty,
-                root
-            )
+            if (it !== Unresolved) it
+            else callMember(operand, "unaryMinus", CallArgs.Empty, root)
         }
 
         "+" -> operand
@@ -3035,7 +3074,7 @@ public class Interpreter(
         decl: FunDecl,
         receiver: Any?,
         args: CallArgs,
-        closure: Env?
+        closure: Env?,
     ): Any? {
         if (decl.isComposable) throw composableFromPlain(decl.name)
         if (!decl.isSuspend) return callFunction(decl, receiver, args, closure)
@@ -3060,13 +3099,13 @@ public class Interpreter(
                 target.decl,
                 target.receiver,
                 args,
-                target.closure
+                target.closure,
             )
 
             is Target.Value -> invokeSuspend(
                 target.fn,
                 NoReceiver,
-                args.positional + listOfNotNull(args.trailing)
+                args.positional + listOfNotNull(args.trailing),
             )
 
             is Target.Intrinsic -> intrinsicS(target, args)
@@ -3089,37 +3128,29 @@ public class Interpreter(
             val delegate = stmt.delegate
             val initializer = stmt.initializer
             when {
-                delegate != null -> evalS(
-                    delegate,
-                    env
-                ).let { if (it is Jump) it else env.defineDelegated(stmt.name, it) }
+                delegate != null -> evalS(delegate, env,).let {
+                    it as? Jump ?: env.defineDelegated(stmt.name, it)
+                }
 
-                initializer != null -> evalS(
-                    initializer,
-                    env
-                ).let { if (it is Jump) it else env.define(stmt.name, it, stmt.isVar) }
+                initializer != null -> evalS(initializer, env,).let {
+                    it as? Jump ?: env.define(stmt.name, it, stmt.isVar)
+                }
 
                 else -> env.define(stmt.name, null, mutable = true)
             }
         }
 
-        is DestructuringDecl -> evalS(
-            stmt.initializer,
-            env
-        ).let { if (it is Jump) it else destructure(it, stmt.names, env, stmt.isVar) }
+        is DestructuringDecl -> evalS(stmt.initializer, env,).let {
+            it as? Jump ?: destructure(it, stmt.names, env, stmt.isVar)
+        }
 
         is Assign -> evalS(stmt.value, env).let {
-            if (it is Jump) it else assign(
-                stmt.target,
-                stmt.op,
-                it,
-                env
-            )
+            it as? Jump ?: assign(stmt.target, stmt.op, it, env)
         }
 
         is ForStmt -> {
             val iterable = evalS(stmt.iterable, env)
-            if (iterable is Jump) iterable else forLoopS(stmt, iterate(iterable), env)
+            iterable as? Jump ?: forLoopS(stmt, iterate(iterable), env)
         }
 
         is WhileStmt -> whileLoopS(stmt, env)
@@ -3199,12 +3230,12 @@ public class Interpreter(
                 when (expr.op) {
                     "&&" -> return if (!truthy(left)) false else evalS(
                         expr.right,
-                        env
+                        env,
                     ).let { it as? Jump ?: truthy(it) }
 
                     "||" -> return if (truthy(left)) true else evalS(
                         expr.right,
-                        env
+                        env,
                     ).let { it as? Jump ?: truthy(it) }
 
                     "?:" -> return left ?: evalS(expr.right, env)
@@ -3228,20 +3259,11 @@ public class Interpreter(
             }
 
             is TypeCheck -> evalS(expr.expr, env).let {
-                it as? Jump
-                    ?: (isInstance(
-                        it,
-                        expr.type.text
-                    ) != expr.isNegated)
+                it as? Jump ?: (isInstance(it, expr.type.text) != expr.isNegated)
             }
 
             is Cast -> evalS(expr.expr, env).let {
-                it as? Jump
-                    ?: cast(
-                        it,
-                        expr.type.text,
-                        expr.isSafe
-                    )
+                it as? Jump ?: cast(it, expr.type.text, expr.isSafe)
             }
 
             is IfExpr -> {
@@ -3257,10 +3279,7 @@ public class Interpreter(
 
             is WhenExpr -> evalWhenS(expr, env)
             is TryExpr -> evalTryS(expr, env)
-            is ThrowExpr -> evalS(
-                expr.value,
-                env
-            ).let { it as? Jump ?: throw throwable(it) }
+            is ThrowExpr -> evalS(expr.value, env).let { it as? Jump ?: throw throwable(it) }
 
             is ReturnStmt -> {
                 val valueExpr = expr.value
@@ -3277,30 +3296,28 @@ public class Interpreter(
         val subject = if (subjectExpr != null) evalS(subjectExpr, env) else null
         if (subject is Jump) return subject
         val scope = whenScope(expr, subject, env)
-        for (branch in expr.branches) {
-            var matches = branch.conditions.isEmpty()
-            for (condition in branch.conditions) {
+        for ((val conditions, val body, val guard) in expr.branches) {
+            var matches = conditions.isEmpty()
+            for (condition in conditions) {
                 if (matches) break
                 matches = when (condition) {
-                    is WhenCondition.Value -> evalS(
-                        condition.expr,
-                        scope
-                    ).let { if (subjectExpr == null) truthy(it) else it == subject }
+                    is WhenCondition.Value -> evalS(condition.expr, scope).let {
+                        if (subjectExpr == null) truthy(it) else it == subject
+                    }
 
                     is WhenCondition.Is -> isInstance(
                         subject,
-                        condition.type.text
+                        condition.type.text,
                     ) != condition.isNegated
 
                     is WhenCondition.In -> contains(
                         evalS(condition.expr, scope),
                         subject,
-                        scope
+                        scope,
                     ) != condition.isNegated
                 }
             }
-            val guard = branch.guard
-            if (matches && (guard == null || truthy(evalS(guard, scope)))) return evalBlockS(branch.body, scope.child())
+            if (matches && (guard == null || truthy(evalS(guard, scope)))) return evalBlockS(body, scope.child())
         }
         return Unit
     }
@@ -3308,15 +3325,13 @@ public class Interpreter(
     private suspend fun evalCallS(call: Call, env: Env): Any? {
         val label = calleeName(call.callee)
         val arguments = mutableListOf<EvaluatedArgument>()
-        for (arg in call.args) {
-            val argExpr = arg.value
-            val value =
-                if (argExpr is Lambda) LambdaValue(argExpr, env, label) else evalS(argExpr, env)
+        for ((val name, val argExpr = value, val isSpread) in call.args) {
+            val value = if (argExpr is Lambda) LambdaValue(argExpr, env, label)
+            else evalS(argExpr, env)
             if (value is Jump) return value
-            val name = arg.name
             when {
                 name != null -> arguments += EvaluatedArgument(name, value)
-                arg.isSpread -> spread(value).forEach { arguments += EvaluatedArgument(null, it) }
+                isSpread -> spread(value).forEach { arguments += EvaluatedArgument(null, it) }
                 else -> arguments += EvaluatedArgument(null, value)
             }
         }
@@ -3329,12 +3344,11 @@ public class Interpreter(
                 args,
                 callee.name,
             )
+
             is Member -> {
-                if (isPackagePath(
-                        callee.receiver,
-                        env
-                    )
-                ) return invokeTargetS(resolveCall(callee.name, args, env), args, callee.name)
+                if (isPackagePath(callee.receiver, env,)) return invokeTargetS(
+                    resolveCall(callee.name, args, env), args, callee.name
+                )
                 val receiver = evalS(callee.receiver, env)
                 if (receiver is Jump) return receiver
                 locate(call.span, env)
@@ -3343,11 +3357,7 @@ public class Interpreter(
             }
 
             else -> evalS(callee, env).let {
-                if (it is Jump) it else invokeSuspend(
-                    it,
-                    NoReceiver,
-                    args.positional + listOfNotNull(args.trailing)
-                )
+                it as? Jump ?: invokeSuspend(it, NoReceiver, args.positional + listOfNotNull(args.trailing))
             }
         }
     }
@@ -3359,12 +3369,11 @@ public class Interpreter(
             "repeat" -> {
                 val times = args.positional.firstOrNull() as? Int
                     ?: throw InterpreterException("repeat() needs an Int")
-                for (i in 0 until times) invokeSuspend(
-                    fn,
-                    NoReceiver,
-                    listOf(i)
-                ).let { if (it is Jump) return it }
-                Unit
+                for (i in 0 until times) {
+                    invokeSuspend(fn, NoReceiver, listOf(i)).let {
+                        if (it is Jump) return it
+                    }
+                }
             }
 
             "run" -> invokeSuspend(fn, receiver, emptyList())
@@ -3372,44 +3381,43 @@ public class Interpreter(
             "with" -> invokeSuspend(fn, args.positional.firstOrNull(), emptyList())
             "buildList", "buildSet", "buildMap" -> {
                 val collection = builderCollection(target.name)
-                invokeSuspend(fn, collection, emptyList()).let { if (it is Jump) it else collection }
+                invokeSuspend(fn, collection, emptyList()).let { it as? Jump ?: collection }
             }
+
             "let" -> invokeSuspend(fn, NoReceiver, listOf(receiver))
             "also" -> invokeSuspend(
                 fn,
                 NoReceiver,
-                listOf(receiver)
-            ).let { if (it is Jump) it else receiver }
+                listOf(receiver),
+            ).let { it as? Jump ?: receiver }
 
             "apply" -> invokeSuspend(
                 fn,
                 receiver,
-                emptyList()
-            ).let { if (it is Jump) it else receiver }
+                emptyList(),
+            ).let { it as? Jump ?: receiver }
 
             "forEach" -> {
                 for (item in iterate(receiver)) invokeSuspend(
                     fn,
                     NoReceiver,
-                    listOf(item)
+                    listOf(item),
                 ).let { if (it is Jump) return it }
-                Unit
             }
 
             "forEachIndexed" -> {
-                for ((i, item) in iterate(receiver).withIndex()) invokeSuspend(
+                for ([i, item] in iterate(receiver).withIndex()) invokeSuspend(
                     fn,
                     NoReceiver,
-                    listOf(i, item)
+                    listOf(i, item),
                 ).let { if (it is Jump) return it }
-                Unit
             }
 
             in LAMBDA_COLLECTION_FUNCTIONS -> {
                 val items = iterate(receiver).toList()
                 val indexed = target.name in INDEXED_LAMBDAS
                 val results = ArrayList<Any?>(items.size)
-                for ((i, item) in items.withIndex()) {
+                for ([i, item] in items.withIndex()) {
                     val result = invokeSuspend(fn, NoReceiver, if (indexed) listOf(i, item) else listOf(item))
                     if (result is Jump) return result
                     results += result
@@ -3419,7 +3427,9 @@ public class Interpreter(
 
             in SINGLE_LAMBDA_FUNCTIONS -> when (val plan = singleLambdaPlan(receiver, target.name, args)) {
                 is SingleLambda.Result -> plan.value
-                is SingleLambda.Run -> invokeSuspend(fn, NoReceiver, plan.args).let { if (it is Jump) it else plan.result(it) }
+                is SingleLambda.Run -> invokeSuspend(fn, NoReceiver, plan.args).let {
+                    it as? Jump ?: plan.result(it)
+                }
             }
 
             else -> throw unresolved(target.name)
@@ -3456,16 +3466,16 @@ public class Interpreter(
             "Pair" -> value is Pair<*, *>
             "IntRange" -> value is IntRange
             else -> {
-                if (isExceptionType(name)) return if (value is Throwable) value.isA(name) else value is UserValue && isSubclass(
-                    value.decl,
-                    name
-                )
+                if (isExceptionType(name)) return if (value is Throwable) value.isA(name)
+                else value is UserValue && isSubclass(value.decl, name)
                 registry.findType(name)?.let { return it(value) }
                 if (value is UserValue) return isSubclass(value.decl, name)
                 if (scopes.any { name in it.classes }) return false
                 // A value from library code, e.g. the receiver of `fun EditorTheme.toColorScheme()`.
                 if (value::class.simpleName == name) return true
-                externals?.let { resolver -> runCatching { resolver.isInstance(value, name) }.getOrNull()?.let { return it } }
+                externals?.let { resolver ->
+                    runCatching { resolver.isInstance(value, name) }.getOrNull()?.let { return it }
+                }
                 throw InterpreterException("Unsupported type '$name'")
             }
         }
@@ -3476,12 +3486,9 @@ public class Interpreter(
         return decl.superTypes.any { superType ->
             val superName = baseTypeName(superType.text)
             superName == name || exceptionExtends(superName, name) ||
-                    scopeOf(decl).classes[superName]?.let {
-                        it !== decl && isSubclass(
-                            it,
-                            name
-                        )
-                    } == true
+                scopeOf(decl).classes[superName]?.let {
+                    it !== decl && isSubclass(it, name)
+                } == true
         }
     }
 
@@ -3507,17 +3514,41 @@ public class Interpreter(
 
         /** A suspend call that took at least this long really waited, so the thread was free meanwhile. */
         val MIN_WAIT = 4.milliseconds
+
         /** Default for [maxRunTime]: long enough for any real preview, short enough to avoid a frozen app. */
         val DEFAULT_MAX_RUN_TIME: Duration = 2.seconds
         val PAUSE = 50.milliseconds
+
         /** Kotlin types that can appear before `::` in a member reference. */
         val KOTLIN_TYPES = setOf(
-            "Any", "String", "CharSequence", "Char", "Int", "Long", "Short", "Byte", "Float", "Double", "Number",
-            "Boolean", "List", "MutableList", "Collection", "Iterable", "Set", "MutableSet", "Map", "MutableMap", "Pair",
-            "Triple", "IntRange",
+            "Any",
+            "String",
+            "CharSequence",
+            "Char",
+            "Int",
+            "Long",
+            "Short",
+            "Byte",
+            "Float",
+            "Double",
+            "Number",
+            "Boolean",
+            "List",
+            "MutableList",
+            "Collection",
+            "Iterable",
+            "Set",
+            "MutableSet",
+            "Map",
+            "MutableMap",
+            "Pair",
+            "Triple",
+            "IntRange",
         )
+
         /** Global functions whose lambda runs in the caller's evaluator, as Kotlin's inline functions do. */
-        val GLOBAL_INTRINSICS = setOf("repeat", "run", "with", "buildList", "buildSet", "buildMap", "List", "MutableList")
+        val GLOBAL_INTRINSICS =
+            setOf("repeat", "run", "with", "buildList", "buildSet", "buildMap", "List", "MutableList")
 
         /** `java.lang` classes that platform code uses without an import; unbound ones run as stand-ins. */
         val IMPLICIT_JAVA_LANG = setOf(
@@ -3532,16 +3563,43 @@ public class Interpreter(
          * suspend calls, as Kotlin allows in inline lambdas; the builtins do the rest.
          */
         val LAMBDA_COLLECTION_FUNCTIONS = setOf(
-            "map", "mapIndexed", "mapNotNull", "flatMap", "filter", "filterNot", "filterIndexed", "any", "all", "none",
-            "count", "sumOf", "maxOf", "minOf", "maxOfOrNull", "minOfOrNull", "maxByOrNull", "minByOrNull", "sortedBy", "sortedByDescending", "groupBy", "associateWith",
-            "associateBy", "joinToString", "first", "last", "firstOrNull", "lastOrNull", "find",
+            "map",
+            "mapIndexed",
+            "mapNotNull",
+            "flatMap",
+            "filter",
+            "filterNot",
+            "filterIndexed",
+            "any",
+            "all",
+            "none",
+            "count",
+            "sumOf",
+            "maxOf",
+            "minOf",
+            "maxOfOrNull",
+            "minOfOrNull",
+            "maxByOrNull",
+            "minByOrNull",
+            "sortedBy",
+            "sortedByDescending",
+            "groupBy",
+            "associateWith",
+            "associateBy",
+            "joinToString",
+            "first",
+            "last",
+            "firstOrNull",
+            "lastOrNull",
+            "find",
         )
 
         /** Functions that run their trailing lambda once or not at all, also in the caller's evaluator. */
         val SINGLE_LAMBDA_FUNCTIONS = setOf("ifEmpty", "ifBlank", "takeIf", "takeUnless", "getOrElse")
 
         /** A function type with a receiver, `@Composable RowScope.() -> Unit`; the group is the receiver type. */
-        val RECEIVER_FUNCTION_TYPE = Regex("""^\(?\s*(?:@[\w.]+\s+)*(?:suspend\s+)?([A-Za-z_][\w.]*)(?:<[^()]*>)?\??\.\(""")
+        val RECEIVER_FUNCTION_TYPE =
+            Regex("""^\(?\s*(?:@[\w.]+\s+)*(?:suspend\s+)?([A-Za-z_][\w.]*)(?:<[^()]*>)?\??\.\(""")
 
         /**
          * JDK classes whose simple name a binding of another type uses, e.g. `Locale` for Compose's: imported explicitly,

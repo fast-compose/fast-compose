@@ -87,7 +87,7 @@ private fun Registry.previewConstants() {
     )
     value("Configuration", ConfigurationConstants)
     constants<ConfigurationConstants>(*uiModes)
-    for ((name, mode) in uiModes) value(name, mode)
+    for ([name, mode] in uiModes) value(name, mode)
 
     value("Devices", DevicesConstants)
     constants<DevicesConstants>(

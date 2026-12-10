@@ -92,10 +92,10 @@ private fun Args.double(name: String): Double = typed<Number>(name, 0.0).toDoubl
 private fun extreme(a: Args, max: Boolean): Number {
     val x = a["a"]
     val y = a["b"]
-    return when {
-        x is Int && y is Int -> if (max) maxOf(x, y) else minOf(x, y)
-        x is Long && y is Long -> if (max) maxOf(x, y) else minOf(x, y)
-        x is Float && y is Float -> if (max) maxOf(x, y) else minOf(x, y)
+    return when (x) {
+        is Int if y is Int -> if (max) maxOf(x, y) else minOf(x, y)
+        is Long if y is Long -> if (max) maxOf(x, y) else minOf(x, y)
+        is Float if y is Float -> if (max) maxOf(x, y) else minOf(x, y)
         else -> if (max) maxOf(a.double("a"), a.double("b")) else minOf(a.double("a"), a.double("b"))
     }
 }
