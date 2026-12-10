@@ -191,7 +191,7 @@ private fun Registry.staggeredGrids() {
     }
     member<LazyStaggeredGridScope>("items(items, key, contentType, span, itemContent, *, count)") { scope, a ->
         val content = a.scopedContent1<LazyStaggeredGridItemScope>("itemContent")
-        val list = a["items"] as? List<*>
+        val list = a.itemList()
         val count = list?.size ?: a["items"] as? Int ?: a["count"] as? Int
         if (count == null) {
             if (!a.isStandIn("items") && !a.isStandIn("count")) a.report("items needs a count or a list")

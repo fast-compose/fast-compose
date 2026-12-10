@@ -114,6 +114,7 @@ private fun Registry.material3() {
     // Before the bindings they overload: a call fits the first binding whose parameters it matches.
     expressive()
     stateComponents()
+    material313Extras()
     materialCore()
     materialExtras()
     icons3()

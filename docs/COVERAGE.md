@@ -71,8 +71,10 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 
 Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
 groups, toggle buttons, FAB menus, loading indicators, floating toolbars and flexible app bars), the state-based
-text fields, sliders, search bars and list items, carousels and selectable menu items. Foundation 1.13's polygon
-shapes (`PolygonShape`, `MorphPolygonShape`, `toPolygonShape()`) and input length limits are covered too. Common components not
+text fields, sliders, search bars and list items, carousels and selectable menu items, `TimePickerDialog` and
+`VibrantTimePickerDialog` and `Modifier.nonInteractiveScrollbar`. Foundation
+1.13's polygon shapes (`PolygonShape` and its builder, `MorphPolygonShape`, `toPolygonShape()`, `transform`) and input
+length limits are covered too. Common components not
 covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `SecureTextField`.
 
 ### Modifiers

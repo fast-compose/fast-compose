@@ -139,6 +139,7 @@ public object FoundationBindings : BindingPack {
         modifiers()
         modifierExtras()
         foundation113()
+        unicode()
         values()
         drawing()
         effects()
@@ -235,7 +236,7 @@ private fun Registry.layouts() {
     }
     member<LazyListScope>("items(items, key, contentType, itemContent, *, count)") { scope, a ->
         val content = a.scopedContent1<LazyItemScope>("itemContent")
-        when (val items = a["items"] ?: a["count"]) {
+        when (val items = a.itemList() ?: a["items"] ?: a["count"]) {
             is Int -> scope.items(items, a.itemFunction("key", null)?.keys(), a.itemFunction("contentType", null) ?: { null }) { content(it) }
             is List<*> -> scope.items(items.size, a.itemFunction("key", items)?.keys(), a.itemFunction("contentType", items) ?: { null }) { content(items[it]) }
             // A count from an unbound API, e.g. paging data, shows no items, like a loop over a stand-in.
@@ -739,6 +740,15 @@ internal fun Registry.animation() {
  * Lazy item key or content type lambda, called with the item of [items] at an index, or with the index when there is
  * no list. Null when it was not passed.
  */
+/** The `items` argument of lazy `items(…)` as a list: a list, set, other collection, array or sequence; null otherwise. */
+internal fun Args.itemList(name: String = "items"): List<*>? = when (val value = this[name]) {
+    is List<*> -> value
+    is Iterable<*> -> value.toList()
+    is Array<*> -> value.toList()
+    is Sequence<*> -> value.toList()
+    else -> null
+}
+
 internal fun Args.itemFunction(name: String, items: List<*>?): ((Int) -> Any?)? {
     if (lambda(name) == null) return null
     val fn = function1(name)
@@ -807,10 +817,11 @@ internal fun Registry.grids() {
     }
     member<LazyGridScope>("items(items, key, span, contentType, itemContent, *, count)") { scope, a ->
         val content = a.scopedContent1<LazyGridItemScope>("itemContent")
-        val list = a["items"] as? List<*>
+        val list = a.itemList()
         val count = list?.size ?: a["items"] as? Int ?: a["count"] as? Int
         if (count == null) {
-            a.report("items needs a count or a list")
+            // A stand-in, e.g. from an unbound API, shows no items, like a loop over a stand-in.
+            if (!a.isStandIn("items") && !a.isStandIn("count")) a.report("items needs a count or a list")
         } else {
             val span = a.lambda("span")?.let { a.scopedFunction1<LazyGridItemSpanScope>("span") }
             scope.items(

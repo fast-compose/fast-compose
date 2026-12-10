@@ -8,7 +8,7 @@ import ma7moud3ly.fast.compose.parser.KotlinParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** String and math additions (P129, P143), local extensions and `ColorScheme.copy` (P128), text, layout and shape bindings (P130, P137). */
+/** String and math additions (P129, P143), local extensions and `ColorScheme.copy` (P128), text, layout and shape bindings (P130, P137), Material 3 1.13 extras (P144). */
 class SmallBindingsTest {
 
     @Test
@@ -67,6 +67,77 @@ class SmallBindingsTest {
                         Box(Modifier.size(40.dp).background(Color.Black, morph))
                         println("done")
                     }
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(600, 1200) { interpreter.Render(program.functions.single()) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("done"), logs)
+    }
+
+    @Test
+    fun kotlin25ExperimentalFunctions() {
+        val code = """
+            fun test(): List<Any?> {
+                val log = mutableListOf<String>()
+                val added = true.onTrue { log.add("added") }
+                val removed = false.onFalse { log.add("missing") }
+                return listOf(
+                    added,
+                    removed,
+                    log,
+                    ifOrNull(1 < 2) { "yes" },
+                    ifOrNull(2 < 1) { "no" },
+                    CodePoint(65).code,
+                    'A'.toCodePoint().code,
+                    0x1F600.toCodePoint().code,
+                )
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings) }
+        val result = Interpreter(program, registry, onError = { if (!it.isWarning) errors += it }).call("test")
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf(true, false, listOf("added", "missing"), "yes", null, 65, 65, 0x1F600), result)
+    }
+
+    @Test
+    fun polygonBuilderAndMaterialExtras() {
+        val code = """
+            @Composable
+            fun Screen() {
+                Column {
+                    val hexagon = PolygonShape { polygon(6, rounding = CornerRounding.dp(2.dp)) }
+                    Box(Modifier.size(40.dp).background(Color.Red, hexagon))
+                    val turned = PolygonShape.star(5).copy()
+                    turned.transform { rotate(36f) }
+                    Box(Modifier.size(40.dp).background(Color.Blue, turned))
+                    val triangle = PolygonShape {
+                        polygon(listOf(Offset(size.width / 2, 0f), Offset(size.width, size.height), Offset(0f, size.height)))
+                    }
+                    Box(Modifier.size(40.dp).background(Color.Green, triangle))
+                    val searchScroll = rememberSearchBarScrollState()
+                    Text("Offset " + searchScroll.scrollOffset)
+                    val scroll = rememberScrollState()
+                    Column(
+                        Modifier.height(80.dp)
+                            .verticalScroll(scroll)
+                            .nonInteractiveScrollbar(scroll.scrollIndicatorState, Orientation.Vertical),
+                    ) {
+                        repeat(10) { Text("Row " + it) }
+                    }
+                    println("done")
                 }
             }
         """.trimIndent()

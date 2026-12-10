@@ -2,8 +2,10 @@ package ma7moud3ly.fast.compose.interpreter
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import ma7moud3ly.fast.compose.parser.Span
@@ -153,15 +155,18 @@ public class Interpreter(
         running = 0
         startRun()
         running++
-        showIfError(
-            callFunctionC(
-                entry,
-                NoReceiver,
-                if (arguments.isEmpty() && namedArguments.isEmpty()) CallArgs.Empty
-                else CallArgs(arguments, namedArguments),
-                null,
-            ),
-        )
+        val errorBoxes = remember { ErrorBoxStack() }
+        CompositionLocalProvider(LocalErrorBoxStack provides errorBoxes) {
+            showIfError(
+                callFunctionC(
+                    entry,
+                    NoReceiver,
+                    if (arguments.isEmpty() && namedArguments.isEmpty()) CallArgs.Empty
+                    else CallArgs(arguments, namedArguments),
+                    null,
+                ),
+            )
+        }
         running--
     }
 

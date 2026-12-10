@@ -134,6 +134,13 @@ public class SourceLoader(
                         if (!candidate.isImport) break
                         continue
                     }
+                    // The file imports a member of its own declaration, e.g. `import app.ui.Data.items` in `Data`'s file.
+                    val inOwnFile = candidate.isImport && candidate.packageName == program.packageName &&
+                        program.declarations.any { nameOf(it) == candidate.name }
+                    if (inOwnFile) {
+                        reach(program, program.declarations.filter { nameOf(it) == candidate.name })
+                        continue
+                    }
                     if (files.isEmpty()) {
                         if (candidate.isImport && !candidate.isLibrary) missing += MissingReference(name, candidate.packageName, program.path)
                         continue

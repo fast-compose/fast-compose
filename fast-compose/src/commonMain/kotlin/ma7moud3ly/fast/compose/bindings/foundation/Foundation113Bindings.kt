@@ -11,6 +11,9 @@ import androidx.compose.foundation.shape.CornerRounding
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.MorphPolygonShape
 import androidx.compose.foundation.shape.PolygonShape
+import androidx.compose.foundation.shape.PolygonShapeGeometry
+import androidx.compose.foundation.shape.PolygonShapeScope
+import androidx.compose.foundation.shape.PolygonShapeTransformScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.toPolygonShape
 import androidx.compose.foundation.text.input.InputTransformation
@@ -18,7 +21,12 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.then
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -165,6 +173,7 @@ private fun Registry.polygonShapes() {
             a.typed("end", PolygonShape.circle()),
         ) { (progress() as? Number)?.toFloat() ?: 0f }
     }
+    polygonBuilder()
     member<RoundedCornerShape>("toPolygonShape") { shape, _ -> shape.toPolygonShape() }
     member<CutCornerShape>("toPolygonShape") { shape, _ -> shape.toPolygonShape() }
     member<AbsoluteRoundedCornerShape>("toPolygonShape") { shape, _ -> shape.toPolygonShape() }
@@ -172,3 +181,76 @@ private fun Registry.polygonShapes() {
 }
 
 private fun Args.rounding(name: String): CornerRounding = typed(name, CornerRounding.Unrounded)
+
+/** `PolygonShape { polygon(…) }`, `PolygonShapeGeometry(…)`, and `transform { … }` and `copy()` of a polygon shape. */
+private fun Registry.polygonBuilder() {
+    type<PolygonShapeScope>("PolygonShapeScope")
+    type<PolygonShapeGeometry>("PolygonShapeGeometry")
+    function("PolygonShape(builder)") { a ->
+        val builder = a.scopedCalculation<PolygonShapeScope>("builder")
+        PolygonShape { builder() as? PolygonShapeGeometry ?: polygon(numVertices = 4) }
+    }
+    properties<PolygonShapeScope>("size" to { it.size }, "layoutDirection" to { it.layoutDirection })
+    member<PolygonShapeScope>("polygon(numVertices, radius, center, rounding)") { scope, a -> a.polygonGeometry(scope) }
+    member<PolygonShapeScope>("polygon(numVertices, perVertexRounding, radius, center)") { scope, a -> a.polygonGeometry(scope) }
+    member<PolygonShapeScope>("polygon(vertices, center, rounding)") { scope, a -> a.polygonGeometry(scope) }
+    member<PolygonShapeScope>("polygon(vertices, perVertexRounding, center)") { scope, a -> a.polygonGeometry(scope) }
+    function("PolygonShapeGeometry(vertices, center, rounding)") { a -> a.geometry() }
+    function("PolygonShapeGeometry(vertices, perVertexRounding, center)") { a -> a.geometry() }
+
+    member<PolygonShape>("copy") { shape, _ -> shape.copy() }
+    member<PolygonShape>("transform(block)") { shape, a ->
+        val block = a.scopedAction<PolygonShapeTransformScope>("block")
+        shape.transform { block() }
+    }
+    type<PolygonShapeTransformScope>("PolygonShapeTransformScope")
+    properties<PolygonShapeTransformScope>("size" to { it.size }, "layoutDirection" to { it.layoutDirection })
+    member<PolygonShapeTransformScope>("rotate(degrees, pivot)") { scope, a ->
+        scope.rotate(a.float("degrees", 0f), a.typed("pivot", Offset.Unspecified))
+    }
+    member<PolygonShapeTransformScope>("translate(x, y)") { scope, a -> scope.translate(a.float("x", 0f), a.float("y", 0f)) }
+    member<PolygonShapeTransformScope>("scale(scaleX, scaleY, pivot)") { scope, a ->
+        val scaleX = a.float("scaleX", 1f)
+        scope.scale(scaleX, a.float("scaleY", scaleX), a.typed("pivot", Offset.Unspecified))
+    }
+    member<PolygonShapeTransformScope>("scaleToFit(contentScale, alignment)") { scope, a ->
+        scope.scaleToFit(a.typed("contentScale", ContentScale.Fit), a.typed("alignment", Alignment.Center))
+    }
+    member<PolygonShapeTransformScope>("transform(matrix)") { scope, a -> a.typedOrNull<Matrix>("matrix")?.let { scope.transform(it) } }
+}
+
+/**
+ * `polygon(…)` of a [PolygonShapeScope], by its arguments: a vertex count or a list of vertices, with one rounding or a
+ * rounding per vertex. A list passed in place of the radius or center is the per-vertex rounding.
+ */
+private fun Args.polygonGeometry(scope: PolygonShapeScope): PolygonShapeGeometry {
+    val first = this["numVertices"] ?: this["vertices"]
+    val perVertex = listOf("perVertexRounding", "radius", "center").firstNotNullOfOrNull { this[it] as? List<*> }
+        ?.filterIsInstance<CornerRounding>()
+    val center = this["center"] as? Offset
+    val rounding = rounding("rounding")
+    if (first is List<*>) {
+        val vertices = first.filterIsInstance<Offset>()
+        return if (perVertex != null) {
+            scope.polygon(vertices, perVertex, center ?: Offset.Unspecified)
+        } else {
+            scope.polygon(vertices, center ?: Offset.Unspecified, rounding)
+        }
+    }
+    val numVertices = (first as? Number)?.toInt() ?: 4
+    val radius = (this["radius"] as? Number)?.toFloat() ?: (scope.size.minDimension / 2f)
+    return if (perVertex != null) {
+        scope.polygon(numVertices, perVertex, radius, center ?: scope.size.center)
+    } else {
+        scope.polygon(numVertices, radius, center ?: scope.size.center, rounding)
+    }
+}
+
+/** `PolygonShapeGeometry(vertices, …)` with one rounding or a rounding per vertex. */
+private fun Args.geometry(): PolygonShapeGeometry {
+    val vertices = (this["vertices"] as? List<*>).orEmpty().filterIsInstance<Offset>()
+    val perVertex = (this["perVertexRounding"] as? List<*> ?: this["center"] as? List<*>)?.filterIsInstance<CornerRounding>()
+    val center = this["center"] as? Offset ?: Offset.Unspecified
+    return if (perVertex != null) PolygonShapeGeometry(vertices, perVertex, center)
+    else PolygonShapeGeometry(vertices, center, rounding("rounding"))
+}
