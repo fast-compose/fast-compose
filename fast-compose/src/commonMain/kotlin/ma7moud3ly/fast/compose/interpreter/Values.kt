@@ -144,7 +144,8 @@ public class ObjectValue internal constructor(decl: ClassDecl) : UserValue(decl)
     /** Scope an anonymous `object : … { … }` was created in; its members see it. Null for declared classes. */
     internal var closure: Env? = null
 
-    private val isData get() = decl.kind == ClassKind.DATA_CLASS
+    /** Data and value classes compare by their properties and print them. */
+    private val isData get() = decl.kind == ClassKind.DATA_CLASS || decl.isValue && decl.kind == ClassKind.CLASS
 
     internal fun dataValues(): List<Any?> =
         decl.constructorParams.filter { it.isProperty }.map { read(it.param.name) }
@@ -154,10 +155,10 @@ public class ObjectValue internal constructor(decl: ClassDecl) : UserValue(decl)
 
     override fun hashCode(): Int = if (isData) 31 * decl.name.hashCode() + dataValues().hashCode() else super.hashCode()
 
-    override fun toString(): String = when (decl.kind) {
-        ClassKind.DATA_CLASS -> decl.constructorParams.filter { it.isProperty }
+    override fun toString(): String = when {
+        isData -> decl.constructorParams.filter { it.isProperty }
             .joinToString(", ", "${decl.name}(", ")") { "${it.param.name}=${read(it.param.name)}" }
-        ClassKind.OBJECT -> decl.name
+        decl.kind == ClassKind.OBJECT -> decl.name
         else -> "${decl.name}@${super.hashCode().toUInt().toString(16)}"
     }
 }

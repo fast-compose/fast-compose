@@ -338,24 +338,20 @@ public class Interpreter(
                 )
             }
             fn.lambda.destructured.forEach { [i, names] ->
-                destructure(
-                    args.getOrNull(i),
-                    names,
-                    env,
-                    mutable = false,
-                )
+                destructure(args.getOrNull(i), names, fn.lambda.destructuredProperties[i], env, mutable = false)
             }
         }
     }
 
-    /** Defines [names] from the components of [value]; `_` skips a component. */
-    private fun destructure(value: Any?, names: List<String>, env: Env, mutable: Boolean) {
+    /**
+     * Defines [names] from the components of [value], or with [properties], from the property of [value] each name
+     * reads; `_` skips a component.
+     */
+    private fun destructure(value: Any?, names: List<String>, properties: List<String>?, env: Env, mutable: Boolean) {
         names.forEachIndexed { i, name ->
-            if (name != "_") env.define(
-                name,
-                component(value, i + 1, env),
-                mutable,
-            )
+            if (name == "_") return@forEachIndexed
+            val item = if (properties != null) getMember(value, properties[i]) else component(value, i + 1, env)
+            env.define(name, item, mutable)
         }
     }
 
@@ -385,7 +381,7 @@ public class Interpreter(
     private fun bindLoopVariable(stmt: ForStmt, item: Any?, env: Env) {
         val names = stmt.destructured
         if (names == null) env.define(stmt.variable, item, mutable = false)
-        else destructure(item, names, env, mutable = false)
+        else destructure(item, names, stmt.destructuredProperties, env, mutable = false)
     }
 
     /**
@@ -1189,13 +1185,10 @@ public class Interpreter(
     }
 
     private fun resolveExtension(name: String, receiver: Any?, args: CallArgs, env: Env): FunDecl? =
-        env.file.functions[name]?.filter { (val receiver1 = receiver, val typeParameters) ->
-            // A receiver type the interpreter doesn't know can't match, e.g. a library type in another extension.
+        env.file.functions[name]?.filter { fn ->
             // A receiver that is a type parameter, `fun <S : ScrollableState> S.x()`, takes any receiver.
-            receiver1?.let {
-                baseTypeName(it.text) in typeParameters || runCatching {
-                    isInstance(receiver, it.text)
-                }.getOrDefault(false)
+            fn.receiver?.let {
+                baseTypeName(it.text) in fn.typeParameters || isExtensionReceiver(receiver, it, fn.isCompanion)
             } == true
         }
             ?.let { candidates ->
@@ -1374,12 +1367,25 @@ public class Interpreter(
 
     /** True when [value] fits [property]'s receiver type; unknown receiver types don't match. */
     private fun isReceiverOf(value: Any?, property: PropertyDecl): Boolean {
-        val type = property.receiver?.text ?: return false
-        return try {
-            isInstance(value, type)
-        } catch (_: InterpreterException) {
-            false
-        }
+        val type = property.receiver ?: return false
+        return isExtensionReceiver(value, type, property.isCompanion)
+    }
+
+    /**
+     * True when [value] is a receiver of an extension on [type]: an instance of it, or for a companion extension
+     * ([isCompanion]), the type itself. A type the interpreter doesn't know can't match, e.g. a library type.
+     */
+    private fun isExtensionReceiver(value: Any?, type: TypeRef, isCompanion: Boolean): Boolean {
+        if (isCompanion) return isTypeItself(value, baseTypeName(type.text))
+        return runCatching { isInstance(value, type.text) }.getOrDefault(false)
+    }
+
+    /** True when [value] stands for the type [name]: its class, its companion object, or a library value such as `Color`. */
+    private fun isTypeItself(value: Any?, name: String): Boolean = when (value) {
+        is ClassRef -> value.decl.name == name
+        is ObjectValue -> value.decl.name == "Companion" && outerClassOf(value.decl)?.name == name
+        null -> false
+        else -> registry.findValue(name) === value
     }
 
     /** An enum entry, `entries`, or a nested class or object of [decl] named [name]; null if none. */
@@ -2083,7 +2089,7 @@ public class Interpreter(
         is DestructuringDecl -> eval(
             stmt.initializer,
             env,
-        ).let { it as? Jump ?: destructure(it, stmt.names, env, stmt.isVar) }
+        ).let { it as? Jump ?: destructure(it, stmt.names, stmt.properties, env, stmt.isVar) }
 
         is Assign -> eval(stmt.value, env).let {
             it as? Jump ?: assign(stmt.target, stmt.op, it, env)
@@ -2113,7 +2119,7 @@ public class Interpreter(
                     for (name in stmt.names) if (name != "_") env.define(name, value, stmt.isVar)
                 }
 
-                else -> showIfError(guard { destructure(value, stmt.names, env, stmt.isVar) })
+                else -> showIfError(guard { destructure(value, stmt.names, stmt.properties, env, stmt.isVar) })
             }
         }
 
@@ -3141,7 +3147,7 @@ public class Interpreter(
         }
 
         is DestructuringDecl -> evalS(stmt.initializer, env,).let {
-            it as? Jump ?: destructure(it, stmt.names, env, stmt.isVar)
+            it as? Jump ?: destructure(it, stmt.names, stmt.properties, env, stmt.isVar)
         }
 
         is Assign -> evalS(stmt.value, env).let {

@@ -98,6 +98,8 @@ public data class FunDecl(
     val isActual: Boolean = false,
     /** Names of its type parameters, e.g. `T` in `fun <T : Any> T.show()`; their bounds are not kept. */
     val typeParameters: List<String> = emptyList(),
+    /** A companion extension, `companion fun Type.name()`, called on the type itself: `Type.name()`. */
+    val isCompanion: Boolean = false,
 ) : Decl {
     public fun hasAnnotation(name: String): Boolean = annotations.any { it.name == name }
 }
@@ -118,6 +120,8 @@ public data class ClassDecl(
     val secondaryConstructors: List<SecondaryConstructor> = emptyList(),
     /** Annotations on the class, e.g. the `@Preview`s of a multi-preview `annotation class`. */
     val annotations: List<AnnotationRef> = emptyList(),
+    /** A `value class` or `value object`: compared by its properties, like a data class. */
+    val isValue: Boolean = false,
 ) : Decl
 
 /**
@@ -143,6 +147,8 @@ public data class PropertyDecl(
     val receiver: TypeRef? = null,
     val getter: Block? = null,
     val isPrivate: Boolean = false,
+    /** A companion extension, `companion val Type.name`, read on the type itself: `Type.name`. */
+    val isCompanion: Boolean = false,
 ) : Decl
 
 // ---------- Statements ----------
@@ -162,7 +168,11 @@ public data class Assign(
     val value: Expr,
 ) : Stmt
 
-/** `for (x in items)`, or `for ((a, b) in items)` with [destructured] names and an empty [variable]. */
+/**
+ * `for (x in items)`, or `for ((a, b) in items)` with [destructured] names and an empty [variable].
+ * [destructuredProperties] is set for name-based destructuring, `for ((val key, val value) in map)`: the property each
+ * name reads.
+ */
 public data class ForStmt(
     override val id: Int,
     override val span: Span,
@@ -170,15 +180,20 @@ public data class ForStmt(
     val iterable: Expr,
     val body: Block,
     val destructured: List<String>? = null,
+    val destructuredProperties: List<String>? = null,
 ) : Stmt
 
-/** `val (a, b) = value`; `_` skips a component. */
+/**
+ * `val (a, b) = value` or `val [a, b] = value`, where `_` skips a component; or the name-based
+ * `(val a, val b = property) = value`, where [properties] holds the property each name reads.
+ */
 public data class DestructuringDecl(
     override val id: Int,
     override val span: Span,
     val names: List<String>,
     val isVar: Boolean,
     val initializer: Expr,
+    val properties: List<String>? = null,
 ) : Stmt
 
 public data class WhileStmt(
@@ -250,6 +265,7 @@ public data class Index(override val id: Int, override val span: Span, val recei
 
 /**
  * Lambda; a destructured parameter `(a, b)` is named `_` in [params] and its names are in [destructured] by index.
+ * A name-based one, `(val a, val b = property)`, also has the property each name reads in [destructuredProperties].
  * [label] is an explicit label, `name@{ … }`, for `return@name`.
  */
 public data class Lambda(
@@ -259,6 +275,7 @@ public data class Lambda(
     val body: Block,
     val destructured: Map<Int, List<String>> = emptyMap(),
     val label: String? = null,
+    val destructuredProperties: Map<Int, List<String>> = emptyMap(),
 ) : Expr
 
 /** `try { } catch (e: Type) { } finally { }`; usable as an expression. */
