@@ -130,6 +130,7 @@ import androidx.compose.ui.zIndex
  */
 public object FoundationBindings : BindingPack {
     override fun install(registry: Registry): Unit = with(registry) {
+        registerGraphicsBackend()
         types()
         layouts()
         basicText()

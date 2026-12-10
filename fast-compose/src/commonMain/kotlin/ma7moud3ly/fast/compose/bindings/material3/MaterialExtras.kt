@@ -33,8 +33,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import ma7moud3ly.fast.compose.bindings.foundation.TEXT_SIGNATURE
-import ma7moud3ly.fast.compose.bindings.foundation.textStyle
 import ma7moud3ly.fast.compose.interpreter.ErrorBox
 import ma7moud3ly.fast.compose.interpreter.Registry
 

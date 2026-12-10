@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -70,7 +69,7 @@ internal fun Registry.textFieldState() {
             "keyboardOptions, onKeyboardAction, lineLimits, onTextLayout, interactionSource, cursorBrush, " +
             "outputTransformation, decorator, scrollState)",
     ) { a ->
-        val state = a.typed("state", TextFieldState())
+        val state = a.typedOrNull<TextFieldState>("state") ?: rememberTextFieldState()
         val onKeyboardAction = a.action1OrNull("onKeyboardAction")
         val decorate = if (a.lambda("decorator") != null) a.decorator("decorator") else null
         BasicTextField(
@@ -87,10 +86,7 @@ internal fun Registry.textFieldState() {
             cursorBrush = a.typed<Brush>("cursorBrush", SolidColor(Color.Black)),
             outputTransformation = a.typedOrNull<OutputTransformation>("outputTransformation"),
             decorator = decorate?.let { decoration ->
-                object : TextFieldDecorator {
-                    @Composable
-                    override fun Decoration(innerTextField: @Composable () -> Unit) = decoration(innerTextField)
-                }
+                TextFieldDecorator { innerTextField -> decoration(innerTextField) }
             },
             scrollState = a.typedOrNull<ScrollState>("scrollState") ?: rememberScrollState(),
         )

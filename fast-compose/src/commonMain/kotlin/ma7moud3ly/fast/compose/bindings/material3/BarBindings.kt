@@ -156,6 +156,8 @@ private fun Registry.searchBars() {
         val onQueryChange = a.action1("onQueryChange")
         val onSearch = a.action1("onSearch")
         val onExpandedChange = a.action1("onExpandedChange")
+        // The `query` overload, deprecated in Material 3 1.13 for `TextFieldState`; preview code still calls it.
+        @Suppress("DEPRECATION")
         SearchBarDefaults.InputField(
             query = a.string("query"),
             onQueryChange = { query: String -> onQueryChange(query) },
@@ -172,6 +174,8 @@ private fun Registry.searchBars() {
     composable("SearchBar(inputField, expanded, onExpandedChange, modifier, shape, colors, tonalElevation, shadowElevation, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         val onExpandedChange = a.action1("onExpandedChange")
+        // The `expanded` overload, deprecated in Material 3 1.13 for `SearchBarState`; preview code still calls it.
+        @Suppress("DEPRECATION")
         SearchBar(
             inputField = a.content("inputField"),
             expanded = a.boolean("expanded", false),

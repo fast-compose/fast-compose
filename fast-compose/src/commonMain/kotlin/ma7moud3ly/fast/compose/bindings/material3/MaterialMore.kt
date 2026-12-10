@@ -212,7 +212,6 @@ internal fun Registry.materialMore() {
 }
 
 /** Material 3 pull to refresh: the box, its state, the default indicator and the modifier. */
-@OptIn(ExperimentalMaterial3Api::class)
 private fun Registry.pullToRefresh() {
     type<PullToRefreshState>("PullToRefreshState")
     composable("rememberPullToRefreshState()") { rememberPullToRefreshState() }

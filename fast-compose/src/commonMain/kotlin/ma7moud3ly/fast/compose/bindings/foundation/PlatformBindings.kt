@@ -6,7 +6,6 @@ import ma7moud3ly.fast.compose.interpreter.Registry
 import ma7moud3ly.fast.compose.interpreter.StandIn
 import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /** `java.lang.Integer`. */
@@ -43,7 +42,6 @@ internal const val PREVIEW_SDK_INT = 30
  * Platform APIs that UI code reads: `Integer`, `Build.VERSION`, `Locale`, `kotlin.time.Clock`, Ktor's
  * `getTimeMillis()`, `kotlin.random.Random`, `Regex` and `StringBuilder`.
  */
-@OptIn(ExperimentalTime::class)
 internal fun Registry.platform() {
     value("String", StringCompanion)
     member<StringCompanion>("format(format, vararg args)") { _, a -> formatResource(a.string("format"), a.varargs("args")) }
@@ -79,7 +77,10 @@ internal fun Registry.platform() {
 
     value("Locale", Locales)
     type<Locale>("Locale")
+    // `Locale.current` is deprecated in Compose 1.13 for `LocalLocale.current`, but preview code still calls it.
+    @Suppress("DEPRECATION")
     member<Locales>("current") { _, _ -> Locale.current }
+    @Suppress("DEPRECATION")
     member<Locales>("getDefault()") { _, _ -> Locale.current }
     function("Locale(languageTag)") { a -> Locale(a.string("languageTag", "en")) }
     constants<Locales>("ENGLISH" to Locale("en"), "US" to Locale("en-US"))
@@ -145,7 +146,7 @@ private object LocalViewRef
 private object LocalActivityRef
 private object LocalContextRef
 
-/** The view, activity, context and window that [AndroidLocal]s give; their other members are silent stand-ins. */
+/** The view, activity, context and window that AndroidLocals give; their other members are silent stand-ins. */
 internal object PreviewView
 internal object PreviewActivity
 internal object PreviewContext
@@ -184,12 +185,12 @@ private fun Registry.androidWindow() {
 
     value("WindowCompat", WindowCompatApi)
     member<WindowCompatApi>("getInsetsController(window, view)") { _, _ -> PreviewInsetsController }
-    member<WindowCompatApi>("setDecorFitsSystemWindows(window, decorFitsSystemWindows)") { _, _ -> Unit }
-    member<WindowCompatApi>("enableEdgeToEdge(window)") { _, _ -> Unit }
+    member<WindowCompatApi>("setDecorFitsSystemWindows(window, decorFitsSystemWindows)") { _, _ -> }
+    member<WindowCompatApi>("enableEdgeToEdge(window)") { _, _ -> }
     for (name in listOf("isAppearanceLightStatusBars", "isAppearanceLightNavigationBars", "systemBarsBehavior")) {
         setter<PreviewInsetsController>(name) { _, _ -> }
     }
     fallbackMember<PreviewInsetsController> { _, name, _ -> StandIn("WindowInsetsController.$name") }
-    function("enableEdgeToEdge()") { _ -> Unit }
+    function("enableEdgeToEdge()") { _ -> }
 }
 

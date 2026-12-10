@@ -70,6 +70,8 @@ internal fun Registry.textInput() {
     composable("BasicTextField(value, onValueChange, modifier, enabled, readOnly, textStyle, decorationBox, *, singleLine, maxLines, minLines, cursorBrush)") { a ->
         val onValueChange = a.action1("onValueChange")
         val singleLine = a.boolean("singleLine", false)
+        // The value overload, deprecated in Compose 1.13 for `BasicTextField(state = …)`.
+        @Suppress("DEPRECATION")
         BasicTextField(
             value = a.string("value"),
             onValueChange = { text: String -> onValueChange(text) },
@@ -94,6 +96,8 @@ internal fun Registry.textInput() {
     }
 }
 
+// `VisualTransformation` is deprecated in Compose 1.13, but preview code still passes it to value-based fields.
+@Suppress("DEPRECATION")
 private fun Registry.keyboard() {
     type<KeyboardOptions>("KeyboardOptions")
     function("KeyboardOptions(capitalization, autoCorrectEnabled, keyboardType, imeAction)") { a ->

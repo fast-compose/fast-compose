@@ -1,59 +1,13 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package ma7moud3ly.fast.compose.bindings.material3
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridItemScope
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.AlertDialog
@@ -73,7 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalButton
@@ -124,24 +77,10 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.state.ToggleableState
@@ -151,17 +90,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.zIndex
 import ma7moud3ly.fast.compose.bindings.foundation.TEXT_SIGNATURE
 import ma7moud3ly.fast.compose.bindings.foundation.textStyle
 import ma7moud3ly.fast.compose.interpreter.Args
@@ -232,6 +166,8 @@ private fun Registry.icons3() {
 
 private fun Registry.lists() {
     composable("ListItem(headlineContent, modifier, overlineContent, supportingContent, leadingContent, trailingContent, colors, tonalElevation, shadowElevation)") { a ->
+        // The headline overload, deprecated in Material 3 1.13; it keeps `tonalElevation`.
+        @Suppress("DEPRECATION")
         ListItem(
             headlineContent = a.content("headlineContent"),
             modifier = a.modifier(),
@@ -402,6 +338,8 @@ private fun Registry.inputs() {
             "focusedSuffixColor, unfocusedSuffixColor, disabledSuffixColor, errorSuffixColor)",
     ) { _, a -> a.textFieldColors(OutlinedTextFieldDefaults.colors()) }
     composable("Slider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors)") { a ->
+        // The value overload, deprecated in Material 3 1.13; it keeps the slider in sync with `value`.
+        @Suppress("DEPRECATION")
         Slider(
             value = a.float("value", 0f),
             onValueChange = a.action1("onValueChange"),
@@ -415,6 +353,7 @@ private fun Registry.inputs() {
     }
     composable("RangeSlider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors)") { a ->
         val onValueChange = a.action1("onValueChange")
+        @Suppress("DEPRECATION")
         RangeSlider(
             value = a.floatRange("value"),
             onValueChange = { range: ClosedFloatingPointRange<Float> -> onValueChange(range) },
@@ -542,6 +481,8 @@ private fun Registry.progress() {
 }
 
 /** A Material text field that passes on every declared parameter; [outlined] picks `OutlinedTextField`. */
+// The value-based fields and `VisualTransformation`, deprecated in Material 3 1.13, are what preview code calls.
+@Suppress("DEPRECATION")
 @Composable
 private fun MaterialTextField(a: Args, outlined: Boolean) {
     val onValueChange = a.action1("onValueChange")
@@ -582,7 +523,6 @@ private fun MaterialTextField(a: Args, outlined: Boolean) {
     }
 }
 
-/** [base] with the colors passed by name; colors that are not passed keep their value in [base]. */
 /** [base] with the colors passed to `TextFieldDefaults.colors` or `OutlinedTextFieldDefaults.colors` (borders are indicators). */
 private fun Args.textFieldColors(base: TextFieldColors): TextFieldColors = base.copy(
     focusedTextColor = color("focusedTextColor"),
