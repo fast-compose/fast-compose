@@ -69,9 +69,10 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 | foundation-layout | 7 of 9 (77%) | `FlexBox`, `Grid` |
 | material3 | 82 of 144 (56%) | See below |
 
-Most of the Material 3 composables without a binding are new Material 3 Expressive components, still in alpha:
-button groups, toggle buttons, loading indicators, carousels, floating toolbars and flexible app bars. Common
-components not covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `SecureTextField`.
+Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
+groups, toggle buttons, FAB menus, loading indicators, floating toolbars and flexible app bars), the state-based
+text fields, sliders, search bars and list items, carousels and selectable menu items. Common components not
+covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `SecureTextField`.
 
 ### Modifiers
 

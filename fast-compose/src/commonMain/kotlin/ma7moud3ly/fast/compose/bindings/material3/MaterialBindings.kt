@@ -109,6 +109,9 @@ public object Material3Bindings : BindingPack {
 }
 
 private fun Registry.material3() {
+    // Before the bindings they overload: a call fits the first binding whose parameters it matches.
+    expressive()
+    stateComponents()
     materialCore()
     materialExtras()
     icons3()
@@ -572,11 +575,11 @@ private fun Args.textFieldColors(base: TextFieldColors): TextFieldColors = base.
 
 /** A `0f..1f`-style range argument, or `0f..1f` when it is missing. */
 @Suppress("UNCHECKED_CAST")
-private fun Args.floatRange(name: String): ClosedFloatingPointRange<Float> =
+internal fun Args.floatRange(name: String): ClosedFloatingPointRange<Float> =
     this[name] as? ClosedFloatingPointRange<Float> ?: 0f..1f
 
 /** `progress` may be a lambda (`{ 0.5f }`), a number, or missing for an indeterminate indicator. */
-private fun progressOf(a: Args): (() -> Float)? {
+internal fun progressOf(a: Args): (() -> Float)? {
     return when (val progress = a["progress"]) {
         null -> null
         is Number -> ({ progress.toFloat() })
@@ -770,15 +773,6 @@ private fun Registry.materialCore() {
         ) { content() }
     }
     composable("MaterialTheme(colorScheme, shapes, typography, content)") { a ->
-        val content = a.content()
-        MaterialTheme(
-            colorScheme = a.typed("colorScheme", MaterialTheme.colorScheme),
-            shapes = a.typed("shapes", MaterialTheme.shapes),
-            typography = a.typed("typography", MaterialTheme.typography),
-        ) { content() }
-    }
-    // Material 3 Expressive's theme: previews don't animate, so the motion scheme is left out.
-    composable("MaterialExpressiveTheme(colorScheme, motionScheme, shapes, typography, content)") { a ->
         val content = a.content()
         MaterialTheme(
             colorScheme = a.typed("colorScheme", MaterialTheme.colorScheme),
