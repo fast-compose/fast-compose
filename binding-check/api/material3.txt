@@ -478,6 +478,12 @@ package androidx.compose.material3 {
     method @InaccessibleFromKotlin public boolean isShowing();
     method public void show();
     property public boolean isShowing;
+    field public static final androidx.compose.material3.ButtonGroupMenuState.Companion Companion;
+  }
+
+  public static final class ButtonGroupMenuState.Companion {
+    method @InaccessibleFromKotlin public androidx.compose.runtime.saveable.Saver<androidx.compose.material3.ButtonGroupMenuState,? extends java.lang.Object?> getSaver();
+    property public androidx.compose.runtime.saveable.Saver<androidx.compose.material3.ButtonGroupMenuState,? extends java.lang.Object?> Saver;
   }
 
   public sealed nonexhaustive interface ButtonGroupScope {
@@ -1342,6 +1348,12 @@ package androidx.compose.material3 {
     property public androidx.compose.material3.FabPosition Start;
   }
 
+  public final class FadeThroughNavigationTransitions {
+    method public androidx.compose.animation.MutableContentTransform predictiveBackTransform(kotlin.jvm.functions.Function0<androidx.navigationevent.NavigationEvent> backEvent, androidx.compose.ui.unit.Density density);
+    method public androidx.compose.animation.ContentTransform transform();
+    field public static final androidx.compose.material3.FadeThroughNavigationTransitions INSTANCE;
+  }
+
   public final class FilledTonalToggleButtonDefaults {
     method @KotlinOnly @androidx.compose.runtime.Composable public androidx.compose.material3.ToggleButtonColors colors();
     method @BytecodeOnly @androidx.compose.runtime.Composable public androidx.compose.material3.ToggleButtonColors colors(androidx.compose.runtime.Composer?, int);
@@ -1647,6 +1659,16 @@ package androidx.compose.material3 {
     method @BytecodeOnly public int getTop-dDJPGzU();
     property public androidx.compose.material3.FloatingToolbarVerticalFabPosition Bottom;
     property public androidx.compose.material3.FloatingToolbarVerticalFabPosition Top;
+  }
+
+  public final class HorizontalSharedAxisNavigationTransitions {
+    method public androidx.compose.animation.ContentTransform backwardTransform();
+    method public androidx.compose.animation.ContentTransform forwardTransform();
+    method @BytecodeOnly @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public long getScrimColor(androidx.compose.runtime.Composer?, int);
+    method @KotlinOnly public androidx.compose.animation.MutableContentTransform predictiveBackTransform(kotlin.jvm.functions.Function0<androidx.navigationevent.NavigationEvent> backEvent, androidx.compose.ui.unit.Density density, androidx.compose.ui.graphics.Color scrimColor);
+    method @BytecodeOnly public androidx.compose.animation.MutableContentTransform predictiveBackTransform-mxwnekA(kotlin.jvm.functions.Function0<androidx.navigationevent.NavigationEvent!>, androidx.compose.ui.unit.Density, long);
+    property @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public androidx.compose.ui.graphics.Color scrimColor;
+    field public static final androidx.compose.material3.HorizontalSharedAxisNavigationTransitions INSTANCE;
   }
 
   @androidx.compose.runtime.Immutable public final class IconButtonColors {
@@ -1967,6 +1989,57 @@ package androidx.compose.material3 {
     property public static androidx.compose.runtime.ProvidableCompositionLocal<androidx.compose.ui.unit.Dp> LocalMinimumInteractiveComponentSize;
     property public static androidx.compose.ui.layout.VerticalAlignmentLine MinimumInteractiveLeftAlignmentLine;
     property public static androidx.compose.ui.layout.HorizontalAlignmentLine MinimumInteractiveTopAlignmentLine;
+  }
+
+  @androidx.compose.runtime.Immutable public final class InteractiveScrollbarColors {
+    ctor @KotlinOnly public InteractiveScrollbarColors(androidx.compose.ui.graphics.Color thumbColor, androidx.compose.ui.graphics.Color hoveredThumbColor, androidx.compose.ui.graphics.Color pressedThumbColor, androidx.compose.ui.graphics.Color draggedThumbColor, androidx.compose.ui.graphics.Color trackColor);
+    ctor @BytecodeOnly public InteractiveScrollbarColors(long, long, long, long, long, kotlin.jvm.internal.DefaultConstructorMarker!);
+    method @KotlinOnly public androidx.compose.material3.InteractiveScrollbarColors copy(optional androidx.compose.ui.graphics.Color thumbColor, optional androidx.compose.ui.graphics.Color hoveredThumbColor, optional androidx.compose.ui.graphics.Color pressedThumbColor, optional androidx.compose.ui.graphics.Color draggedThumbColor, optional androidx.compose.ui.graphics.Color trackColor);
+    method @BytecodeOnly public androidx.compose.material3.InteractiveScrollbarColors copy-t635Npw(long, long, long, long, long);
+    method @BytecodeOnly public static androidx.compose.material3.InteractiveScrollbarColors! copy-t635Npw$default(androidx.compose.material3.InteractiveScrollbarColors!, long, long, long, long, long, int, Object!);
+    method @BytecodeOnly public long getDraggedThumbColor-0d7_KjU();
+    method @BytecodeOnly public long getHoveredThumbColor-0d7_KjU();
+    method @BytecodeOnly public long getPressedThumbColor-0d7_KjU();
+    method @BytecodeOnly public long getThumbColor-0d7_KjU();
+    method @BytecodeOnly public long getTrackColor-0d7_KjU();
+    property public androidx.compose.ui.graphics.Color draggedThumbColor;
+    property public androidx.compose.ui.graphics.Color hoveredThumbColor;
+    property public androidx.compose.ui.graphics.Color pressedThumbColor;
+    property public androidx.compose.ui.graphics.Color thumbColor;
+    property public androidx.compose.ui.graphics.Color trackColor;
+  }
+
+  public final class InteractiveScrollbarDefaults {
+    method @KotlinOnly @androidx.compose.runtime.Composable public androidx.compose.material3.InteractiveScrollbarColors colors();
+    method @BytecodeOnly @androidx.compose.runtime.Composable public androidx.compose.material3.InteractiveScrollbarColors colors(androidx.compose.runtime.Composer?, int);
+    method @KotlinOnly @androidx.compose.runtime.Composable public androidx.compose.material3.InteractiveScrollbarColors colors(optional androidx.compose.ui.graphics.Color thumbColor, optional androidx.compose.ui.graphics.Color hoveredThumbColor, optional androidx.compose.ui.graphics.Color pressedThumbColor, optional androidx.compose.ui.graphics.Color draggedThumbColor, optional androidx.compose.ui.graphics.Color trackColor);
+    method @BytecodeOnly @androidx.compose.runtime.Composable public androidx.compose.material3.InteractiveScrollbarColors colors-zjMxDiM(long, long, long, long, long, androidx.compose.runtime.Composer?, int, int);
+    method @BytecodeOnly public float getCrossAxisTrackInset-D9Ej5fM();
+    method @InaccessibleFromKotlin public float getHoveredThumbOpacity();
+    method @BytecodeOnly public float getMainAxisTrackInset-D9Ej5fM();
+    method @InaccessibleFromKotlin public float getPressedThumbOpacity();
+    method @BytecodeOnly public float getThickness-D9Ej5fM();
+    method @InaccessibleFromKotlin public int getThumbFadeDelayMillis();
+    method @InaccessibleFromKotlin public int getThumbFadeDurationMillis();
+    method @InaccessibleFromKotlin public float getThumbMaxLengthFraction();
+    method @BytecodeOnly public float getThumbMinLength-D9Ej5fM();
+    method @InaccessibleFromKotlin public float getThumbOpacity();
+    property public androidx.compose.ui.unit.Dp CrossAxisTrackInset;
+    property public float HoveredThumbOpacity;
+    property public androidx.compose.ui.unit.Dp MainAxisTrackInset;
+    property public float PressedThumbOpacity;
+    property public androidx.compose.ui.unit.Dp Thickness;
+    property public int ThumbFadeDelayMillis;
+    property public int ThumbFadeDurationMillis;
+    property public float ThumbMaxLengthFraction;
+    property public androidx.compose.ui.unit.Dp ThumbMinLength;
+    property public float ThumbOpacity;
+    field public static final androidx.compose.material3.InteractiveScrollbarDefaults INSTANCE;
+  }
+
+  public final class InteractiveScrollbarKt {
+    method @KotlinOnly @androidx.compose.runtime.Composable public static androidx.compose.ui.Modifier interactiveScrollbar(androidx.compose.ui.Modifier, androidx.compose.foundation.ScrollIndicatorState state, androidx.compose.foundation.gestures.Orientation orientation, kotlin.jvm.functions.Function1<java.lang.Float,kotlin.Unit> onThumbDrag, kotlin.jvm.functions.Function1<java.lang.Float,kotlin.Unit> onTrackPress, optional androidx.compose.ui.unit.Dp thickness, optional androidx.compose.ui.unit.Dp thumbMinLength, optional @FloatRange(from=0.0, to=1.0) float thumbMaxLengthFraction, optional boolean isFadeEnabled, optional int fadeDurationMillis, optional int fadeDelayMillis, optional androidx.compose.ui.unit.Dp mainAxisTrackInset, optional androidx.compose.ui.unit.Dp crossAxisTrackInset, optional androidx.compose.material3.InteractiveScrollbarColors colors, optional androidx.compose.foundation.interaction.MutableInteractionSource? thumbInteractionSource);
+    method @BytecodeOnly @androidx.compose.runtime.Composable public static androidx.compose.ui.Modifier interactiveScrollbar-p4Js-fc(androidx.compose.ui.Modifier, androidx.compose.foundation.ScrollIndicatorState, androidx.compose.foundation.gestures.Orientation, kotlin.jvm.functions.Function1<? super java.lang.Float!,kotlin.Unit!>, kotlin.jvm.functions.Function1<? super java.lang.Float!,kotlin.Unit!>, float, float, @FloatRange(from=0.0, to=1.0) float, boolean, int, int, float, float, androidx.compose.material3.InteractiveScrollbarColors?, androidx.compose.foundation.interaction.MutableInteractionSource?, androidx.compose.runtime.Composer?, int, int, int);
   }
 
   @SuppressCompatibility public final class LabelKt {
@@ -2302,30 +2375,6 @@ package androidx.compose.material3 {
     method @BytecodeOnly @androidx.compose.runtime.Composable public static void MaterialTheme(androidx.compose.material3.ColorScheme?, androidx.compose.material3.MotionScheme?, androidx.compose.material3.Shapes?, androidx.compose.material3.Typography?, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer!,? super java.lang.Integer!,kotlin.Unit!>, androidx.compose.runtime.Composer?, int, int);
     method @KotlinOnly @androidx.compose.runtime.Composable public static void MaterialTheme(optional androidx.compose.material3.ColorScheme colorScheme, optional androidx.compose.material3.Shapes shapes, optional androidx.compose.material3.Typography typography, kotlin.jvm.functions.Function0<kotlin.Unit> content);
     method @BytecodeOnly @androidx.compose.runtime.Composable public static void MaterialTheme(androidx.compose.material3.ColorScheme?, androidx.compose.material3.Shapes?, androidx.compose.material3.Typography?, kotlin.jvm.functions.Function2<? super androidx.compose.runtime.Composer!,? super java.lang.Integer!,kotlin.Unit!>, androidx.compose.runtime.Composer?, int, int);
-  }
-
-  public final class MaterialTransitionDefaults {
-    method @BytecodeOnly @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public long getScrimColor(androidx.compose.runtime.Composer?, int);
-    property @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public androidx.compose.ui.graphics.Color scrimColor;
-    field public static final androidx.compose.material3.MaterialTransitionDefaults INSTANCE;
-  }
-
-  public final class MaterialTransitions {
-    field public static final androidx.compose.material3.MaterialTransitions INSTANCE;
-  }
-
-  public static final class MaterialTransitions.FadeThrough {
-    method public androidx.compose.animation.MutableContentTransform predictiveBackTransform(kotlin.jvm.functions.Function0<androidx.navigationevent.NavigationEvent> backEvent, androidx.compose.ui.unit.Density density);
-    method public androidx.compose.animation.ContentTransform transform();
-    field public static final androidx.compose.material3.MaterialTransitions.FadeThrough INSTANCE;
-  }
-
-  public static final class MaterialTransitions.HorizontalSharedAxis {
-    method public androidx.compose.animation.ContentTransform backwardTransform();
-    method public androidx.compose.animation.ContentTransform forwardTransform();
-    method @KotlinOnly public androidx.compose.animation.MutableContentTransform predictiveBackTransform(kotlin.jvm.functions.Function0<androidx.navigationevent.NavigationEvent> backEvent, androidx.compose.ui.unit.Density density, androidx.compose.ui.graphics.Color scrimColor);
-    method @BytecodeOnly public androidx.compose.animation.MutableContentTransform predictiveBackTransform-mxwnekA(kotlin.jvm.functions.Function0<androidx.navigationevent.NavigationEvent!>, androidx.compose.ui.unit.Density, long);
-    field public static final androidx.compose.material3.MaterialTransitions.HorizontalSharedAxis INSTANCE;
   }
 
   @androidx.compose.runtime.Immutable public final class MenuAnchorPosition {
@@ -3137,22 +3186,30 @@ package androidx.compose.material3 {
   }
 
   @androidx.compose.runtime.Stable public final class ScrollFieldDefaults {
-    method @KotlinOnly @androidx.compose.runtime.Composable public void Item(int index, boolean selected, optional boolean enabled, optional androidx.compose.material3.ScrollFieldColors colors);
-    method @BytecodeOnly @androidx.compose.runtime.Composable public void Item(int, boolean, boolean, androidx.compose.material3.ScrollFieldColors?, androidx.compose.runtime.Composer?, int, int);
+    method @KotlinOnly @androidx.compose.runtime.Composable public void Item(int index, boolean selected, optional androidx.compose.ui.Modifier modifier, optional boolean enabled, optional androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float> selectionAnimationSpec, optional androidx.compose.material3.ScrollFieldColors colors);
+    method @BytecodeOnly @androidx.compose.runtime.Composable public void Item(int, boolean, androidx.compose.ui.Modifier?, boolean, androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float!>?, androidx.compose.material3.ScrollFieldColors?, androidx.compose.runtime.Composer?, int, int);
+    method @BytecodeOnly @Deprecated @androidx.compose.runtime.Composable public void Item(int, boolean, boolean, androidx.compose.material3.ScrollFieldColors!, androidx.compose.runtime.Composer!, int, int);
     method @KotlinOnly @androidx.compose.runtime.Composable public androidx.compose.material3.ScrollFieldColors colors();
     method @BytecodeOnly @androidx.compose.runtime.Composable public androidx.compose.material3.ScrollFieldColors colors(androidx.compose.runtime.Composer?, int);
     method @KotlinOnly @androidx.compose.runtime.Composable public androidx.compose.material3.ScrollFieldColors colors(optional androidx.compose.ui.graphics.Color containerColor, optional androidx.compose.ui.graphics.Color contentColor, optional androidx.compose.ui.graphics.Color selectedContentColor, optional androidx.compose.ui.graphics.Color disabledContainerColor, optional androidx.compose.ui.graphics.Color disabledContentColor, optional androidx.compose.ui.graphics.Color disabledSelectedContentColor);
     method @BytecodeOnly @androidx.compose.runtime.Composable public androidx.compose.material3.ScrollFieldColors colors-5tl4gsc(long, long, long, long, long, long, androidx.compose.runtime.Composer?, int, int);
+    method @KotlinOnly @androidx.compose.runtime.Composable public androidx.compose.foundation.gestures.TargetedFlingBehavior flingBehavior(androidx.compose.material3.ScrollFieldState state, optional @IntRange(from=1L) int maxFlingItems, optional androidx.compose.animation.core.DecayAnimationSpec<java.lang.Float> decayAnimationSpec, optional androidx.compose.animation.core.AnimationSpec<java.lang.Float> snapAnimationSpec);
+    method @BytecodeOnly @androidx.compose.runtime.Composable public androidx.compose.foundation.gestures.TargetedFlingBehavior flingBehavior(androidx.compose.material3.ScrollFieldState, @IntRange(from=1L) int, androidx.compose.animation.core.DecayAnimationSpec<java.lang.Float!>?, androidx.compose.animation.core.AnimationSpec<java.lang.Float!>?, androidx.compose.runtime.Composer?, int, int);
+    method @BytecodeOnly @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float!> getOvershootSelectionAnimationSpec(androidx.compose.runtime.Composer?, int);
     method @BytecodeOnly public float getScrollFieldHeight-D9Ej5fM();
+    method @BytecodeOnly @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float!> getSelectionAnimationSpec(androidx.compose.runtime.Composer?, int);
     method @BytecodeOnly @androidx.compose.runtime.Composable public androidx.compose.ui.graphics.Shape getShape(androidx.compose.runtime.Composer?, int);
     property public androidx.compose.ui.unit.Dp ScrollFieldHeight;
+    property @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float> overshootSelectionAnimationSpec;
+    property @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable public androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float> selectionAnimationSpec;
     property @androidx.compose.runtime.Composable public androidx.compose.ui.graphics.Shape shape;
     field public static final androidx.compose.material3.ScrollFieldDefaults INSTANCE;
   }
 
   public final class ScrollFieldKt {
-    method @BytecodeOnly @androidx.compose.runtime.Composable public static void ScrollField(androidx.compose.material3.ScrollFieldState, String?, androidx.compose.ui.Modifier?, boolean, androidx.compose.material3.ScrollFieldColors?, kotlin.jvm.functions.Function1<? super java.lang.Integer!,java.lang.String!>?, androidx.compose.foundation.interaction.MutableInteractionSource?, kotlin.jvm.functions.Function5<? super java.lang.Integer!,? super java.lang.Boolean!,? super java.lang.Boolean!,? super androidx.compose.runtime.Composer!,? super java.lang.Integer!,kotlin.Unit!>?, androidx.compose.runtime.Composer?, int, int);
-    method @KotlinOnly @androidx.compose.runtime.Composable public static void ScrollField(androidx.compose.material3.ScrollFieldState state, String? contentDescription, optional androidx.compose.ui.Modifier modifier, optional boolean enabled, optional androidx.compose.material3.ScrollFieldColors colors, optional kotlin.jvm.functions.Function1<java.lang.Integer,java.lang.String> fieldAccessibilityDescription, optional androidx.compose.foundation.interaction.MutableInteractionSource? interactionSource, optional kotlin.jvm.functions.Function3<java.lang.Integer,java.lang.Boolean,java.lang.Boolean,kotlin.Unit> field);
+    method @BytecodeOnly @Deprecated @androidx.compose.runtime.Composable public static void ScrollField(androidx.compose.material3.ScrollFieldState!, String!, androidx.compose.ui.Modifier!, boolean, androidx.compose.material3.ScrollFieldColors!, kotlin.jvm.functions.Function1!, androidx.compose.foundation.interaction.MutableInteractionSource!, kotlin.jvm.functions.Function5!, androidx.compose.runtime.Composer!, int, int);
+    method @BytecodeOnly @androidx.compose.runtime.Composable public static void ScrollField(androidx.compose.material3.ScrollFieldState, String?, androidx.compose.ui.Modifier?, boolean, androidx.compose.material3.ScrollFieldColors?, kotlin.jvm.functions.Function1<? super java.lang.Integer!,java.lang.String!>?, androidx.compose.foundation.interaction.MutableInteractionSource?, androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float!>?, androidx.compose.foundation.gestures.TargetedFlingBehavior?, kotlin.jvm.functions.Function5<? super java.lang.Integer!,? super java.lang.Boolean!,? super java.lang.Boolean!,? super androidx.compose.runtime.Composer!,? super java.lang.Integer!,kotlin.Unit!>?, androidx.compose.runtime.Composer?, int, int);
+    method @KotlinOnly @androidx.compose.runtime.Composable public static void ScrollField(androidx.compose.material3.ScrollFieldState state, String? contentDescription, optional androidx.compose.ui.Modifier modifier, optional boolean enabled, optional androidx.compose.material3.ScrollFieldColors colors, optional kotlin.jvm.functions.Function1<java.lang.Integer,java.lang.String> fieldAccessibilityDescription, optional androidx.compose.foundation.interaction.MutableInteractionSource? interactionSource, optional androidx.compose.animation.core.FiniteAnimationSpec<java.lang.Float> selectionAnimationSpec, optional androidx.compose.foundation.gestures.TargetedFlingBehavior flingBehavior, optional kotlin.jvm.functions.Function3<java.lang.Integer,java.lang.Boolean,java.lang.Boolean,kotlin.Unit> field);
     method @KotlinOnly @androidx.compose.runtime.Composable public static androidx.compose.material3.ScrollFieldState rememberScrollFieldState(int itemCount, optional int index);
     method @BytecodeOnly @androidx.compose.runtime.Composable public static androidx.compose.material3.ScrollFieldState rememberScrollFieldState(int, int, androidx.compose.runtime.Composer?, int, int);
   }
@@ -3506,46 +3563,58 @@ package androidx.compose.material3 {
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getExtraLarge();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getExtraLargeIncreased();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getExtraSmall();
+    method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getFull();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getLarge();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getLargeIncreased();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getMedium();
+    method @InaccessibleFromKotlin public androidx.compose.ui.graphics.Shape getNone();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getSmall();
     property public androidx.compose.foundation.shape.CornerBasedShape ExtraExtraLarge;
     property public androidx.compose.foundation.shape.CornerBasedShape ExtraLarge;
     property public androidx.compose.foundation.shape.CornerBasedShape ExtraLargeIncreased;
     property public androidx.compose.foundation.shape.CornerBasedShape ExtraSmall;
+    property public androidx.compose.foundation.shape.CornerBasedShape Full;
     property public androidx.compose.foundation.shape.CornerBasedShape Large;
     property public androidx.compose.foundation.shape.CornerBasedShape LargeIncreased;
     property public androidx.compose.foundation.shape.CornerBasedShape Medium;
+    property public androidx.compose.ui.graphics.Shape None;
     property public androidx.compose.foundation.shape.CornerBasedShape Small;
     field public static final androidx.compose.material3.ShapeDefaults INSTANCE;
   }
 
   @androidx.compose.runtime.Immutable public final class Shapes {
     ctor public Shapes();
-    ctor public Shapes(optional androidx.compose.foundation.shape.CornerBasedShape extraSmall, optional androidx.compose.foundation.shape.CornerBasedShape small, optional androidx.compose.foundation.shape.CornerBasedShape medium, optional androidx.compose.foundation.shape.CornerBasedShape large, optional androidx.compose.foundation.shape.CornerBasedShape extraLarge);
-    ctor public Shapes(optional androidx.compose.foundation.shape.CornerBasedShape extraSmall, optional androidx.compose.foundation.shape.CornerBasedShape small, optional androidx.compose.foundation.shape.CornerBasedShape medium, optional androidx.compose.foundation.shape.CornerBasedShape large, optional androidx.compose.foundation.shape.CornerBasedShape extraLarge, optional androidx.compose.foundation.shape.CornerBasedShape largeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraLargeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraExtraLarge);
-    ctor @BytecodeOnly public Shapes(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
-    ctor @BytecodeOnly public Shapes(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
-    method public androidx.compose.material3.Shapes copy(optional androidx.compose.foundation.shape.CornerBasedShape extraSmall, optional androidx.compose.foundation.shape.CornerBasedShape small, optional androidx.compose.foundation.shape.CornerBasedShape medium, optional androidx.compose.foundation.shape.CornerBasedShape large, optional androidx.compose.foundation.shape.CornerBasedShape extraLarge);
-    method public androidx.compose.material3.Shapes copy(optional androidx.compose.foundation.shape.CornerBasedShape extraSmall, optional androidx.compose.foundation.shape.CornerBasedShape small, optional androidx.compose.foundation.shape.CornerBasedShape medium, optional androidx.compose.foundation.shape.CornerBasedShape large, optional androidx.compose.foundation.shape.CornerBasedShape extraLarge, optional androidx.compose.foundation.shape.CornerBasedShape largeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraLargeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraExtraLarge);
-    method @BytecodeOnly public static androidx.compose.material3.Shapes! copy$default(androidx.compose.material3.Shapes!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, Object!);
-    method @BytecodeOnly public static androidx.compose.material3.Shapes! copy$default(androidx.compose.material3.Shapes!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, Object!);
+    ctor @BytecodeOnly @Deprecated public Shapes(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!);
+    ctor @BytecodeOnly @Deprecated public Shapes(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!);
+    ctor public Shapes(optional androidx.compose.foundation.shape.CornerBasedShape extraSmall, optional androidx.compose.foundation.shape.CornerBasedShape small, optional androidx.compose.foundation.shape.CornerBasedShape medium, optional androidx.compose.foundation.shape.CornerBasedShape large, optional androidx.compose.foundation.shape.CornerBasedShape extraLarge, optional androidx.compose.foundation.shape.CornerBasedShape largeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraLargeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraExtraLarge, optional androidx.compose.foundation.shape.CornerBasedShape full, optional androidx.compose.ui.graphics.Shape none);
+    ctor @BytecodeOnly public Shapes(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.ui.graphics.Shape!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
+    ctor @BytecodeOnly @Deprecated public Shapes(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
+    ctor @BytecodeOnly @Deprecated public Shapes(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
+    method @BytecodeOnly @Deprecated public androidx.compose.material3.Shapes! copy(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!);
+    method @BytecodeOnly @Deprecated public androidx.compose.material3.Shapes! copy(androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!);
+    method public androidx.compose.material3.Shapes copy(optional androidx.compose.foundation.shape.CornerBasedShape extraSmall, optional androidx.compose.foundation.shape.CornerBasedShape small, optional androidx.compose.foundation.shape.CornerBasedShape medium, optional androidx.compose.foundation.shape.CornerBasedShape large, optional androidx.compose.foundation.shape.CornerBasedShape extraLarge, optional androidx.compose.foundation.shape.CornerBasedShape largeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraLargeIncreased, optional androidx.compose.foundation.shape.CornerBasedShape extraExtraLarge, optional androidx.compose.foundation.shape.CornerBasedShape full, optional androidx.compose.ui.graphics.Shape none);
+    method @BytecodeOnly public static androidx.compose.material3.Shapes! copy$default(androidx.compose.material3.Shapes!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.ui.graphics.Shape!, int, Object!);
+    method @BytecodeOnly @Deprecated public static androidx.compose.material3.Shapes! copy$default(androidx.compose.material3.Shapes!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, Object!);
+    method @BytecodeOnly @Deprecated public static androidx.compose.material3.Shapes! copy$default(androidx.compose.material3.Shapes!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, androidx.compose.foundation.shape.CornerBasedShape!, int, Object!);
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getExtraExtraLarge();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getExtraLarge();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getExtraLargeIncreased();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getExtraSmall();
+    method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getFull();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getLarge();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getLargeIncreased();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getMedium();
+    method @InaccessibleFromKotlin public androidx.compose.ui.graphics.Shape getNone();
     method @InaccessibleFromKotlin public androidx.compose.foundation.shape.CornerBasedShape getSmall();
     property public androidx.compose.foundation.shape.CornerBasedShape extraExtraLarge;
     property public androidx.compose.foundation.shape.CornerBasedShape extraLarge;
     property public androidx.compose.foundation.shape.CornerBasedShape extraLargeIncreased;
     property public androidx.compose.foundation.shape.CornerBasedShape extraSmall;
+    property public androidx.compose.foundation.shape.CornerBasedShape full;
     property public androidx.compose.foundation.shape.CornerBasedShape large;
     property public androidx.compose.foundation.shape.CornerBasedShape largeIncreased;
     property public androidx.compose.foundation.shape.CornerBasedShape medium;
+    property public androidx.compose.ui.graphics.Shape none;
     property public androidx.compose.foundation.shape.CornerBasedShape small;
   }
 
@@ -4993,14 +5062,14 @@ package androidx.compose.material3 {
     ctor public Typography();
     ctor public Typography(androidx.compose.ui.text.font.FontFamily fontFamily, optional androidx.compose.ui.text.TextStyle? displayLarge, optional androidx.compose.ui.text.TextStyle? displayMedium, optional androidx.compose.ui.text.TextStyle? displaySmall, optional androidx.compose.ui.text.TextStyle? headlineLarge, optional androidx.compose.ui.text.TextStyle? headlineMedium, optional androidx.compose.ui.text.TextStyle? headlineSmall, optional androidx.compose.ui.text.TextStyle? titleLarge, optional androidx.compose.ui.text.TextStyle? titleMedium, optional androidx.compose.ui.text.TextStyle? titleSmall, optional androidx.compose.ui.text.TextStyle? bodyLarge, optional androidx.compose.ui.text.TextStyle? bodyMedium, optional androidx.compose.ui.text.TextStyle? bodySmall, optional androidx.compose.ui.text.TextStyle? labelLarge, optional androidx.compose.ui.text.TextStyle? labelMedium, optional androidx.compose.ui.text.TextStyle? labelSmall, optional androidx.compose.ui.text.TextStyle? displayLargeEmphasized, optional androidx.compose.ui.text.TextStyle? displayMediumEmphasized, optional androidx.compose.ui.text.TextStyle? displaySmallEmphasized, optional androidx.compose.ui.text.TextStyle? headlineLargeEmphasized, optional androidx.compose.ui.text.TextStyle? headlineMediumEmphasized, optional androidx.compose.ui.text.TextStyle? headlineSmallEmphasized, optional androidx.compose.ui.text.TextStyle? titleLargeEmphasized, optional androidx.compose.ui.text.TextStyle? titleMediumEmphasized, optional androidx.compose.ui.text.TextStyle? titleSmallEmphasized, optional androidx.compose.ui.text.TextStyle? bodyLargeEmphasized, optional androidx.compose.ui.text.TextStyle? bodyMediumEmphasized, optional androidx.compose.ui.text.TextStyle? bodySmallEmphasized, optional androidx.compose.ui.text.TextStyle? labelLargeEmphasized, optional androidx.compose.ui.text.TextStyle? labelMediumEmphasized, optional androidx.compose.ui.text.TextStyle? labelSmallEmphasized);
     ctor @BytecodeOnly public Typography(androidx.compose.ui.text.font.FontFamily!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
-    ctor public Typography(optional androidx.compose.ui.text.TextStyle displayLarge, optional androidx.compose.ui.text.TextStyle displayMedium, optional androidx.compose.ui.text.TextStyle displaySmall, optional androidx.compose.ui.text.TextStyle headlineLarge, optional androidx.compose.ui.text.TextStyle headlineMedium, optional androidx.compose.ui.text.TextStyle headlineSmall, optional androidx.compose.ui.text.TextStyle titleLarge, optional androidx.compose.ui.text.TextStyle titleMedium, optional androidx.compose.ui.text.TextStyle titleSmall, optional androidx.compose.ui.text.TextStyle bodyLarge, optional androidx.compose.ui.text.TextStyle bodyMedium, optional androidx.compose.ui.text.TextStyle bodySmall, optional androidx.compose.ui.text.TextStyle labelLarge, optional androidx.compose.ui.text.TextStyle labelMedium, optional androidx.compose.ui.text.TextStyle labelSmall);
+    ctor @BytecodeOnly @Deprecated public Typography(androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!);
     ctor public Typography(optional androidx.compose.ui.text.TextStyle displayLarge, optional androidx.compose.ui.text.TextStyle displayMedium, optional androidx.compose.ui.text.TextStyle displaySmall, optional androidx.compose.ui.text.TextStyle headlineLarge, optional androidx.compose.ui.text.TextStyle headlineMedium, optional androidx.compose.ui.text.TextStyle headlineSmall, optional androidx.compose.ui.text.TextStyle titleLarge, optional androidx.compose.ui.text.TextStyle titleMedium, optional androidx.compose.ui.text.TextStyle titleSmall, optional androidx.compose.ui.text.TextStyle bodyLarge, optional androidx.compose.ui.text.TextStyle bodyMedium, optional androidx.compose.ui.text.TextStyle bodySmall, optional androidx.compose.ui.text.TextStyle labelLarge, optional androidx.compose.ui.text.TextStyle labelMedium, optional androidx.compose.ui.text.TextStyle labelSmall, optional androidx.compose.ui.text.TextStyle displayLargeEmphasized, optional androidx.compose.ui.text.TextStyle displayMediumEmphasized, optional androidx.compose.ui.text.TextStyle displaySmallEmphasized, optional androidx.compose.ui.text.TextStyle headlineLargeEmphasized, optional androidx.compose.ui.text.TextStyle headlineMediumEmphasized, optional androidx.compose.ui.text.TextStyle headlineSmallEmphasized, optional androidx.compose.ui.text.TextStyle titleLargeEmphasized, optional androidx.compose.ui.text.TextStyle titleMediumEmphasized, optional androidx.compose.ui.text.TextStyle titleSmallEmphasized, optional androidx.compose.ui.text.TextStyle bodyLargeEmphasized, optional androidx.compose.ui.text.TextStyle bodyMediumEmphasized, optional androidx.compose.ui.text.TextStyle bodySmallEmphasized, optional androidx.compose.ui.text.TextStyle labelLargeEmphasized, optional androidx.compose.ui.text.TextStyle labelMediumEmphasized, optional androidx.compose.ui.text.TextStyle labelSmallEmphasized);
     ctor @BytecodeOnly public Typography(androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
-    ctor @BytecodeOnly public Typography(androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
-    method public androidx.compose.material3.Typography copy(optional androidx.compose.ui.text.TextStyle displayLarge, optional androidx.compose.ui.text.TextStyle displayMedium, optional androidx.compose.ui.text.TextStyle displaySmall, optional androidx.compose.ui.text.TextStyle headlineLarge, optional androidx.compose.ui.text.TextStyle headlineMedium, optional androidx.compose.ui.text.TextStyle headlineSmall, optional androidx.compose.ui.text.TextStyle titleLarge, optional androidx.compose.ui.text.TextStyle titleMedium, optional androidx.compose.ui.text.TextStyle titleSmall, optional androidx.compose.ui.text.TextStyle bodyLarge, optional androidx.compose.ui.text.TextStyle bodyMedium, optional androidx.compose.ui.text.TextStyle bodySmall, optional androidx.compose.ui.text.TextStyle labelLarge, optional androidx.compose.ui.text.TextStyle labelMedium, optional androidx.compose.ui.text.TextStyle labelSmall);
+    ctor @BytecodeOnly @Deprecated public Typography(androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, int, kotlin.jvm.internal.DefaultConstructorMarker!);
+    method @BytecodeOnly @Deprecated public androidx.compose.material3.Typography! copy(androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!);
     method public androidx.compose.material3.Typography copy(optional androidx.compose.ui.text.TextStyle displayLarge, optional androidx.compose.ui.text.TextStyle displayMedium, optional androidx.compose.ui.text.TextStyle displaySmall, optional androidx.compose.ui.text.TextStyle headlineLarge, optional androidx.compose.ui.text.TextStyle headlineMedium, optional androidx.compose.ui.text.TextStyle headlineSmall, optional androidx.compose.ui.text.TextStyle titleLarge, optional androidx.compose.ui.text.TextStyle titleMedium, optional androidx.compose.ui.text.TextStyle titleSmall, optional androidx.compose.ui.text.TextStyle bodyLarge, optional androidx.compose.ui.text.TextStyle bodyMedium, optional androidx.compose.ui.text.TextStyle bodySmall, optional androidx.compose.ui.text.TextStyle labelLarge, optional androidx.compose.ui.text.TextStyle labelMedium, optional androidx.compose.ui.text.TextStyle labelSmall, optional androidx.compose.ui.text.TextStyle displayLargeEmphasized, optional androidx.compose.ui.text.TextStyle displayMediumEmphasized, optional androidx.compose.ui.text.TextStyle displaySmallEmphasized, optional androidx.compose.ui.text.TextStyle headlineLargeEmphasized, optional androidx.compose.ui.text.TextStyle headlineMediumEmphasized, optional androidx.compose.ui.text.TextStyle headlineSmallEmphasized, optional androidx.compose.ui.text.TextStyle titleLargeEmphasized, optional androidx.compose.ui.text.TextStyle titleMediumEmphasized, optional androidx.compose.ui.text.TextStyle titleSmallEmphasized, optional androidx.compose.ui.text.TextStyle bodyLargeEmphasized, optional androidx.compose.ui.text.TextStyle bodyMediumEmphasized, optional androidx.compose.ui.text.TextStyle bodySmallEmphasized, optional androidx.compose.ui.text.TextStyle labelLargeEmphasized, optional androidx.compose.ui.text.TextStyle labelMediumEmphasized, optional androidx.compose.ui.text.TextStyle labelSmallEmphasized);
     method @BytecodeOnly public static androidx.compose.material3.Typography! copy$default(androidx.compose.material3.Typography!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, int, Object!);
-    method @BytecodeOnly public static androidx.compose.material3.Typography! copy$default(androidx.compose.material3.Typography!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, int, Object!);
+    method @BytecodeOnly @Deprecated public static androidx.compose.material3.Typography! copy$default(androidx.compose.material3.Typography!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, androidx.compose.ui.text.TextStyle!, int, Object!);
     method @InaccessibleFromKotlin public androidx.compose.ui.text.TextStyle getBodyLarge();
     method @InaccessibleFromKotlin public androidx.compose.ui.text.TextStyle getBodyLargeEmphasized();
     method @InaccessibleFromKotlin public androidx.compose.ui.text.TextStyle getBodyMedium();
@@ -5275,31 +5344,18 @@ package androidx.compose.material3.carousel {
     method @BytecodeOnly @androidx.compose.runtime.Composable public static void HorizontalUncontainedCarousel-VUP9l70(androidx.compose.material3.carousel.CarouselState, float, androidx.compose.ui.Modifier?, float, androidx.compose.foundation.gestures.TargetedFlingBehavior?, boolean, androidx.compose.foundation.layout.PaddingValues?, kotlin.jvm.functions.Function4<? super androidx.compose.material3.carousel.CarouselItemScope!,? super java.lang.Integer!,? super androidx.compose.runtime.Composer!,? super java.lang.Integer!,kotlin.Unit!>, androidx.compose.runtime.Composer?, int, int);
   }
 
-  @SuppressCompatibility @androidx.compose.material3.ExperimentalMaterial3Api public final class CarouselParallaxScrollEffectItemInfo {
-    ctor public CarouselParallaxScrollEffectItemInfo(float maskStart, float maskEnd, float parallax, @FloatRange(from=0.0, to=1.0) float maskProgress);
-    method @InaccessibleFromKotlin public float getMaskEnd();
-    method @InaccessibleFromKotlin @FloatRange(from=0.0, to=1.0) public float getMaskProgress();
-    method @InaccessibleFromKotlin public float getMaskStart();
-    method @InaccessibleFromKotlin public float getParallax();
-    method @InaccessibleFromKotlin public float getSize();
-    property public float maskEnd;
-    property @FloatRange(from=0.0, to=1.0) public float maskProgress;
-    property public float maskStart;
-    property public float parallax;
-    property public float size;
+  public final class CarouselParallaxScrollEffectKt {
+    method @androidx.compose.runtime.annotation.RememberInComposition public static androidx.compose.material3.carousel.CarouselParallaxScrollEffectLayoutInfoProvider CarouselParallaxScrollEffectLayoutInfoProvider(androidx.compose.foundation.lazy.grid.LazyGridState state);
+    method @androidx.compose.runtime.annotation.RememberInComposition public static androidx.compose.material3.carousel.CarouselParallaxScrollEffectLayoutInfoProvider CarouselParallaxScrollEffectLayoutInfoProvider(androidx.compose.foundation.lazy.LazyListState state);
+    method public static androidx.compose.ui.Modifier carouselParallaxScrollEffect(androidx.compose.ui.Modifier, int index, androidx.compose.material3.carousel.CarouselParallaxScrollEffectLayoutInfoProvider layoutInfoProvider, androidx.compose.ui.graphics.Shape shape, optional androidx.compose.foundation.BorderStroke? border);
+    method @BytecodeOnly public static androidx.compose.ui.Modifier! carouselParallaxScrollEffect$default(androidx.compose.ui.Modifier!, int, androidx.compose.material3.carousel.CarouselParallaxScrollEffectLayoutInfoProvider!, androidx.compose.ui.graphics.Shape!, androidx.compose.foundation.BorderStroke!, int, Object!);
   }
 
-  @SuppressCompatibility public final class CarouselParallaxScrollEffectKt {
-    method @SuppressCompatibility @androidx.compose.material3.ExperimentalMaterial3Api @androidx.compose.runtime.annotation.RememberInComposition public static androidx.compose.material3.carousel.CarouselParallaxScrollEffectState CarouselParallaxScrollEffectState(androidx.compose.foundation.lazy.grid.LazyGridState state);
-    method @SuppressCompatibility @androidx.compose.material3.ExperimentalMaterial3Api @androidx.compose.runtime.annotation.RememberInComposition public static androidx.compose.material3.carousel.CarouselParallaxScrollEffectState CarouselParallaxScrollEffectState(androidx.compose.foundation.lazy.LazyListState state);
-    method @KotlinOnly @SuppressCompatibility @androidx.compose.material3.ExperimentalMaterial3Api @androidx.compose.runtime.Composable public static androidx.compose.ui.Modifier carouselParallaxScrollEffect(androidx.compose.ui.Modifier, int index, androidx.compose.material3.carousel.CarouselParallaxScrollEffectState state, androidx.compose.ui.graphics.Shape shape, optional androidx.compose.foundation.BorderStroke? border);
-    method @BytecodeOnly @SuppressCompatibility @androidx.compose.material3.ExperimentalMaterial3Api @androidx.compose.runtime.Composable public static androidx.compose.ui.Modifier carouselParallaxScrollEffect(androidx.compose.ui.Modifier, int, androidx.compose.material3.carousel.CarouselParallaxScrollEffectState, androidx.compose.ui.graphics.Shape, androidx.compose.foundation.BorderStroke?, androidx.compose.runtime.Composer?, int, int);
-  }
-
-  @SuppressCompatibility @androidx.compose.material3.ExperimentalMaterial3Api public interface CarouselParallaxScrollEffectState {
-    method @androidx.compose.runtime.annotation.FrequentlyChangingValue public androidx.compose.material3.carousel.CarouselParallaxScrollEffectItemInfo calculateItemInfo(int index);
-    method @InaccessibleFromKotlin public androidx.compose.foundation.gestures.Orientation getOrientation();
-    property public abstract androidx.compose.foundation.gestures.Orientation orientation;
+  @androidx.compose.runtime.Stable public interface CarouselParallaxScrollEffectLayoutInfoProvider {
+    method @KotlinOnly @androidx.compose.runtime.annotation.FrequentlyChangingValue public androidx.compose.ui.geometry.Offset getItemOffset(int index);
+    method @BytecodeOnly @androidx.compose.runtime.annotation.FrequentlyChangingValue public long getItemOffset-tuRUvjQ(int);
+    method @BytecodeOnly @androidx.compose.runtime.annotation.FrequentlyChangingValue public long getViewportSize-NH-jbRc();
+    property @androidx.compose.runtime.annotation.FrequentlyChangingValue public abstract androidx.compose.ui.geometry.Size viewportSize;
   }
 
   public final class CarouselState implements androidx.compose.foundation.gestures.ScrollableState {
