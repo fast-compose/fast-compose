@@ -146,7 +146,8 @@ public class ComposeCode internal constructor(
         if (logs.size > MAX_LINES) logs.removeRange(0, logs.size - MAX_LINES)
     }
 
-    internal fun logError(error: RuntimeError) =
+    /** Adds [error] to [logs], e.g. one a host's own [ma7moud3ly.fast.compose.interpreter.Interpreter] reported. */
+    public fun logError(error: RuntimeError): Unit =
         log(
             error.toString(),
             isError = !error.isWarning,

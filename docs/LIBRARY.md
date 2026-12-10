@@ -143,7 +143,9 @@ fun GreetingPreview(@PreviewParameter(NamesProvider::class) name: String) { … 
 
 Hosts with their own preview list get the same previews from `interpreter.previews(program)`: a `PreviewEntry` per
 preview, with its function, `PreviewConfig` and arguments, rendered with
-`interpreter.Render(entry.function, entry.arguments)`. `Render` also takes `namedArguments`, passed by name.
+`interpreter.Render(entry.function, entry.arguments)`. `Render` also takes `namedArguments`, passed by name. Pass
+`onError = { code.logError(it) }` to that interpreter to show failing providers and invalid preview arguments in
+`code.logs`.
 
 ## BasicComposePreview
 
