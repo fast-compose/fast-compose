@@ -10,3 +10,8 @@ Font(resId, weight, style, *, resource): unknown parameter 'resource'
 pluralStringResource(id, count, vararg formatArgs, *, resource, quantity): unknown parameter 'resource'
 pluralStringResource(id, count, vararg formatArgs, *, resource, quantity): unknown parameter 'quantity'
 stringArrayResource(id, *, resource): unknown parameter 'resource'
+
+# Android's downloadable fonts (`ui-text-google-fonts`) aren't in the API files.
+Font(googleFont: GoogleFont, fontProvider, weight, style): missing required parameter 'fileDescriptor'
+Font(googleFont: GoogleFont, fontProvider, weight, style): unknown parameter 'fontProvider'
+Font(googleFont: GoogleFont, fontProvider, weight, style): unknown parameter 'googleFont'

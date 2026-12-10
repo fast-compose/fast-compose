@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import ma7moud3ly.fast.compose.interpreter.ParseCache
 import ma7moud3ly.fast.compose.interpreter.RuntimeError
 import ma7moud3ly.fast.compose.interpreter.SourceLoader
 import ma7moud3ly.fast.compose.interpreter.SourceProvider
@@ -45,7 +46,8 @@ public data class LogLine(
  *
  * With [sources], the code may use declarations from other files of a project: after each parse the files it reaches
  * through its imports and package are loaded into [dependencies]. [path] is the file's own path in that project.
- * Without [sources], imports are ignored and the code must declare everything it uses.
+ * Without [sources], imports are ignored and the code must declare everything it uses. Several codes of one project can
+ * share a [ParseCache], so each of its files is parsed once.
  */
 @Stable
 public class ComposeCode internal constructor(
@@ -53,6 +55,7 @@ public class ComposeCode internal constructor(
     private val scope: CoroutineScope,
     public val path: String? = null,
     sources: SourceProvider? = null,
+    parseCache: ParseCache? = null,
 ) {
 
     public var source: String by mutableStateOf(initialSource)
@@ -74,7 +77,7 @@ public class ComposeCode internal constructor(
     public var isLoading: Boolean by mutableStateOf(sources != null)
         private set
 
-    private val loader = sources?.let { SourceLoader(it) }
+    private val loader = sources?.let { SourceLoader(it, parseCache = parseCache ?: ParseCache()) }
     private var reloads by mutableStateOf(0)
     private var parsedText: String? = null
     private var parsed: Pair<Program, List<Diagnostic>>? = null
@@ -213,16 +216,18 @@ public class ComposeCode internal constructor(
 
 /**
  * Remembers a [ComposeCode] for [initialSource] and keeps it parsed as it changes. Pass [sources] to let the code use
- * declarations from other files of a project, and [path] to identify its own file there.
+ * declarations from other files of a project, and [path] to identify its own file there. Pass the same [parseCache] to
+ * the codes of one project, e.g. all its previews, to parse each of its files once.
  */
 @Composable
 public fun rememberComposeCode(
     initialSource: String,
     path: String? = null,
     sources: SourceProvider? = null,
+    parseCache: ParseCache? = null,
 ): ComposeCode {
     val scope = rememberCoroutineScope()
-    val code = remember { ComposeCode(initialSource, scope, path, sources) }
+    val code = remember { ComposeCode(initialSource, scope, path, sources, parseCache) }
     LaunchedEffect(code) { code.parseChanges() }
     return code
 }

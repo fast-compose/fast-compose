@@ -43,6 +43,13 @@ val provider = FolderSources(sources, DiskFiles.pathOf(file))
 val code = rememberComposeCode(source, path = DiskFiles.pathOf(file), sources = provider)
 ```
 
+To render many previews of one project, pass them one `ParseCache`, so each file they reach is parsed once:
+
+```kotlin
+val parseCache = ParseCache() // one per project
+val code = rememberComposeCode(source, path, sources = provider, parseCache = parseCache)
+```
+
 - `ProjectFiles` is the file access: `list`, `isFolder`, `read` and `version`, by `/`-separated paths. `DiskFiles`
   reads the disk on the JVM and Android; an IDE can implement it over its own file tree, with unsaved editor text.
 - `KotlinSources` finds the file in a package that declares a top-level name, under source roots given in order,

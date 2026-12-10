@@ -96,6 +96,9 @@ Variants follow the preview's `@Preview` settings and screen density:
 - **Strings:** `strings.xml`, with `%s`, `%d`, `%.2f` and `%1$s` arguments.
 - **Colors:** `colors.xml`, read by `colorResource(R.color.x)` and by vector drawables.
 - **Fonts:** TTF and OTF files in `font/`, read by `Font(R.font.x, weight, style)` and `Font(Res.font.x, …)`.
+- **Downloadable fonts:** `Font(GoogleFont("Inter"), provider, weight, style)` downloads the font from Google Fonts by
+  name, once per process. The provider is ignored. A font that can't be downloaded uses the default font, with a
+  warning.
 
 ## Missing files
 

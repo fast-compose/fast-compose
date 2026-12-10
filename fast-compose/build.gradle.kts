@@ -67,6 +67,10 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            // Coil adds its SVG decoder to every ImageLoader it finds on the classpath.
+            implementation(libs.coil.svg)
+            // Downloads Google Fonts (`GoogleFont`).
+            implementation(libs.ktor.client.core)
         }
         // Network engines for Coil's images.
         androidMain.dependencies {

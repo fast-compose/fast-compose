@@ -38,7 +38,12 @@ val code = rememberComposeCode(initialSource)
 ```
 
 ```kotlin
-fun rememberComposeCode(initialSource: String, path: String? = null, sources: SourceProvider? = null): ComposeCode
+fun rememberComposeCode(
+    initialSource: String,
+    path: String? = null,
+    sources: SourceProvider? = null,
+    parseCache: ParseCache? = null,
+): ComposeCode
 ```
 
 | Parameter | Description |
@@ -46,6 +51,7 @@ fun rememberComposeCode(initialSource: String, path: String? = null, sources: So
 | `initialSource` | The first source code |
 | `path` | Path of this file in a project; used with `sources` |
 | `sources` | Finds other project files the code uses; see [Multiple files](#multiple-files) |
+| `parseCache` | Parsed project files shared with other codes of the same project, so each file is parsed once |
 
 Call `update` with new source, e.g. on every change in an editor. It is parsed in the background after a 150 ms
 pause in typing.
@@ -273,7 +279,8 @@ AsyncImage(model = "https://picsum.photos/200", contentDescription = null)
 ```
 
 Images load with Coil's singleton `ImageLoader`, which the host app can configure with
-`setSingletonImageLoaderFactory`. Images that fail to load draw a placeholder and are logged.
+`setSingletonImageLoaderFactory`. SVG images are decoded too. Images that fail to load draw a placeholder and are
+logged.
 
 ## Multiple files
 

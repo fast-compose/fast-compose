@@ -102,6 +102,25 @@ class MultiFileTest {
     }
 
     @Test
+    fun loadersShareParsedFiles() = runTest {
+        val main = program(
+            """
+            package app
+            import app.ui.card
+            import app.model.User
+            fun test() = card(User("ana"))
+            """,
+        )
+        val cache = ParseCache()
+        val first = SourceLoader(provider, parseCache = cache).load(main).dependencies
+        val second = SourceLoader(provider, parseCache = cache).load(main).dependencies
+        val alone = SourceLoader(provider).load(main).dependencies
+        assertEquals(first.map { it.path }, second.map { it.path })
+        assertTrue(first.zip(second).all { [a, b] -> a === b })
+        assertTrue(first.zip(alone).none { [a, b] -> a === b })
+    }
+
+    @Test
     fun importedFunctionsUseTheirOwnFileDeclarations() = runTest {
         val code = """
             package app

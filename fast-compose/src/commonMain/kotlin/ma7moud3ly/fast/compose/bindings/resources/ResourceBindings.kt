@@ -65,6 +65,7 @@ private fun Registry.resources() {
         if (image != null && image !is ImageBitmap) a.report("imageResource needs a PNG, JPEG, WebP or BMP file, found a vector drawable")
         image as? ImageBitmap
     }
+    googleFonts()
     function("Font(resId, weight, style, *, resource)") { a -> font(a) }
     composable("pluralStringResource(id, count, vararg formatArgs, *, resource, quantity)") { a ->
         val ref = a.resourceRef()

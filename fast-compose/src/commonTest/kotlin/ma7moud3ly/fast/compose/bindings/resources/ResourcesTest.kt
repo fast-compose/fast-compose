@@ -114,6 +114,28 @@ class ResourcesTest {
     }
 
     @Test
+    fun googleFontsWhileDownloading() {
+        val code = """
+            val provider = GoogleFont.Provider(
+                providerAuthority = "com.google.android.gms.fonts",
+                providerPackage = "com.google.android.gms",
+                certificates = R.array.com_google_android_gms_fonts_certs,
+            )
+            fun test() = listOf(GoogleFont("Fast Compose Test"), Font(GoogleFont("Fast Compose Test"), provider, FontWeight.Bold))
+        """.trimIndent()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply {
+            install(FoundationBindings)
+            install(ResourceBindings)
+        }
+        val errors = mutableListOf<String>()
+        val result = Interpreter(program, registry, onError = { if (!it.isWarning) errors += it.message }).call("test") as List<*>
+        assertEquals(emptyList(), errors)
+        assertEquals(PreviewGoogleFont("Fast Compose Test"), result[0])
+        assertIs<StandIn>(result[1])
+    }
+
+    @Test
     fun colorReferences() {
         val colors = ColorsXml.parse(
             """

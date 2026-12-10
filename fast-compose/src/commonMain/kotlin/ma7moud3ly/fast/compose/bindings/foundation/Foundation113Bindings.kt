@@ -96,6 +96,8 @@ private fun Registry.insetSides() {
 
 private fun Registry.inputLimits() {
     value("InputTransformation", InputTransformation.Companion)
+    // Deprecated in Compose 1.13, still used by apps.
+    @Suppress("DEPRECATION")
     member<InputTransformation>("maxLength(maxLength)") { t, a -> t.maxLength(a.int("maxLength", Int.MAX_VALUE)) }
     member<InputTransformation>("maxLengthTrim(maxLength)") { t, a -> t.maxLengthTrim(a.int("maxLength", Int.MAX_VALUE)) }
     member<InputTransformation>("maxLengthReject(maxLength)") { t, a -> t.maxLengthReject(a.int("maxLength", Int.MAX_VALUE)) }
