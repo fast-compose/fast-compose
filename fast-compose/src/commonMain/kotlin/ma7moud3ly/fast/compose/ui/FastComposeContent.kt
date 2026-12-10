@@ -15,9 +15,10 @@ import ma7moud3ly.fast.compose.parser.ast.Program
 
 /**
  * Renders one composable function of [code] as it is, without preview frames, labels or `@Preview` settings.
- * [entry] names a top-level `@Composable` function that takes no arguments; when null, the first `@Preview`
- * function is used. [arguments] are passed to it, e.g. a `@PreviewParameter` value from [previews]. Images and strings
- * from `R`/`Res` come from [resources]. Runtime errors are shown where they occur and collected in [ComposeCode.logs].
+ * [entry] names a top-level `@Composable` function; when null, the first `@Preview` function is used. It is called
+ * with [arguments] by position, e.g. a `@PreviewParameter` value from [previews], and [namedArguments] by name;
+ * parameters not passed take their default values. Images and strings from `R`/`Res` come from [resources]. Runtime
+ * errors are shown where they occur and collected in [ComposeCode.logs].
  */
 @Composable
 public fun FastComposeContent(
@@ -27,6 +28,7 @@ public fun FastComposeContent(
     registry: Registry = rememberFullRegistry(),
     resources: ResourceProvider = LocalResourceProvider.current,
     arguments: List<Any?> = emptyList(),
+    namedArguments: Map<String, Any?> = emptyMap(),
 ) {
     val program = code.program
     Box(modifier) {
@@ -38,10 +40,7 @@ public fun FastComposeContent(
             when {
                 function != null -> key(function) {
                     CompositionLocalProvider(LocalResourceProvider provides resources) {
-                        interpreter.Render(
-                            function,
-                            arguments,
-                        )
+                        interpreter.Render(function, arguments, namedArguments)
                     }
                 }
 

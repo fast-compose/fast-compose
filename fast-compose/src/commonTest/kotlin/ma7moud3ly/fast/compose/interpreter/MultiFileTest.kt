@@ -5,6 +5,7 @@ import ma7moud3ly.fast.compose.parser.ast.Program
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class MultiFileTest {
@@ -68,6 +69,12 @@ class MultiFileTest {
 
             fun String.shout() = uppercase() + "!"
         """.trimIndent(),
+        "ds/Button.kt" to """
+            package app.ds
+
+            fun Button(text: String, variant: String = "primary") =
+                text + "/" + variant + "/" + androidx.compose.material3.Button(onClick = text)
+        """.trimIndent(),
     )
 
     private val parsed = files.mapValues { (path, text) -> KotlinParser.parse(text, path).program }
@@ -82,10 +89,16 @@ class MultiFileTest {
 
     private fun program(code: String): Program = KotlinParser.parse(code.trimIndent(), "Main.kt").program
 
-    private suspend fun run(code: String): Any? {
+    private suspend fun run(code: String, registry: Registry = Registry()): Any? {
         val main = program(code)
         val loaded = SourceLoader(provider).load(main)
-        return Interpreter(main, Registry(), dependencies = loaded.dependencies).call("test")
+        return Interpreter(main, registry, dependencies = loaded.dependencies).call("test")
+    }
+
+    /** A Material-like `Button` binding and `MaterialTheme` value. */
+    private val material = Registry().apply {
+        function("Button(onClick)") { a -> "m3:" + a["onClick"] }
+        value("MaterialTheme", "m3 theme")
     }
 
     @Test
@@ -432,5 +445,52 @@ class MultiFileTest {
         val result = Interpreter(main, Registry(), dependencies = alone.dependencies, onError = { errors += it }).call("test")
         assertEquals("up false", result)
         assertTrue(errors.single().isWarning, errors.toString())
+    }
+
+    @Test
+    fun projectComponentNamedLikeABinding() = runTest {
+        // The design system's Button wins over the binding; its fully qualified call reaches Material's.
+        val code = """
+            package app
+
+            import app.ds.Button
+
+            fun test() = Button(text = "Save", variant = "secondary")
+        """
+        assertEquals("Save/secondary/m3:Save", run(code, material))
+    }
+
+    @Test
+    fun importedComponentWithoutSourceIsAStandIn() = runTest {
+        val code = """
+            package app
+
+            import app.missing.Button
+
+            fun test() = Button(text = "Save")
+        """
+        assertEquals("Button", assertIs<StandInObject>(run(code, material)).name)
+    }
+
+    @Test
+    fun aliasesAndQualifiedNamesOfBindings() = runTest {
+        val code = """
+            package app
+
+            import androidx.compose.material3.Button as M3Button
+            import androidx.compose.material3.MaterialTheme as M3Theme
+
+            object MaterialTheme {
+                val name = "app theme"
+            }
+
+            fun test() = listOf(
+                M3Button(onClick = "a"),
+                M3Theme,
+                androidx.compose.material3.MaterialTheme,
+                MaterialTheme.name,
+            )
+        """
+        assertEquals(listOf("m3:a", "m3 theme", "m3 theme", "app theme"), run(code, material))
     }
 }

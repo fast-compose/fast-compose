@@ -89,6 +89,13 @@ Each file sees declarations in Kotlin's order: its own, then explicit imports, t
 Private declarations stay in their file, and code always runs with the declarations of the file it is written in.
 Only the previewed file's `@Preview` functions are shown.
 
+Project declarations hide bindings of the same name, as in Kotlin, e.g. a design system's `Button`:
+
+- A name imported from a project package uses the project's declaration; when no file declares it, it runs as a
+  stand-in rather than the binding.
+- A call qualified by a library package, `androidx.compose.material3.Button(…)`, and an alias of a library import,
+  `import androidx.compose.material3.Button as M3Button`, use the binding.
+
 ## Errors
 
 - Names imported from project packages that no file declares are logged as warnings, only when a reached

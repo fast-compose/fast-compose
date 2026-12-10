@@ -137,7 +137,7 @@ fun GreetingPreview(@PreviewParameter(NamesProvider::class) name: String) { … 
 
 Hosts with their own preview list get the same previews from `interpreter.previews(program)`: a `PreviewEntry` per
 preview, with its function, `PreviewConfig` and arguments, rendered with
-`interpreter.Render(entry.function, entry.arguments)`.
+`interpreter.Render(entry.function, entry.arguments)`. `Render` also takes `namedArguments`, passed by name.
 
 ## BasicComposePreview
 
@@ -177,11 +177,23 @@ fun FastComposeContent(
     entry: String? = null,
     registry: Registry = rememberFullRegistry(),
     resources: ResourceProvider = LocalResourceProvider.current,
+    arguments: List<Any?> = emptyList(),
+    namedArguments: Map<String, Any?> = emptyMap(),
 )
 ```
 
-`entry` names a top-level `@Composable` function without parameters. When it is null, the first `@Preview` function
-is rendered. Runtime errors are shown where they occur.
+`entry` names a top-level `@Composable` function. When it is null, the first `@Preview` function is rendered.
+`arguments` are passed to it by position and `namedArguments` by name; parameters not passed take their default
+values, and unknown names are reported. Kotlin lambdas with no or one parameter can be passed and called from the
+code. Runtime errors are shown where they occur.
+
+```kotlin
+FastComposeContent(
+    code,
+    entry = "Greeting",
+    namedArguments = mapOf("title" to "Say hello", "onSend" to { text: String -> send(text) }),
+)
+```
 
 ## FastComposeLogs
 

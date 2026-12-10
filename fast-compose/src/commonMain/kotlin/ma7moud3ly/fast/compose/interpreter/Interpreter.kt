@@ -139,9 +139,16 @@ public class Interpreter(
 
     // ---------- Entry points ----------
 
-    /** Renders [entry], a composable function, called with [arguments], e.g. a `@PreviewParameter` value. */
+    /**
+     * Renders [entry], a composable function, called with [arguments] by position, e.g. a `@PreviewParameter` value,
+     * and [namedArguments] by name. Parameters not passed take their default values; unknown names are reported.
+     */
     @Composable
-    public fun Render(entry: FunDecl, arguments: List<Any?> = emptyList()) {
+    public fun Render(
+        entry: FunDecl,
+        arguments: List<Any?> = emptyList(),
+        namedArguments: Map<String, Any?> = emptyMap(),
+    ) {
         // A new composition of the preview; also clears a count left behind by a composition that crashed.
         running = 0
         startRun()
@@ -150,7 +157,8 @@ public class Interpreter(
             callFunctionC(
                 entry,
                 NoReceiver,
-                if (arguments.isEmpty()) CallArgs.Empty else CallArgs(arguments),
+                if (arguments.isEmpty() && namedArguments.isEmpty()) CallArgs.Empty
+                else CallArgs(arguments, namedArguments),
                 null,
             ),
         )
@@ -1034,32 +1042,9 @@ public class Interpreter(
         type?.let { return Target.Constructor(it) }
         if (name in GLOBAL_INTRINSICS) return Target.Intrinsic(name, NoReceiver)
         explicitExternal(name, env.file)?.let { return externalTarget(it, null, args, name) }
-        registry.findComposable(name, args.shape)?.let { bound ->
-            val plain = registry.findFunction(name, args.shape)
-            return Target.RegistryComposable(bound, plain?.let { { it.binding(toArgs(args, env, it.signature)) } })
-        }
-        registry.findFunction(name, args.shape)?.let { bound ->
-            return Target.Plain {
-                bound.binding(
-                    toArgs(
-                        args,
-                        env,
-                        bound.signature,
-                    ),
-                )
-            }
-        }
-        registry.findSuspendFunction(name, args.shape)?.let { bound ->
-            return Target.Suspend {
-                bound.binding(
-                    toArgs(
-                        args,
-                        env,
-                        bound.signature,
-                    ),
-                )
-            }
-        }
+        if (importedOverBinding(name, env.file)) importedStandIn(name, env.file)?.let { return Target.Done(it) }
+        boundAlias(name, env.file)?.let { original -> resolveBinding(original, args, env)?.let { return it } }
+        resolveBinding(name, args, env)?.let { return it }
         val value = builtins.global(name, args)
         if (value !== Unresolved) return Target.Done(value)
         env.file.memberImports[name]?.let { import -> importedMemberCall(import, args, env)?.let { return it } }
@@ -1068,6 +1053,68 @@ public class Interpreter(
         unknownStandIn(name)?.let { return Target.Done(it) }
         return null
     }
+
+    /** Target of a call to the binding [name], a composable, plain or suspend function; null if none takes [args]. */
+    private fun resolveBinding(name: String, args: CallArgs, env: Env): Target? {
+        registry.findComposable(name, args.shape)?.let { bound ->
+            val plain = registry.findFunction(name, args.shape)
+            return Target.RegistryComposable(bound, plain?.let { { it.binding(toArgs(args, env, it.signature)) } })
+        }
+        registry.findFunction(name, args.shape)?.let { bound ->
+            return Target.Plain { bound.binding(toArgs(args, env, bound.signature)) }
+        }
+        registry.findSuspendFunction(name, args.shape)?.let { bound ->
+            return Target.Suspend { bound.binding(toArgs(args, env, bound.signature)) }
+        }
+        return null
+    }
+
+    /**
+     * Target of a call qualified by a package, e.g. `androidx.compose.material3.Button(…)`: in a library package it is
+     * the binding, even where a project declaration of the same name hides it, as in a design system's `Button` that
+     * calls Material's. Other packages resolve as unqualified calls.
+     */
+    private fun resolveQualifiedCall(path: Expr, name: String, args: CallArgs, env: Env): Target? {
+        if (isLibraryPackage(packageOf(path))) resolveBinding(name, args, env)?.let { return it }
+        return resolveCall(name, args, env)
+    }
+
+    /** Value of [name] qualified by a package, `androidx.compose.material3.MaterialTheme`; see [resolveQualifiedCall]. */
+    private fun lookupQualified(path: Expr, name: String, env: Env): Any? {
+        if (isLibraryPackage(packageOf(path)) && registry.hasValue(name)) return registry.findValue(name)
+        return lookup(name, env)
+    }
+
+    /** The package a package path spells, e.g. `androidx.compose.material3`. */
+    private fun packageOf(path: Expr): String = when (path) {
+        is Ident -> path.name
+        is Member -> packageOf(path.receiver) + "." + path.name
+        else -> ""
+    }
+
+    /**
+     * True when [file] imports [name] from a package without bindings, e.g. a design system's `Button`: as in Kotlin,
+     * it hides a binding of the same name, so when the project doesn't provide it, it runs as a stand-in. Member
+     * imports and the resource classes `R` and `Res` are not counted.
+     */
+    private fun importedOverBinding(name: String, file: FileScope): Boolean {
+        val import = file.program.imports.firstOrNull { !it.isStar && it.visibleName == name } ?: return false
+        return import.memberPath.isEmpty() && import.declarationName !in RESOURCE_CLASSES &&
+            import.path !in BOUND_IMPORTS && !isLibraryPackage(import.declarationPackage)
+    }
+
+    /**
+     * The name of the bound declaration [file] imports under the alias [name] from a library package, e.g. `Button`
+     * for `import androidx.compose.material3.Button as M3Button`; null otherwise.
+     */
+    private fun boundAlias(name: String, file: FileScope): String? {
+        val import = file.program.imports.firstOrNull { !it.isStar && it.alias == name } ?: return null
+        if (import.memberPath.isNotEmpty() || !isLibraryPackage(import.declarationPackage)) return null
+        return import.declarationName
+    }
+
+    private fun isLibraryPackage(packageName: String): Boolean =
+        SourceLoader.DEFAULT_LIBRARY_PACKAGES.any { packageName == it || packageName.startsWith("$it.") }
 
     /** Target of a call to a member imported by name, e.g. `isReady()` after `import …Manager.isReady`, or null. */
     private fun importedMemberCall(import: Import, args: CallArgs, env: Env): Target? {
@@ -1334,7 +1381,8 @@ public class Interpreter(
 
     private fun isKnownName(name: String, env: Env): Boolean =
         env.contains(name) || name in env.file.properties || name in env.file.classes || name in env.file.functions ||
-            name in env.file.memberImports || resourceAlias(name, env.file) != null || registry.isGlobalName(name) ||
+            name in env.file.memberImports || resourceAlias(name, env.file) != null ||
+            boundAlias(name, env.file) != null || registry.isGlobalName(name) ||
             builtins.globalValue(name) !== Unresolved || env.receivers.any {
             hasProperty(it, name)
         }
@@ -1436,7 +1484,9 @@ public class Interpreter(
             return if (it.kind == ClassKind.OBJECT) objectInstance(it) else ClassRef(it)
         }
         explicitExternal(name, env.file)?.let { return externalRead(it, null, name) }
+        if (importedOverBinding(name, env.file)) importedStandIn(name, env.file)?.let { return it }
         resourceAlias(name, env.file)?.let { return registry.findValue(it) }
+        boundAlias(name, env.file)?.let { if (registry.hasValue(it)) return registry.findValue(it) }
         if (registry.hasValue(name)) return registry.findValue(name)
         val value = builtins.globalValue(name)
         if (value !== Unresolved) return value
@@ -2345,7 +2395,7 @@ public class Interpreter(
 
             is Ident -> lookup(expr.name, env)
             is Member -> {
-                if (isPackagePath(expr.receiver, env)) return lookup(expr.name, env)
+                if (isPackagePath(expr.receiver, env)) return lookupQualified(expr.receiver, expr.name, env)
                 val receiver = eval(expr.receiver, env)
                 if (receiver is Jump) return receiver
                 if (expr.isSafe && receiver == null) null else getMember(receiver, expr.name)
@@ -2436,7 +2486,7 @@ public class Interpreter(
             val receiver =
                 if (isPackagePath(expr.receiver, env)) PackagePath else evalC(expr.receiver, env)
             when {
-                receiver === PackagePath -> showIfError(guard { lookup(expr.name, env) })
+                receiver === PackagePath -> showIfError(guard { lookupQualified(expr.receiver, expr.name, env) })
                 isStop(receiver) -> receiver
                 expr.isSafe && receiver == null -> null
                 else -> {
@@ -2749,7 +2799,7 @@ public class Interpreter(
 
             is Member -> {
                 if (isPackagePath(callee.receiver, env))
-                    return invokeTarget(resolveCall(callee.name, args, env), args, callee.name)
+                    return invokeTarget(resolveQualifiedCall(callee.receiver, callee.name, args, env), args, callee.name)
                 val receiver = eval(callee.receiver, env)
                 if (receiver is Jump) return receiver
                 locate(call.span, env)
@@ -2794,7 +2844,7 @@ public class Interpreter(
                 locate(call.span, env)
                 when {
                     receiver === PackagePath -> invokeTargetC(
-                        guard { resolveCall(callee.name, args, env) },
+                        guard { resolveQualifiedCall(callee.receiver, callee.name, args, env) },
                         args, env, callee.name
                     )
 
@@ -3209,7 +3259,7 @@ public class Interpreter(
         return when (expr) {
             is Call -> evalCallS(expr, env)
             is Member -> {
-                if (isPackagePath(expr.receiver, env)) return lookup(expr.name, env)
+                if (isPackagePath(expr.receiver, env)) return lookupQualified(expr.receiver, expr.name, env)
                 val receiver = evalS(expr.receiver, env)
                 if (receiver is Jump) return receiver
                 if (expr.isSafe && receiver == null) null else getMember(receiver, expr.name)
@@ -3352,8 +3402,8 @@ public class Interpreter(
             )
 
             is Member -> {
-                if (isPackagePath(callee.receiver, env,)) return invokeTargetS(
-                    resolveCall(callee.name, args, env), args, callee.name
+                if (isPackagePath(callee.receiver, env)) return invokeTargetS(
+                    resolveQualifiedCall(callee.receiver, callee.name, args, env), args, callee.name,
                 )
                 val receiver = evalS(callee.receiver, env)
                 if (receiver is Jump) return receiver
@@ -3616,6 +3666,9 @@ public class Interpreter(
 
         /** Resource classes generated by the build, which the resource bindings provide. */
         val RESOURCE_CLASSES = setOf("Res", "R")
+
+        /** Imports from packages without bindings whose name a binding provides, e.g. Ktor's `getTimeMillis`. */
+        val BOUND_IMPORTS = setOf("io.ktor.util.date.getTimeMillis")
 
         /** Calls that create a ViewModel or an injected object, which previews can't do. */
         val INJECTION_CALLS = setOf("viewModel", "hiltViewModel", "koinViewModel", "koinInject", "inject", "get")
