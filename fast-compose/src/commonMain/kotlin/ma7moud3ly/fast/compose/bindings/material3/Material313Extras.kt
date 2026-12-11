@@ -1,25 +1,35 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package ma7moud3ly.fast.compose.bindings.material3
 
-import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollIndicatorState
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NonInteractiveScrollbarDefaults
 import androidx.compose.material3.SearchBarScrollState
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.TimePickerDialogDefaults
 import androidx.compose.material3.VibrantTimePickerDialog
+import androidx.compose.material3.carousel.CarouselParallaxScrollEffectState
+import androidx.compose.material3.carousel.carouselParallaxScrollEffect
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.material3.rememberSearchBarScrollState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.window.DialogProperties
 import ma7moud3ly.fast.compose.interpreter.Registry
 
 /**
  * Material 3 1.13 extras: `rememberSearchBarScrollState`, `TimePickerDialog` and `VibrantTimePickerDialog`,
- * and `Modifier.nonInteractiveScrollbar` with a scrollable state's `scrollIndicatorState`.
+ * `Modifier.nonInteractiveScrollbar` with a scrollable state's `scrollIndicatorState`, and
+ * `Modifier.carouselParallaxScrollEffect` with a `CarouselParallaxScrollEffectState` of a lazy list or grid.
  */
 internal fun Registry.material313Extras() {
     type<SearchBarScrollState>("SearchBarScrollState")
@@ -97,4 +107,28 @@ internal fun Registry.material313Extras() {
         }
     }
 
+    type<CarouselParallaxScrollEffectState>("CarouselParallaxScrollEffectState")
+    function("CarouselParallaxScrollEffectState(state)") { a ->
+        when (val state = a["state"]) {
+            is LazyListState -> CarouselParallaxScrollEffectState(state)
+            is LazyGridState -> CarouselParallaxScrollEffectState(state)
+            else -> {
+                if (!a.isStandIn("state")) a.report("CarouselParallaxScrollEffectState needs a LazyListState or a LazyGridState")
+                null
+            }
+        }
+    }
+    composableMember<Modifier>("carouselParallaxScrollEffect(index, state, shape, border)") { m, a ->
+        val state = a.typedOrNull<CarouselParallaxScrollEffectState>("state")
+        if (state == null) {
+            m
+        } else {
+            m.carouselParallaxScrollEffect(
+                index = a.int("index", 0),
+                state = state,
+                shape = a.typed<Shape>("shape", RectangleShape),
+                border = a.typedOrNull<BorderStroke>("border"),
+            )
+        }
+    }
 }

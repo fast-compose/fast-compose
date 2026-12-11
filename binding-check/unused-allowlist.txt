@@ -47,6 +47,7 @@ runBlocking.context                    # the block runs where it is called
 rememberSaveable.saver                 # previews don't save state
 rememberSaveable.key                   # previews don't save state
 BasicTextField.onTextLayout            # the state-based field's layout callback isn't needed in previews
+BasicSecureTextField.onTextLayout      # the state-based field's layout callback isn't needed in previews
 GoogleFont.bestEffort                  # previews download the font or use the default
 Provider.providerAuthority             # previews download from Google Fonts, not through a provider
 Provider.providerPackage               # previews download from Google Fonts, not through a provider

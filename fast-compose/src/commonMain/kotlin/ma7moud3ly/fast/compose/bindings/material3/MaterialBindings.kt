@@ -127,6 +127,7 @@ private fun Registry.material3() {
     chips()
     bars()
     pickers()
+    pickerExtras()
     tooltips()
     themes()
     componentExtras()
@@ -409,6 +410,19 @@ private fun Registry.buttons() {
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.ContentPadding),
         ) { content() }
     }
+    // The content form first: a trailing lambda would otherwise fill the text form's last parameter.
+    composable("ExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+        val content = a.scopedContent<RowScope>()
+        val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
+        ExtendedFloatingActionButton(
+            onClick = a.action("onClick"),
+            modifier = a.modifier(),
+            shape = a.typed<Shape>("shape", FloatingActionButtonDefaults.extendedFabShape),
+            containerColor = containerColor,
+            contentColor = a.color("contentColor", contentColorFor(containerColor)),
+            elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+        ) { content() }
+    }
     composable("ExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation)") { a ->
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         ExtendedFloatingActionButton(
@@ -422,18 +436,6 @@ private fun Registry.buttons() {
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
         )
-    }
-    composable("ExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
-        val content = a.scopedContent<RowScope>()
-        val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
-        ExtendedFloatingActionButton(
-            onClick = a.action("onClick"),
-            modifier = a.modifier(),
-            shape = a.typed<Shape>("shape", FloatingActionButtonDefaults.extendedFabShape),
-            containerColor = containerColor,
-            contentColor = a.color("contentColor", contentColorFor(containerColor)),
-            elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
-        ) { content() }
     }
     value("ButtonDefaults", ButtonDefaults)
     composableMember<ButtonDefaults>("buttonColors(containerColor, contentColor, disabledContainerColor, disabledContentColor)") { _, a ->

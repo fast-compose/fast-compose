@@ -3,6 +3,7 @@ package ma7moud3ly.fast.compose.bindings.foundation
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -12,6 +13,7 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -88,6 +90,40 @@ internal fun Registry.textFieldState() {
             decorator = decorate?.let { decoration ->
                 TextFieldDecorator { innerTextField -> decoration(innerTextField) }
             },
+            scrollState = a.typedOrNull<ScrollState>("scrollState") ?: rememberScrollState(),
+        )
+    }
+
+    value("TextObfuscationMode", TextObfuscationMode.Companion)
+    constants<TextObfuscationMode.Companion>(
+        "RevealLastTyped" to TextObfuscationMode.RevealLastTyped,
+        "Hidden" to TextObfuscationMode.Hidden,
+        "Visible" to TextObfuscationMode.Visible,
+    )
+    composable(
+        "BasicSecureTextField(state: TextFieldState, modifier, enabled, readOnly, inputTransformation, textStyle, " +
+            "keyboardOptions, onKeyboardAction, onTextLayout, interactionSource, cursorBrush, decorator, " +
+            "textObfuscationMode, textObfuscationCharacter, scrollState)",
+    ) { a ->
+        val state = a.typedOrNull<TextFieldState>("state") ?: rememberTextFieldState()
+        val onKeyboardAction = a.action1OrNull("onKeyboardAction")
+        val decorate = if (a.lambda("decorator") != null) a.decorator("decorator") else null
+        BasicSecureTextField(
+            state = state,
+            modifier = a.modifier(),
+            enabled = a.boolean("enabled", true),
+            readOnly = a.boolean("readOnly", false),
+            inputTransformation = a.typedOrNull<InputTransformation>("inputTransformation"),
+            textStyle = a.typed("textStyle", TextStyle.Default),
+            keyboardOptions = a.typed("keyboardOptions", KeyboardOptions.Default),
+            onKeyboardAction = onKeyboardAction?.let { action -> KeyboardActionHandler { performDefault -> action(performDefault) } },
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            cursorBrush = a.typed<Brush>("cursorBrush", SolidColor(Color.Black)),
+            decorator = decorate?.let { decoration ->
+                TextFieldDecorator { innerTextField -> decoration(innerTextField) }
+            },
+            textObfuscationMode = a.typed("textObfuscationMode", TextObfuscationMode.RevealLastTyped),
+            textObfuscationCharacter = a.typed("textObfuscationCharacter", '\u2022'),
             scrollState = a.typedOrNull<ScrollState>("scrollState") ?: rememberScrollState(),
         )
     }

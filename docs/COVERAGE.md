@@ -51,10 +51,10 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 
 | Category | Covered | |
 |---|---|---|
-| Composables | 142 of 182 | 78% |
-| Modifiers | 93 of 191 | 48% |
-| `remember*` functions | 26 of 52 | 50% |
-| Members of `*Defaults` objects | 54 of 702 | 7% |
+| Composables | 149 of 182 | 81% |
+| Modifiers | 94 of 191 | 49% |
+| `remember*` functions | 29 of 52 | 55% |
+| Members of `*Defaults` objects | 61 of 702 | 8% |
 
 ## By library
 
@@ -64,18 +64,19 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 |---|---|---|
 | runtime | 4 of 4 (100%) | |
 | ui | 3 of 3 (100%) | |
-| foundation | 14 of 16 (87%) | `BasicSecureTextField`, `BasicTooltipBox` |
+| foundation | 15 of 16 (93%) | `BasicTooltipBox` |
+| material3 | 116 of 144 (80%) | See below |
 | foundation-layout | 7 of 9 (77%) | `FlexBox`, `Grid` |
-| material3 | 110 of 144 (76%) | See below |
 | animation | 4 of 6 (66%) | `CapturedAnimatedVisibility`, `SharedTransitionScope` |
 
 Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
 groups, toggle buttons, FAB menus, loading indicators, floating toolbars and flexible app bars), the state-based
-text fields, sliders, search bars and list items, carousels and selectable menu items, `TimePickerDialog` and
-`VibrantTimePickerDialog` and `Modifier.nonInteractiveScrollbar`. Foundation
+text fields, sliders, search bars and list items, carousels (also `Modifier.carouselParallaxScrollEffect`) and
+selectable menu items, `TimePicker`, `TimeInput`, `TimePickerDialog` and `VibrantTimePickerDialog`,
+`DateRangePicker`, `SwipeToDismissBox`, `SecureTextField` and `OutlinedSecureTextField`, and
+`Modifier.nonInteractiveScrollbar`. Foundation
 1.13's polygon shapes (`PolygonShape` and its builder, `MorphPolygonShape`, `toPolygonShape()`, `transform`) and input
-length limits are covered too. Common components not
-covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `SecureTextField`.
+length limits are covered too, and `BasicSecureTextField`.
 
 ### Modifiers
 
@@ -83,8 +84,8 @@ covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `Secure
 |---|---|
 | animation | 7 of 9 (77%) |
 | foundation-layout | 34 of 59 (57%) |
+| material3 | 9 of 18 (50%) |
 | ui | 26 of 54 (48%) |
-| material3 | 8 of 18 (44%) |
 | foundation | 18 of 51 (35%) |
 
 The common layout, drawing, gesture, scrolling and graphics modifiers are covered, and the shared-element modifiers
@@ -95,7 +96,7 @@ The common layout, drawing, gesture, scrolling and graphics modifiers are covere
 
 | Library | Covered |
 |---|---|
-| material3 | 13 of 21 (61%) |
+| material3 | 16 of 21 (76%) |
 | runtime | 3 of 6 (50%) |
 | foundation | 8 of 17 (47%) |
 | animation-core | 1 of 3 (33%) |

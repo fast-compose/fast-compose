@@ -15,3 +15,7 @@ stringArrayResource(id, *, resource): unknown parameter 'resource'
 Font(googleFont: GoogleFont, fontProvider, weight, style): missing required parameter 'fileDescriptor'
 Font(googleFont: GoogleFont, fontProvider, weight, style): unknown parameter 'fontProvider'
 Font(googleFont: GoogleFont, fontProvider, weight, style): unknown parameter 'googleFont'
+
+# The shipped Material 3 1.13.0 has an older, composable carouselParallaxScrollEffect that takes a state.
+Modifier.carouselParallaxScrollEffect(index, state, shape, border): unknown parameter 'state'. Did you mean 'shape'?
+Modifier.carouselParallaxScrollEffect(index, state, shape, border): missing required parameter 'layoutInfoProvider'

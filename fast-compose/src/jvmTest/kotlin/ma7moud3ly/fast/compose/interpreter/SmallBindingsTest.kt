@@ -155,4 +155,66 @@ class SmallBindingsTest {
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("done"), logs)
     }
+
+    @Test
+    fun pickersSecureFieldsAndSwipeToDismiss() {
+        val code = """
+            @Composable
+            fun Screen() {
+                Column {
+                    val dismiss = rememberSwipeToDismissBoxState(positionalThreshold = { it / 3 })
+                    SwipeToDismissBox(
+                        state = dismiss,
+                        backgroundContent = { Text("Delete") },
+                        enableDismissFromStartToEnd = false,
+                        onDismiss = { println("dismissed " + it) },
+                    ) {
+                        Text("Swipe me " + dismiss.currentValue)
+                    }
+                    val time = rememberTimePickerState(initialHour = 9, initialMinute = 30, is24Hour = true)
+                    TimePicker(time, Modifier.padding(8.dp))
+                    TimePicker(state = time, shapes = TimePickerDefaults.shapes(), layoutType = TimePickerLayoutType.Vertical)
+                    TimeInput(state = time)
+                    Text("Time " + time.hour + ":" + time.minute)
+                    val range = rememberDateRangePickerState(
+                        initialSelectedStartDateMillis = 1_700_000_000_000L,
+                        initialSelectedEndDateMillis = 1_700_500_000_000L,
+                    )
+                    DateRangePicker(state = range, modifier = Modifier.height(300.dp), title = { Text("Trip") })
+                    Text("From " + range.selectedStartDateMillis)
+                    val password = rememberTextFieldState("secret")
+                    SecureTextField(state = password, label = { Text("Password") })
+                    OutlinedSecureTextField(state = password, textObfuscationMode = TextObfuscationMode.Visible)
+                    BasicSecureTextField(state = password, textObfuscationCharacter = '*')
+                    ExtendedFloatingActionButton(onClick = {}) { Text("Content form") }
+                    ExtendedFloatingActionButton(text = { Text("Text form") }, icon = { Text("+") }, onClick = {})
+                    val listState = rememberLazyListState()
+                    val parallax = CarouselParallaxScrollEffectState(listState)
+                    LazyRow(state = listState, modifier = Modifier.height(60.dp)) {
+                        items(5) { index ->
+                            Box(
+                                Modifier.size(80.dp, 60.dp)
+                                    .carouselParallaxScrollEffect(index, parallax, RoundedCornerShape(8.dp))
+                                    .background(Color.Gray),
+                            )
+                        }
+                    }
+                    println("done")
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(800, 3000) { interpreter.Render(program.functions.single()) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("done"), logs)
+    }
 }
