@@ -4,6 +4,7 @@ import ma7moud3ly.fast.compose.parser.Diagnostic
 import ma7moud3ly.fast.compose.parser.KotlinParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Kotlin 2.5 syntax and ktlint's layout (REAL_PROJECTS.md P132, P138–P140), parsed without errors and run as Kotlin does. */
 class Kotlin25SyntaxTest {
@@ -153,5 +154,53 @@ class Kotlin25SyntaxTest {
             )
         """
         assertEquals(listOf(0, 2, 1, -3, 100, 0, 1), run(code))
+    }
+
+    @Test
+    fun nameBasedDestructuringReadsAnyProperty() {
+        val code = """
+            class Rect(val width: Int, val height: Int) {
+                val area: Int get() = width * height
+            }
+            value class Size(val width: Int, val height: Int)
+
+            fun test(): List<Any> {
+                (val area, val width) = Rect(2, 3)
+                (val height) = Size(4, 5)
+                val labels = listOf(Rect(1, 2)).map { (val w = width, val a = area) -> "${'$'}w:${'$'}a" }
+                val seconds = listOf(1 to "a", 2 to "b").map { [_, second] -> second }
+                return listOf(area, width, height, labels, seconds)
+            }
+        """
+        assertEquals(listOf(6, 2, 5, listOf("1:2"), listOf("a", "b")), run(code))
+    }
+
+    /** Value classes have no `copy` or `componentN`: using them warns, as any member nothing provides. */
+    @Test
+    fun valueClassesHaveNoCopyOrComponents() {
+        fun warnings(test: String): List<String> {
+            val program = KotlinParser.parse("value class Size(val width: Int, val height: Int)\n$test").program
+            val warnings = mutableListOf<String>()
+            Interpreter(program, Registry(), onError = { warnings += it.message }).call("test")
+            return warnings
+        }
+        assertTrue(warnings("fun test() = Size(1, 2).copy(width = 3)").any { "'copy'" in it })
+        assertTrue(warnings("fun test() { val [w, h] = Size(1, 2) }").any { "'component1'" in it })
+    }
+
+    @Test
+    fun genericValueClasses() {
+        val code = """
+            value class Range<T>(val start: T, val end: T)
+            sealed value class Interval<T> protected constructor(val start: T, val end: T)
+
+            fun test() = listOf(
+                Range(1, 2) == Range(1, 2),
+                Range(1, 2) == Range(1, 3),
+                Range(1, 2).hashCode() == Range(1, 2).hashCode(),
+                Range("a", "b").toString(),
+            )
+        """
+        assertEquals(listOf(true, false, true, "Range(start=a, end=b)"), run(code))
     }
 }
