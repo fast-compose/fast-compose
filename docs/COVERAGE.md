@@ -3,8 +3,8 @@
 Fast Compose can only call Compose APIs that have a binding. This page shows how much of the Compose API is bound and
 how that is measured.
 
-Numbers are for version 0.3.0, checked against the Jetpack Compose 1.12 API (Compose Multiplatform 1.12.2 is based on
-1.12.1) and the latest Material 3 API (1.5.0-alpha22 in use).
+Numbers are for version 0.4.0, checked against the Jetpack Compose 1.13 API (Compose Multiplatform 1.13.0 is based on
+1.13.0-beta01) and the latest Material 3 API (Compose Multiplatform Material 3 1.13.0 in use).
 
 ## What it can run
 
@@ -51,10 +51,10 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 
 | Category | Covered | |
 |---|---|---|
-| Composables | 114 of 181 | 62% |
-| Modifiers | 86 of 179 | 48% |
-| `remember*` functions | 20 of 51 | 39% |
-| Members of `*Defaults` objects | 33 of 683 | 4% |
+| Composables | 142 of 182 | 78% |
+| Modifiers | 93 of 191 | 48% |
+| `remember*` functions | 26 of 52 | 50% |
+| Members of `*Defaults` objects | 54 of 702 | 7% |
 
 ## By library
 
@@ -65,9 +65,9 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 | runtime | 4 of 4 (100%) | |
 | ui | 3 of 3 (100%) | |
 | foundation | 14 of 16 (87%) | `BasicSecureTextField`, `BasicTooltipBox` |
-| animation | 4 of 5 (80%) | `SharedTransitionScope` |
 | foundation-layout | 7 of 9 (77%) | `FlexBox`, `Grid` |
-| material3 | 82 of 144 (56%) | See below |
+| material3 | 110 of 144 (76%) | See below |
+| animation | 4 of 6 (66%) | `CapturedAnimatedVisibility`, `SharedTransitionScope` |
 
 Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
 groups, toggle buttons, FAB menus, loading indicators, floating toolbars and flexible app bars), the state-based
@@ -82,23 +82,23 @@ covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `Secure
 | Library | Covered |
 |---|---|
 | animation | 7 of 9 (77%) |
-| foundation-layout | 32 of 59 (54%) |
-| ui | 26 of 53 (49%) |
-| foundation | 17 of 41 (41%) |
-| material3 | 4 of 17 (23%) |
+| foundation-layout | 34 of 59 (57%) |
+| ui | 26 of 54 (48%) |
+| material3 | 8 of 18 (44%) |
+| foundation | 18 of 51 (35%) |
 
 The common layout, drawing, gesture, scrolling and graphics modifiers are covered, and the shared-element modifiers
 (previews show one state, so they leave the modifier as it is). Not covered yet are mostly focus, drag and drop,
-`anchoredDraggable` and `basicMarquee`.
+`anchoredDraggable`, `basicMarquee` and Foundation 1.13's `styleable` and `style*` modifiers.
 
 ### `remember*` functions
 
 | Library | Covered |
 |---|---|
+| material3 | 13 of 21 (61%) |
 | runtime | 3 of 6 (50%) |
-| animation-core | 1 of 2 (50%) |
 | foundation | 8 of 17 (47%) |
-| material3 | 7 of 21 (33%) |
+| animation-core | 1 of 3 (33%) |
 | ui | 1 of 4 (25%) |
 | animation | 0 of 1 |
 
