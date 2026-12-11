@@ -106,6 +106,12 @@ public class Args internal constructor(
         return { interpreter.invokeComposable(fn, NoReceiver, listOf(it)) }
     }
 
+    /** Composable slot with three parameters, e.g. ScrollField's `field: @Composable (index, selected, enabled) -> Unit`. */
+    public fun content3(name: String): @Composable (Any?, Any?, Any?) -> Unit {
+        val fn = lambda(name) ?: return { _, _, _ -> }
+        return { first, second, third -> interpreter.invokeComposable(fn, NoReceiver, listOf(first, second, third)) }
+    }
+
     /**
      * Composable slot that wraps inner content, e.g. BasicTextField's `decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit`.
      * The interpreted lambda receives the inner content as a callable value. A missing slot shows the inner content as is.
@@ -188,6 +194,12 @@ public class Args internal constructor(
     public fun composableFunction1(name: String): @Composable (Any?) -> Any? {
         val fn = lambda(name) ?: return { null }
         return { interpreter.invokeComposable(fn, NoReceiver, listOf(it)) }
+    }
+
+    /** Composable lambda that returns a value, e.g. BottomSheet's `contentWindowInsets: @Composable () -> WindowInsets`. */
+    public fun composableCalculation(name: String): @Composable () -> Any? {
+        val fn = lambda(name) ?: return { null }
+        return { interpreter.invokeComposable(fn, NoReceiver, emptyList()) }
     }
 
     /** Composable lambda with a receiver that returns a value, e.g. `Modifier.composed`'s `@Composable Modifier.() -> Modifier`. */

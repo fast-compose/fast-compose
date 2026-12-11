@@ -128,6 +128,7 @@ private fun Registry.material3() {
     bars()
     pickers()
     pickerExtras()
+    expressiveComponents()
     tooltips()
     themes()
     componentExtras()

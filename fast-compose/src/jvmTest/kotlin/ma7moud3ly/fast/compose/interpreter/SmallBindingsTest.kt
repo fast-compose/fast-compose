@@ -217,4 +217,74 @@ class SmallBindingsTest {
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("done"), logs)
     }
+
+    @Test
+    fun expressiveComponents() {
+        val code = """
+            @Composable
+            fun Screen() {
+                Column {
+                    LinearWavyProgressIndicator()
+                    LinearWavyProgressIndicator(progress = { 0.4f }, amplitude = { 0.5f })
+                    CircularWavyProgressIndicator(Modifier.size(40.dp))
+                    CircularWavyProgressIndicator({ 0.7f })
+                    MediumFlexibleTopAppBar(title = { Text("Title") }, subtitle = { Text("Subtitle") })
+                    LargeFlexibleTopAppBar(title = { Text("Large") }, actions = { Text("A") })
+                    AppBarRow(maxItemCount = 2) {
+                        clickableItem(onClick = {}, icon = { Text("1") }, label = "One")
+                        toggleableItem(checked = true, onCheckedChange = {}, icon = { Text("2") }, label = "Two")
+                        customItem(appbarContent = { Text("3") }, menuContent = { state -> Text("Three " + state.isShowing) })
+                    }
+                    AppBarColumn(modifier = Modifier.height(120.dp)) {
+                        clickableItem(onClick = {}, icon = { Text("C") }, label = "Column")
+                    }
+                    val search = rememberSearchBarState()
+                    AppBarWithSearch(state = search, inputField = { Text("Search") }, navigationIcon = { Text("<") })
+                    BottomSheet(state = rememberBottomSheetState(initialValue = SheetValue.Expanded)) { Text("Sheet") }
+                    VerticalDragHandle()
+                    ModalWideNavigationRail(hideOnCollapse = false) { Text("Rail") }
+                    SegmentedListItem(shapes = ListItemDefaults.segmentedShapes(0, 3)) { Text("Plain") }
+                    SegmentedListItem(onClick = {}, shapes = ListItemDefaults.segmentedShapes(1, 3)) { Text("Click") }
+                    SegmentedListItem(selected = true, onClick = {}, shapes = ListItemDefaults.segmentedShapes(2, 3)) { Text("Selected") }
+                    SegmentedListItem(checked = true, onCheckedChange = {}, shapes = ListItemDefaults.segmentedShapes(0, 1)) { Text("Checked") }
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) { Text("Group") }
+                    DropdownMenuPopup(expanded = false, onDismissRequest = {}) { Text("Popup") }
+                    MediumFloatingActionButton(onClick = {}) { Text("M") }
+                    SmallExtendedFloatingActionButton(onClick = {}) { Text("Content form") }
+                    SmallExtendedFloatingActionButton(text = { Text("Text form") }, icon = { Text("+") }, onClick = {})
+                    FilledTonalIconToggleButton(checked = true, onCheckedChange = {}) { Text("T") }
+                    FilledTonalIconToggleButton(checked = false, onCheckedChange = {}, shapes = IconButtonDefaults.toggleableShapes()) { Text("S") }
+                    OutlinedIconToggleButton(checked = true, onCheckedChange = {}) { Text("O") }
+                    OutlinedIconToggleButton(checked = true, onCheckedChange = {}, shapes = IconButtonDefaults.toggleableShapes()) { Text("V") }
+                    SecondaryScrollableTabRow(selectedTabIndex = 1) {
+                        LeadingIconTab(selected = false, onClick = {}, text = { Text("One") }, icon = { Text("1") })
+                        LeadingIconTab(selected = true, onClick = {}, text = { Text("Two") }, icon = { Text("2") })
+                    }
+                    SplitButtonLayout(leadingButton = { Text("Lead") }, trailingButton = { Text("Trail") })
+                    val field = rememberScrollFieldState(itemCount = 12, index = 3)
+                    ScrollField(state = field, contentDescription = "Hours", modifier = Modifier.height(120.dp))
+                    Text("Option " + field.selectedOption)
+                    Box(Modifier.size(80.dp)) { Scrim(contentDescription = "Close", alpha = { 0.5f }) }
+                    Label(label = { Text("Label") }) { Text("Labeled") }
+                    HorizontalCenteredHeroCarousel(rememberCarouselState { 4 }, Modifier.height(80.dp)) { index ->
+                        Text("Hero " + index)
+                    }
+                    println("done")
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(800, 4000) { interpreter.Render(program.functions.single()) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("done"), logs)
+    }
 }

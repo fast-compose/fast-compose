@@ -51,10 +51,10 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 
 | Category | Covered | |
 |---|---|---|
-| Composables | 149 of 182 | 81% |
-| Modifiers | 94 of 191 | 49% |
-| `remember*` functions | 29 of 52 | 55% |
-| Members of `*Defaults` objects | 61 of 702 | 8% |
+| Composables | 177 of 182 | 97% |
+| Modifiers | 95 of 191 | 49% |
+| `remember*` functions | 30 of 52 | 57% |
+| Members of `*Defaults` objects | 64 of 702 | 9% |
 
 ## By library
 
@@ -64,17 +64,19 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 |---|---|---|
 | runtime | 4 of 4 (100%) | |
 | ui | 3 of 3 (100%) | |
+| material3 | 144 of 144 (100%) | |
 | foundation | 15 of 16 (93%) | `BasicTooltipBox` |
-| material3 | 116 of 144 (80%) | See below |
 | foundation-layout | 7 of 9 (77%) | `FlexBox`, `Grid` |
 | animation | 4 of 6 (66%) | `CapturedAnimatedVisibility`, `SharedTransitionScope` |
 
 Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
-groups, toggle buttons, FAB menus, loading indicators, floating toolbars and flexible app bars), the state-based
-text fields, sliders, search bars and list items, carousels (also `Modifier.carouselParallaxScrollEffect`) and
-selectable menu items, `TimePicker`, `TimeInput`, `TimePickerDialog` and `VibrantTimePickerDialog`,
-`DateRangePicker`, `SwipeToDismissBox`, `SecureTextField` and `OutlinedSecureTextField`, and
-`Modifier.nonInteractiveScrollbar`. Foundation
+groups, toggle buttons, FAB menus, loading indicators, wavy progress indicators, floating toolbars, flexible app
+bars, `AppBarRow` and `AppBarColumn`, `AppBarWithSearch`, `BottomSheet`, `ModalWideNavigationRail`,
+`SegmentedListItem`, `DropdownMenuGroup`, `DropdownMenuPopup`, `ScrollField`, `TimeScroll`, `SplitButtonLayout`,
+`Label` and `Scrim`), the state-based text fields, sliders, search bars and list items, carousels (also
+`HorizontalCenteredHeroCarousel` and `Modifier.carouselParallaxScrollEffect`) and selectable menu items,
+`TimePicker`, `TimeInput`, `TimePickerDialog` and `VibrantTimePickerDialog`, `DateRangePicker`, `SwipeToDismissBox`,
+`SecureTextField` and `OutlinedSecureTextField`, and `Modifier.nonInteractiveScrollbar`. Foundation
 1.13's polygon shapes (`PolygonShape` and its builder, `MorphPolygonShape`, `toPolygonShape()`, `transform`) and input
 length limits are covered too, and `BasicSecureTextField`.
 
@@ -84,7 +86,7 @@ length limits are covered too, and `BasicSecureTextField`.
 |---|---|
 | animation | 7 of 9 (77%) |
 | foundation-layout | 34 of 59 (57%) |
-| material3 | 9 of 18 (50%) |
+| material3 | 10 of 18 (55%) |
 | ui | 26 of 54 (48%) |
 | foundation | 18 of 51 (35%) |
 
@@ -96,7 +98,7 @@ The common layout, drawing, gesture, scrolling and graphics modifiers are covere
 
 | Library | Covered |
 |---|---|
-| material3 | 16 of 21 (76%) |
+| material3 | 17 of 21 (80%) |
 | runtime | 3 of 6 (50%) |
 | foundation | 8 of 17 (47%) |
 | animation-core | 1 of 3 (33%) |
