@@ -19,3 +19,7 @@ Font(googleFont: GoogleFont, fontProvider, weight, style): unknown parameter 'go
 # The shipped Material 3 1.13.0 has an older, composable carouselParallaxScrollEffect that takes a state.
 Modifier.carouselParallaxScrollEffect(index, state, shape, border): unknown parameter 'state'. Did you mean 'shape'?
 Modifier.carouselParallaxScrollEffect(index, state, shape, border): missing required parameter 'layoutInfoProvider'
+
+# `FlexBoxConfig { … }` and `FlexConfig { … }` build a config from a lambda, like Kotlin's fun interface constructors.
+FlexBoxConfig(configure): unknown parameter 'configure'. Did you mean 'configs'?
+FlexConfig(configure): unknown parameter 'configure'. Did you mean 'configs'?

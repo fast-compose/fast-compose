@@ -51,23 +51,23 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 
 | Category | Covered | |
 |---|---|---|
-| Composables | 177 of 182 | 97% |
-| Modifiers | 95 of 191 | 49% |
-| `remember*` functions | 30 of 52 | 57% |
+| Composables | 182 of 182 | 100% |
+| Modifiers | 97 of 191 | 50% |
+| `remember*` functions | 31 of 52 | 59% |
 | Members of `*Defaults` objects | 64 of 702 | 9% |
 
 ## By library
 
 ### Composables
 
-| Library | Covered | Not covered yet |
-|---|---|---|
-| runtime | 4 of 4 (100%) | |
-| ui | 3 of 3 (100%) | |
-| material3 | 144 of 144 (100%) | |
-| foundation | 15 of 16 (93%) | `BasicTooltipBox` |
-| foundation-layout | 7 of 9 (77%) | `FlexBox`, `Grid` |
-| animation | 4 of 6 (66%) | `CapturedAnimatedVisibility`, `SharedTransitionScope` |
+| Library | Covered |
+|---|---|
+| runtime | 4 of 4 (100%) |
+| ui | 3 of 3 (100%) |
+| material3 | 144 of 144 (100%) |
+| foundation | 16 of 16 (100%) |
+| foundation-layout | 9 of 9 (100%) |
+| animation | 6 of 6 (100%) |
 
 Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
 groups, toggle buttons, FAB menus, loading indicators, wavy progress indicators, floating toolbars, flexible app
@@ -78,14 +78,15 @@ bars, `AppBarRow` and `AppBarColumn`, `AppBarWithSearch`, `BottomSheet`, `ModalW
 `TimePicker`, `TimeInput`, `TimePickerDialog` and `VibrantTimePickerDialog`, `DateRangePicker`, `SwipeToDismissBox`,
 `SecureTextField` and `OutlinedSecureTextField`, and `Modifier.nonInteractiveScrollbar`. Foundation
 1.13's polygon shapes (`PolygonShape` and its builder, `MorphPolygonShape`, `toPolygonShape()`, `transform`) and input
-length limits are covered too, and `BasicSecureTextField`.
+length limits are covered too, and `BasicSecureTextField`, `FlexBox` and `Grid` with their configuration DSLs,
+`BasicTooltipBox`, `SharedTransitionScope` and `CapturedAnimatedVisibility`.
 
 ### Modifiers
 
 | Library | Covered |
 |---|---|
 | animation | 7 of 9 (77%) |
-| foundation-layout | 34 of 59 (57%) |
+| foundation-layout | 36 of 59 (61%) |
 | material3 | 10 of 18 (55%) |
 | ui | 26 of 54 (48%) |
 | foundation | 18 of 51 (35%) |
@@ -99,8 +100,8 @@ The common layout, drawing, gesture, scrolling and graphics modifiers are covere
 | Library | Covered |
 |---|---|
 | material3 | 17 of 21 (80%) |
+| foundation | 9 of 17 (52%) |
 | runtime | 3 of 6 (50%) |
-| foundation | 8 of 17 (47%) |
 | animation-core | 1 of 3 (33%) |
 | ui | 1 of 4 (25%) |
 | animation | 0 of 1 |

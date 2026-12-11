@@ -254,6 +254,7 @@ public class Registry(private val parent: Registry? = null) {
             "Pair" -> value is Pair<*, *>
             "List" -> value is List<*>
             "Map" -> value is Map<*, *>
+            "IntRange" -> value is IntRange
             else -> findType(name)?.invoke(value) ?: true
         }
     }

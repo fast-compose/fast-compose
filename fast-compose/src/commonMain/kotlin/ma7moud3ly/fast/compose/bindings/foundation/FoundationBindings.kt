@@ -139,6 +139,7 @@ public object FoundationBindings : BindingPack {
         modifiers()
         modifierExtras()
         foundation113()
+        foundation113Layouts()
         unicode()
         values()
         drawing()

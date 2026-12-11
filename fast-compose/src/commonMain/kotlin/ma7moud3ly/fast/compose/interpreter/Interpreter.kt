@@ -1149,6 +1149,8 @@ public class Interpreter(
         }
         for (member in members) {
             if (value === Unresolved) break
+            // A bound name such as `GridTrackSize` already holds its companion, e.g. `import …GridTrackSize.Companion.Fixed`.
+            if (member == "Companion" && decl == null) continue
             value = tryGetMember(value, member)
         }
         return value

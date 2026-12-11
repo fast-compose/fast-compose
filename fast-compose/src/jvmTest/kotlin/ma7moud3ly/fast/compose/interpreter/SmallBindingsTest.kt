@@ -287,4 +287,82 @@ class SmallBindingsTest {
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("done"), logs)
     }
+
+    @Test
+    fun flexBoxGridTooltipAndAnimationScopes() {
+        val code = """
+            import androidx.compose.foundation.layout.GridTrackSize.Companion.Fixed
+            import androidx.compose.foundation.layout.GridTrackSize.Companion.Flex
+
+            @Composable
+            fun Screen() {
+                Column {
+                    FlexBox(
+                        modifier = Modifier.width(300.dp),
+                        config = FlexBoxConfig {
+                            direction(FlexDirection.Row)
+                            wrap(FlexWrap.Wrap)
+                            justifyContent(FlexJustifyContent.SpaceBetween)
+                            alignItems(FlexAlignItems.Center)
+                            gap(8.dp)
+                        },
+                    ) {
+                        Text("Grow", Modifier.flex {
+                            grow(1f)
+                            basis(40.dp)
+                        })
+                        Text("Fixed", Modifier.flex(FlexConfig { alignSelf(FlexAlignSelf.End) }))
+                    }
+                    FlexBox(config = {
+                        direction(FlexDirection.Column)
+                        gap(4.dp, 2.dp)
+                    }) {
+                        Text("Column")
+                    }
+                    Grid(
+                        config = {
+                            columns(Fixed(80.dp), Flex(1.fr))
+                            row(40.dp)
+                            row(GridTrackSize.Auto)
+                            gap(4.dp)
+                            area("footer", rows = 2..2, columns = 1..2)
+                            flow = GridFlow.Row
+                        },
+                        modifier = Modifier.width(300.dp),
+                    ) {
+                        Text("A", Modifier.gridItem(row = 1, column = 1))
+                        Text("B", Modifier.gridItem(1..1, 2..2))
+                        Text("Footer", Modifier.gridItem("footer"))
+                    }
+                    val tooltip = rememberBasicTooltipState(initialIsVisible = true)
+                    BasicTooltipBox(
+                        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                        tooltip = { Text("Tip") },
+                        state = tooltip,
+                    ) {
+                        Text("Anchor " + tooltip.isVisible)
+                    }
+                    SharedTransitionScope { modifier ->
+                        Box(modifier) { Text("Shared") }
+                    }
+                    CapturedAnimatedVisibility(visible = true) { Text("Captured") }
+                    CapturedAnimatedVisibility(MutableTransitionState(true)) { Text("State") }
+                    println("done")
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(800, 2000) { interpreter.Render(program.functions.single()) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("done"), logs)
+    }
 }
