@@ -2,12 +2,16 @@
 
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -52,11 +56,15 @@ import androidx.compose.material3.rememberRangeSliderState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.PopupProperties
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.Registry
 
@@ -145,9 +153,16 @@ private fun StateTextField(a: Args, outlined: Boolean) {
 
 private fun Registry.stateSliders() {
     // Without `onValueChange`, as in Material 3 before 1.13, the slider updates its state.
-    composable("Slider(state: SliderState, onValueChange, modifier, enabled, onValueChangeFinished, colors)") { a ->
+    composable("Slider(state: SliderState, onValueChange, modifier, enabled, onValueChangeFinished, colors, interactionSource, thumb, track)") { a ->
         val state = a.typedOrNull<SliderState>("state") ?: rememberSliderState()
         val onValueChange = a.action1OrNull("onValueChange")
+        val enabled = a.boolean("enabled", true)
+        val colors = a.typed("colors", SliderDefaults.colors())
+        val interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource") ?: remember { MutableInteractionSource() }
+        val thumb = a.content1("thumb")
+        val track = a.content1("track")
+        val hasThumb = a.has("thumb")
+        val hasTrack = a.has("track")
         Slider(
             state = state,
             onValueChange = { value: Float ->
@@ -158,14 +173,28 @@ private fun Registry.stateSliders() {
                 }
             },
             modifier = a.modifier(),
-            enabled = a.boolean("enabled", true),
+            enabled = enabled,
             onValueChangeFinished = a.actionOrNull("onValueChangeFinished"),
-            colors = a.typed("colors", SliderDefaults.colors()),
+            colors = colors,
+            interactionSource = interactionSource,
+            thumb = { sliderState ->
+                if (hasThumb) thumb(sliderState) else SliderDefaults.Thumb(interactionSource = interactionSource, colors = colors, enabled = enabled)
+            },
+            track = { sliderState ->
+                if (hasTrack) track(sliderState) else SliderDefaults.Track(colors = colors, enabled = enabled, sliderState = sliderState)
+            },
         )
     }
-    composable("VerticalSlider(state, onValueChange, modifier, enabled, onValueChangeFinished, topToBottom, colors)") { a ->
+    composable("VerticalSlider(state, onValueChange, modifier, enabled, onValueChangeFinished, topToBottom, colors, interactionSource, thumb, track)") { a ->
         val state = a.typedOrNull<SliderState>("state") ?: rememberSliderState()
         val onValueChange = a.action1OrNull("onValueChange")
+        val enabled = a.boolean("enabled", true)
+        val colors = a.typed("colors", SliderDefaults.colors())
+        val interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource") ?: remember { MutableInteractionSource() }
+        val thumb = a.content1("thumb")
+        val track = a.content1("track")
+        val hasThumb = a.has("thumb")
+        val hasTrack = a.has("track")
         VerticalSlider(
             state = state,
             onValueChange = { value: Float ->
@@ -176,15 +205,43 @@ private fun Registry.stateSliders() {
                 }
             },
             modifier = a.modifier(),
-            enabled = a.boolean("enabled", true),
+            enabled = enabled,
             onValueChangeFinished = a.actionOrNull("onValueChangeFinished"),
             topToBottom = a.boolean("topToBottom", true),
-            colors = a.typed("colors", SliderDefaults.colors()),
+            colors = colors,
+            interactionSource = interactionSource,
+            thumb = { sliderState ->
+                if (hasThumb) {
+                    thumb(sliderState)
+                } else {
+                    SliderDefaults.Thumb(interactionSource = interactionSource, isVertical = true, colors = colors, enabled = enabled)
+                }
+            },
+            track = { sliderState ->
+                if (hasTrack) {
+                    track(sliderState)
+                } else {
+                    SliderDefaults.Track(colors = colors, enabled = enabled, sliderState = sliderState, trackCornerSize = Dp.Unspecified)
+                }
+            },
         )
     }
-    composable("RangeSlider(state: RangeSliderState, onValueChange, modifier, enabled, onValueChangeFinished, colors)") { a ->
+    composable(
+        "RangeSlider(state: RangeSliderState, onValueChange, modifier, enabled, onValueChangeFinished, colors, " +
+            "startThumbInteractionSource, endThumbInteractionSource, startThumb, endThumb, track)",
+    ) { a ->
         val state = a.typedOrNull<RangeSliderState>("state") ?: rememberRangeSliderState()
         val onValueChange = a.action1OrNull("onValueChange")
+        val enabled = a.boolean("enabled", true)
+        val colors = a.typed("colors", SliderDefaults.colors())
+        val startSource = a.typedOrNull<MutableInteractionSource>("startThumbInteractionSource") ?: remember { MutableInteractionSource() }
+        val endSource = a.typedOrNull<MutableInteractionSource>("endThumbInteractionSource") ?: remember { MutableInteractionSource() }
+        val startThumb = a.content1("startThumb")
+        val endThumb = a.content1("endThumb")
+        val track = a.content1("track")
+        val hasStart = a.has("startThumb")
+        val hasEnd = a.has("endThumb")
+        val hasTrack = a.has("track")
         RangeSlider(
             state = state,
             onValueChange = { range: ClosedFloatingPointRange<Float> ->
@@ -196,9 +253,20 @@ private fun Registry.stateSliders() {
                 }
             },
             modifier = a.modifier(),
-            enabled = a.boolean("enabled", true),
+            enabled = enabled,
             onValueChangeFinished = a.actionOrNull("onValueChangeFinished"),
-            colors = a.typed("colors", SliderDefaults.colors()),
+            colors = colors,
+            startThumbInteractionSource = startSource,
+            endThumbInteractionSource = endSource,
+            startThumb = { rangeState ->
+                if (hasStart) startThumb(rangeState) else SliderDefaults.Thumb(interactionSource = startSource, colors = colors, enabled = enabled)
+            },
+            endThumb = { rangeState ->
+                if (hasEnd) endThumb(rangeState) else SliderDefaults.Thumb(interactionSource = endSource, colors = colors, enabled = enabled)
+            },
+            track = { rangeState ->
+                if (hasTrack) track(rangeState) else SliderDefaults.Track(colors = colors, enabled = enabled, rangeSliderState = rangeState)
+            },
         )
     }
     composable("rememberSliderState(value, steps, trackRange)") { a ->
@@ -243,7 +311,8 @@ private fun Registry.stateSearchBars() {
         )
     }
     composable(
-        "ExpandedFullScreenSearchBar(state, inputField, modifier, collapsedShape, colors, tonalElevation, shadowElevation, content)",
+        "ExpandedFullScreenSearchBar(state, inputField, modifier, collapsedShape, colors, tonalElevation, shadowElevation, " +
+            "windowInsets, properties, content)",
     ) { a ->
         val content = a.scopedContent<ColumnScope>()
         ExpandedFullScreenSearchBar(
@@ -254,9 +323,11 @@ private fun Registry.stateSearchBars() {
             colors = a.typed("colors", SearchBarDefaults.colors()),
             tonalElevation = a.dp("tonalElevation", SearchBarDefaults.TonalElevation),
             shadowElevation = a.dp("shadowElevation", SearchBarDefaults.ShadowElevation),
+            windowInsets = a.fullScreenInsets(),
+            properties = a.typed("properties", DialogProperties()),
         ) { content() }
     }
-    composable("ExpandedDockedSearchBar(state, inputField, modifier, shape, colors, tonalElevation, shadowElevation, content)") { a ->
+    composable("ExpandedDockedSearchBar(state, inputField, modifier, shape, colors, tonalElevation, shadowElevation, properties, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         ExpandedDockedSearchBar(
             state = a.typedOrNull<SearchBarState>("state") ?: rememberSearchBarState(),
@@ -266,6 +337,7 @@ private fun Registry.stateSearchBars() {
             colors = a.typed("colors", SearchBarDefaults.colors()),
             tonalElevation = a.dp("tonalElevation", SearchBarDefaults.TonalElevation),
             shadowElevation = a.dp("shadowElevation", SearchBarDefaults.ShadowElevation),
+            properties = a.typed("properties", PopupProperties(focusable = true, clippingEnabled = false)),
         ) { content() }
     }
     composableMember<SearchBarDefaults>(
@@ -297,8 +369,16 @@ private fun Registry.stateSearchBars() {
             lineLimits = a.typed("lineLimits", TextFieldLineLimits.SingleLine),
         )
     }
-    composable("rememberSearchBarState(initialValue)") { a ->
-        rememberSearchBarState(initialValue = a.typed("initialValue", SearchBarValue.Collapsed))
+    // The animations' defaults are Material motion tokens, so they are passed only when both are given.
+    composable("rememberSearchBarState(initialValue, animationSpecForExpand, animationSpecForCollapse)") { a ->
+        val initialValue = a.typed("initialValue", SearchBarValue.Collapsed)
+        val expand = a.typedOrNull<AnimationSpec<Float>>("animationSpecForExpand")
+        val collapse = a.typedOrNull<AnimationSpec<Float>>("animationSpecForCollapse")
+        if (expand != null && collapse != null) {
+            rememberSearchBarState(initialValue, expand, collapse)
+        } else {
+            rememberSearchBarState(initialValue = initialValue)
+        }
     }
     value("SearchBarValue", SearchBarValues)
     constants<SearchBarValues>("Collapsed" to SearchBarValue.Collapsed, "Expanded" to SearchBarValue.Expanded)
@@ -399,6 +479,13 @@ private fun Registry.contentListItems() {
     }
 }
 
+/** The `windowInsets: @Composable () -> WindowInsets` of a full-screen search bar, by default the full-screen insets. */
+private fun Args.fullScreenInsets(): @Composable () -> WindowInsets {
+    if (lambda("windowInsets") == null) return { SearchBarDefaults.fullScreenWindowInsets }
+    val insets = composableCalculation("windowInsets")
+    return { insets() as? WindowInsets ?: SearchBarDefaults.fullScreenWindowInsets }
+}
+
 private fun Registry.menuItems() {
     composable(
         "SelectableDropdownMenuItem(selected, onClick, text, shapes, modifier, leadingIcon, selectedLeadingIcon, " +
@@ -450,9 +537,13 @@ private fun Registry.menuItems() {
         )
     }
     value("MenuDefaults", MenuDefaults)
-    composableMember<MenuDefaults>("DropdownMenuGroupLabel(modifier, content)") { _, a ->
+    composableMember<MenuDefaults>("DropdownMenuGroupLabel(modifier, contentAlignment, padding, content)") { _, a ->
         val content = a.content()
-        MenuDefaults.DropdownMenuGroupLabel(modifier = a.modifier()) { content() }
+        MenuDefaults.DropdownMenuGroupLabel(
+            modifier = a.modifier(),
+            contentAlignment = a.typed<Alignment>("contentAlignment", Alignment.CenterStart),
+            padding = a.typed<PaddingValues>("padding", MenuDefaults.DropdownMenuGroupLabelHorizontalPadding),
+        ) { content() }
     }
     composableMember<MenuDefaults>("itemShape(index, count)") { _, a ->
         MenuDefaults.itemShape(a.int("index", 0), a.int("count", 1))
@@ -462,15 +553,17 @@ private fun Registry.menuItems() {
 
 private fun Registry.carousels() {
     composable(
-        "HorizontalMultiBrowseCarousel(state, preferredItemWidth, modifier, itemSpacing, userScrollEnabled, " +
+        "HorizontalMultiBrowseCarousel(state, preferredItemWidth, modifier, itemSpacing, flingBehavior, userScrollEnabled, " +
             "minSmallItemWidth, maxSmallItemWidth, contentPadding, content)",
     ) { a ->
         val content = a.scopedContent1<CarouselItemScope>()
+        val state = a.typedOrNull<CarouselState>("state") ?: rememberCarouselState { 0 }
         HorizontalMultiBrowseCarousel(
-            state = a.typedOrNull<CarouselState>("state") ?: rememberCarouselState { 0 },
+            state = state,
             preferredItemWidth = a.dp("preferredItemWidth", 200.dp),
             modifier = a.modifier(),
             itemSpacing = a.dp("itemSpacing", 0.dp),
+            flingBehavior = a.typedOrNull<TargetedFlingBehavior>("flingBehavior") ?: CarouselDefaults.singleAdvanceFlingBehavior(state = state),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
             minSmallItemWidth = a.dp("minSmallItemWidth", CarouselDefaults.MinSmallItemSize),
             maxSmallItemWidth = a.dp("maxSmallItemWidth", CarouselDefaults.MaxSmallItemSize),
@@ -478,7 +571,7 @@ private fun Registry.carousels() {
         ) { index -> content(index) }
     }
     composable(
-        "HorizontalUncontainedCarousel(state, itemWidth, modifier, itemSpacing, userScrollEnabled, contentPadding, content)",
+        "HorizontalUncontainedCarousel(state, itemWidth, modifier, itemSpacing, flingBehavior, userScrollEnabled, contentPadding, content)",
     ) { a ->
         val content = a.scopedContent1<CarouselItemScope>()
         HorizontalUncontainedCarousel(
@@ -486,6 +579,7 @@ private fun Registry.carousels() {
             itemWidth = a.dp("itemWidth", 200.dp),
             modifier = a.modifier(),
             itemSpacing = a.dp("itemSpacing", 0.dp),
+            flingBehavior = a.typedOrNull<TargetedFlingBehavior>("flingBehavior") ?: CarouselDefaults.noSnapFlingBehavior(),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
         ) { index -> content(index) }
@@ -496,7 +590,9 @@ private fun Registry.carousels() {
     }
     type<CarouselState>("CarouselState")
     properties<CarouselState>("currentItem" to { it.currentItem }, "isScrollInProgress" to { it.isScrollInProgress })
-    suspendMember<CarouselState>("animateScrollToItem(item)") { state, a -> state.animateScrollToItem(a.int("item", 0)) }
+    suspendMember<CarouselState>("animateScrollToItem(item, animationSpec)") { state, a ->
+        state.animateScrollToItem(a.int("item", 0), a.typed<AnimationSpec<Float>>("animationSpec", spring()))
+    }
     suspendMember<CarouselState>("scrollToItem(item)") { state, a -> state.scrollToItem(a.int("item", 0)) }
     // Members of CarouselItemScope on Modifier, inside a carousel's items.
     composableMember<Modifier>("maskClip(shape)") { modifier, a ->

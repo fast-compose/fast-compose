@@ -1,5 +1,7 @@
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,12 +22,14 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PermanentDrawerSheet
@@ -33,6 +37,7 @@ import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -46,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Dp
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.ErrorBox
 import ma7moud3ly.fast.compose.interpreter.Registry
@@ -67,15 +73,34 @@ internal fun Registry.componentExtras() {
     value("ToggleableState", ToggleableStates)
     constants<ToggleableStates>("On" to ToggleableState.On, "Off" to ToggleableState.Off, "Indeterminate" to ToggleableState.Indeterminate)
     function("ToggleableState(value)") { a -> ToggleableState(a.boolean("value", false)) }
-    composableMember<CheckboxDefaults>("colors(checkedColor, uncheckedColor, checkmarkColor)") { _, a ->
+    composableMember<CheckboxDefaults>(
+        "colors(checkedColor, uncheckedColor, checkmarkColor, disabledCheckedColor, disabledUncheckedColor, disabledIndeterminateColor)",
+    ) { _, a ->
         CheckboxDefaults.colors(
             checkedColor = a.color("checkedColor"),
             uncheckedColor = a.color("uncheckedColor"),
             checkmarkColor = a.color("checkmarkColor"),
+            disabledCheckedColor = a.color("disabledCheckedColor"),
+            disabledUncheckedColor = a.color("disabledUncheckedColor"),
+            disabledIndeterminateColor = a.color("disabledIndeterminateColor"),
         )
     }
     value("CheckboxDefaults", CheckboxDefaults)
-    function("ripple(bounded, radius, color)") { a -> ripple(a.boolean("bounded", true), a.dp("radius"), a.color("color")) }
+    function(
+        "ripple(bounded, radius, color, focusRingShape, enablePressIndication, enableFocusIndication, enableHoverIndication, " +
+            "enableDragIndication)",
+    ) { a ->
+        ripple(
+            bounded = a.boolean("bounded", true),
+            radius = a.dp("radius"),
+            color = a.color("color"),
+            focusRingShape = a.typedOrNull<Shape>("focusRingShape"),
+            enablePressIndication = a.boolean("enablePressIndication", true),
+            enableFocusIndication = a.boolean("enableFocusIndication", true),
+            enableHoverIndication = a.boolean("enableHoverIndication", true),
+            enableDragIndication = a.boolean("enableDragIndication", true),
+        )
+    }
 }
 
 private fun Registry.iconButtons() {
@@ -201,15 +226,26 @@ private fun Registry.clickableCards() {
 
 private fun Registry.tabs() {
     // ScrollableTabRow is the older name; both use the current PrimaryScrollableTabRow.
-    composable("ScrollableTabRow(selectedTabIndex, modifier, containerColor, contentColor, edgePadding, tabs)") { a -> ScrollableTabs(a) }
-    composable("PrimaryScrollableTabRow(selectedTabIndex, modifier, scrollState, containerColor, contentColor, edgePadding, tabs)") { a -> ScrollableTabs(a) }
-    composable("SecondaryTabRow(selectedTabIndex, modifier, containerColor, contentColor, tabs)") { a ->
+    // `ScrollableTabRow`, deprecated for `PrimaryScrollableTabRow`, runs as one; its indicator takes tab positions.
+    composable("ScrollableTabRow(selectedTabIndex, modifier, containerColor, contentColor, edgePadding, indicator, divider, tabs)") { a -> ScrollableTabs(a) }
+    composable(
+        "PrimaryScrollableTabRow(selectedTabIndex, modifier, scrollState, containerColor, contentColor, edgePadding, indicator, " +
+            "divider, minTabWidth, tabs)",
+    ) { a -> ScrollableTabs(a) }
+    composable("SecondaryTabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a ->
         val tabs = a.content("tabs")
+        val selectedTabIndex = a.int("selectedTabIndex", 0)
+        val indicator: @Composable TabIndicatorScope.() -> Unit = a.scopedContentOrNull<TabIndicatorScope>("indicator") ?: {
+            TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = false))
+        }
+        val divider: @Composable () -> Unit = a.contentOrNull("divider") ?: { HorizontalDivider() }
         SecondaryTabRow(
-            selectedTabIndex = a.int("selectedTabIndex", 0),
+            selectedTabIndex = selectedTabIndex,
             modifier = a.modifier(),
             containerColor = a.color("containerColor", TabRowDefaults.secondaryContainerColor),
             contentColor = a.color("contentColor", TabRowDefaults.secondaryContentColor),
+            indicator = indicator,
+            divider = divider,
         ) { tabs() }
     }
 }
@@ -217,13 +253,21 @@ private fun Registry.tabs() {
 @Composable
 private fun ScrollableTabs(a: Args) {
     val tabs = a.content("tabs")
+    val selectedTabIndex = a.int("selectedTabIndex", 0)
+    val indicator: @Composable TabIndicatorScope.() -> Unit = a.scopedContentOrNull<TabIndicatorScope>("indicator") ?: {
+        TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = true), width = Dp.Unspecified)
+    }
+    val divider: @Composable () -> Unit = a.contentOrNull("divider") ?: { HorizontalDivider() }
     PrimaryScrollableTabRow(
-        selectedTabIndex = a.int("selectedTabIndex", 0),
+        selectedTabIndex = selectedTabIndex,
         modifier = a.modifier(),
         scrollState = a.typed("scrollState", rememberScrollState()),
         containerColor = a.color("containerColor", TabRowDefaults.primaryContainerColor),
         contentColor = a.color("contentColor", TabRowDefaults.primaryContentColor),
         edgePadding = a.dp("edgePadding", TabRowDefaults.ScrollableTabRowEdgeStartPadding),
+        indicator = indicator,
+        divider = divider,
+        minTabWidth = a.dp("minTabWidth", TabRowDefaults.ScrollableTabRowMinTabWidth),
     ) { tabs() }
 }
 
@@ -261,13 +305,23 @@ private fun Registry.topAppBars() {
         val canScroll = a.calculationOrTrue("canScroll")
         TopAppBarDefaults.pinnedScrollBehavior(a.typedOrNull<TopAppBarState>("state") ?: rememberTopAppBarState(), canScroll = { canScroll() })
     }
-    composableMember<TopAppBarDefaults>("enterAlwaysScrollBehavior(state, canScroll)") { _, a ->
+    composableMember<TopAppBarDefaults>("enterAlwaysScrollBehavior(state, canScroll, snapAnimationSpec, flingAnimationSpec)") { _, a ->
         val canScroll = a.calculationOrTrue("canScroll")
-        TopAppBarDefaults.enterAlwaysScrollBehavior(a.typedOrNull<TopAppBarState>("state") ?: rememberTopAppBarState(), canScroll = { canScroll() })
+        TopAppBarDefaults.enterAlwaysScrollBehavior(
+            state = a.typedOrNull<TopAppBarState>("state") ?: rememberTopAppBarState(),
+            canScroll = { canScroll() },
+            snapAnimationSpec = if (a.has("snapAnimationSpec")) a.typedOrNull<AnimationSpec<Float>>("snapAnimationSpec") else TopAppBarDefaults.snapAnimationSpec,
+            flingAnimationSpec = if (a.has("flingAnimationSpec")) a.typedOrNull<DecayAnimationSpec<Float>>("flingAnimationSpec") else TopAppBarDefaults.flingAnimationSpec,
+        )
     }
-    composableMember<TopAppBarDefaults>("exitUntilCollapsedScrollBehavior(state, canScroll)") { _, a ->
+    composableMember<TopAppBarDefaults>("exitUntilCollapsedScrollBehavior(state, canScroll, snapAnimationSpec, flingAnimationSpec)") { _, a ->
         val canScroll = a.calculationOrTrue("canScroll")
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(a.typedOrNull<TopAppBarState>("state") ?: rememberTopAppBarState(), canScroll = { canScroll() })
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+            state = a.typedOrNull<TopAppBarState>("state") ?: rememberTopAppBarState(),
+            canScroll = { canScroll() },
+            snapAnimationSpec = if (a.has("snapAnimationSpec")) a.typedOrNull<AnimationSpec<Float>>("snapAnimationSpec") else TopAppBarDefaults.snapAnimationSpec,
+            flingAnimationSpec = if (a.has("flingAnimationSpec")) a.typedOrNull<DecayAnimationSpec<Float>>("flingAnimationSpec") else TopAppBarDefaults.flingAnimationSpec,
+        )
     }
     properties<TopAppBarScrollBehavior>("nestedScrollConnection" to { it.nestedScrollConnection }, "state" to { it.state })
 }
@@ -289,7 +343,10 @@ private fun Registry.exposedDropdownMenus() {
             modifier = a.modifier(),
         ) { content() }
     }
-    composable("ExposedDropdownMenu(expanded, onDismissRequest, modifier, content)") { a ->
+    composable(
+        "ExposedDropdownMenu(expanded, onDismissRequest, modifier, scrollState, matchAnchorWidth, shape, containerColor, " +
+            "tonalElevation, shadowElevation, border, content)",
+    ) { a ->
         val scope = a.receiver<ExposedDropdownMenuBoxScope>()
         val content = a.scopedContent<ColumnScope>()
         if (scope == null) {
@@ -300,8 +357,14 @@ private fun Registry.exposedDropdownMenus() {
                     expanded = a.boolean("expanded", false),
                     onDismissRequest = a.action("onDismissRequest"),
                     modifier = a.modifier(),
+                    scrollState = a.typed("scrollState", rememberScrollState()),
                     // Only the current overload has this parameter; the deprecated one takes `focusable`.
-                    matchAnchorWidth = true,
+                    matchAnchorWidth = a.boolean("matchAnchorWidth", true),
+                    shape = a.typed<Shape>("shape", MenuDefaults.shape),
+                    containerColor = a.color("containerColor", MenuDefaults.containerColor),
+                    tonalElevation = a.dp("tonalElevation", MenuDefaults.TonalElevation),
+                    shadowElevation = a.dp("shadowElevation", MenuDefaults.ShadowElevation),
+                    border = a.typedOrNull<BorderStroke>("border"),
                 ) { content() }
             }
         }
@@ -340,7 +403,7 @@ private fun Registry.drawerExtras() {
             content = a.content(),
         )
     }
-    composable("PermanentDrawerSheet(modifier, drawerShape, drawerContainerColor, drawerContentColor, drawerTonalElevation, content)") { a ->
+    composable("PermanentDrawerSheet(modifier, drawerShape, drawerContainerColor, drawerContentColor, drawerTonalElevation, windowInsets, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         val containerColor = a.color("drawerContainerColor", DrawerDefaults.standardContainerColor)
         PermanentDrawerSheet(
@@ -349,9 +412,10 @@ private fun Registry.drawerExtras() {
             drawerContainerColor = containerColor,
             drawerContentColor = a.color("drawerContentColor", contentColorFor(containerColor)),
             drawerTonalElevation = a.dp("drawerTonalElevation", DrawerDefaults.PermanentDrawerElevation),
+            windowInsets = a.typed("windowInsets", DrawerDefaults.windowInsets),
         ) { content() }
     }
-    composable("DismissibleDrawerSheet(modifier, drawerShape, drawerContainerColor, drawerContentColor, drawerTonalElevation, content)") { a ->
+    composable("DismissibleDrawerSheet(modifier, drawerShape, drawerContainerColor, drawerContentColor, drawerTonalElevation, windowInsets, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         val containerColor = a.color("drawerContainerColor", DrawerDefaults.standardContainerColor)
         DismissibleDrawerSheet(
@@ -360,6 +424,7 @@ private fun Registry.drawerExtras() {
             drawerContainerColor = containerColor,
             drawerContentColor = a.color("drawerContentColor", contentColorFor(containerColor)),
             drawerTonalElevation = a.dp("drawerTonalElevation", DrawerDefaults.DismissibleDrawerElevation),
+            windowInsets = a.typed("windowInsets", DrawerDefaults.windowInsets),
         ) { content() }
     }
 }

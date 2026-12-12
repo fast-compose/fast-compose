@@ -1,7 +1,10 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.foundation.BasicTooltipDefaults
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.MutatorMutex
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TooltipAnchorPosition
@@ -19,8 +22,12 @@ import ma7moud3ly.fast.compose.interpreter.Registry
 /** `TooltipBox`, `PlainTooltip` and tooltip state. */
 internal fun Registry.tooltips() {
     type<TooltipState>("TooltipState")
-    composable("rememberTooltipState(initialIsVisible, isPersistent)") { a ->
-        rememberTooltipState(initialIsVisible = a.boolean("initialIsVisible", false), isPersistent = a.boolean("isPersistent", false))
+    composable("rememberTooltipState(initialIsVisible, isPersistent, mutatorMutex)") { a ->
+        rememberTooltipState(
+            initialIsVisible = a.boolean("initialIsVisible", false),
+            isPersistent = a.boolean("isPersistent", false),
+            mutatorMutex = a.typed<MutatorMutex>("mutatorMutex", BasicTooltipDefaults.GlobalMutatorMutex),
+        )
     }
     properties<TooltipState>("isVisible" to { it.isVisible })
     suspendMember<TooltipState>("show") { state, _ -> state.show() }

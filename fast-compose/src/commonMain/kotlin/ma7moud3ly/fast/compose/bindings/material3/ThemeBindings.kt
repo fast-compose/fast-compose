@@ -23,9 +23,11 @@ internal fun Registry.themes() {
     function(
         "Typography(displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, " +
             "titleLarge, titleMedium, titleSmall, bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, " +
-            "labelSmall)",
+            "labelSmall, displayLargeEmphasized, displayMediumEmphasized, displaySmallEmphasized, headlineLargeEmphasized, headlineMediumEmphasized, " +
+            "headlineSmallEmphasized, titleLargeEmphasized, titleMediumEmphasized, titleSmallEmphasized, bodyLargeEmphasized, " +
+            "bodyMediumEmphasized, bodySmallEmphasized, labelLargeEmphasized, labelMediumEmphasized, labelSmallEmphasized)",
     ) { a -> a.typography(Typography()) }
-    function("Shapes(extraSmall, small, medium, large, extraLarge)") { a -> a.shapes(Shapes()) }
+    function("Shapes(extraSmall, small, medium, large, extraLarge, largeIncreased, extraLargeIncreased, extraExtraLarge)") { a -> a.shapes(Shapes()) }
 }
 
 /** Parameters of `lightColorScheme` and `darkColorScheme`, in Material's order. */
@@ -119,6 +121,21 @@ private fun Args.typography(base: Typography): Typography = base.copy(
         labelLarge = typed("labelLarge", base.labelLarge),
         labelMedium = typed("labelMedium", base.labelMedium),
         labelSmall = typed("labelSmall", base.labelSmall),
+        displayLargeEmphasized = typed("displayLargeEmphasized", base.displayLargeEmphasized),
+        displayMediumEmphasized = typed("displayMediumEmphasized", base.displayMediumEmphasized),
+        displaySmallEmphasized = typed("displaySmallEmphasized", base.displaySmallEmphasized),
+        headlineLargeEmphasized = typed("headlineLargeEmphasized", base.headlineLargeEmphasized),
+        headlineMediumEmphasized = typed("headlineMediumEmphasized", base.headlineMediumEmphasized),
+        headlineSmallEmphasized = typed("headlineSmallEmphasized", base.headlineSmallEmphasized),
+        titleLargeEmphasized = typed("titleLargeEmphasized", base.titleLargeEmphasized),
+        titleMediumEmphasized = typed("titleMediumEmphasized", base.titleMediumEmphasized),
+        titleSmallEmphasized = typed("titleSmallEmphasized", base.titleSmallEmphasized),
+        bodyLargeEmphasized = typed("bodyLargeEmphasized", base.bodyLargeEmphasized),
+        bodyMediumEmphasized = typed("bodyMediumEmphasized", base.bodyMediumEmphasized),
+        bodySmallEmphasized = typed("bodySmallEmphasized", base.bodySmallEmphasized),
+        labelLargeEmphasized = typed("labelLargeEmphasized", base.labelLargeEmphasized),
+        labelMediumEmphasized = typed("labelMediumEmphasized", base.labelMediumEmphasized),
+        labelSmallEmphasized = typed("labelSmallEmphasized", base.labelSmallEmphasized),
 )
 
 private fun Args.shapes(base: Shapes): Shapes = base.copy(
@@ -127,4 +144,7 @@ private fun Args.shapes(base: Shapes): Shapes = base.copy(
         medium = typed<CornerBasedShape>("medium", base.medium),
         large = typed<CornerBasedShape>("large", base.large),
         extraLarge = typed<CornerBasedShape>("extraLarge", base.extraLarge),
+        largeIncreased = typed<CornerBasedShape>("largeIncreased", base.largeIncreased),
+        extraLargeIncreased = typed<CornerBasedShape>("extraLargeIncreased", base.extraLargeIncreased),
+        extraExtraLarge = typed<CornerBasedShape>("extraExtraLarge", base.extraExtraLarge),
 )

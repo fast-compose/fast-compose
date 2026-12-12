@@ -6,7 +6,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -16,6 +20,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
@@ -35,6 +40,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -53,13 +59,17 @@ internal fun Registry.materialExtras() {
 }
 
 private fun Registry.menus() {
-    composable("DropdownMenu(expanded, onDismissRequest, modifier, offset, properties, shape, containerColor, tonalElevation, shadowElevation, border, content)") { a ->
+    composable(
+        "DropdownMenu(expanded, onDismissRequest, modifier, offset, scrollState, properties, shape, containerColor, tonalElevation, " +
+            "shadowElevation, border, content)",
+    ) { a ->
         val content = a.scopedContent<ColumnScope>()
         DropdownMenu(
             expanded = a.boolean("expanded", false),
             onDismissRequest = a.action("onDismissRequest"),
             modifier = a.modifier(),
             offset = a.typed("offset", DpOffset(0.dp, 0.dp)),
+            scrollState = a.typed("scrollState", rememberScrollState()),
             properties = a.typed("properties", PopupProperties(focusable = true)),
             shape = a.typed<Shape>("shape", MenuDefaults.shape),
             containerColor = a.color("containerColor", MenuDefaults.containerColor),
@@ -99,12 +109,32 @@ private fun Registry.sheets() {
             confirmValueChange = a.confirmSheetValue(),
         )
     }
-    composable("ModalBottomSheet(onDismissRequest, modifier, sheetState, content)") { a ->
+    composable(
+        "ModalBottomSheet(onDismissRequest, modifier, sheetState, sheetMaxWidth, sheetGesturesEnabled, shape, containerColor, " +
+            "contentColor, tonalElevation, scrimColor, dragHandle, contentWindowInsets, properties, content)",
+    ) { a ->
         val content = a.scopedContent<ColumnScope>()
+        val containerColor = a.color("containerColor", BottomSheetDefaults.ContainerColor)
+        val dragHandle: (@Composable () -> Unit)? =
+            if (a.has("dragHandle")) a.contentOrNull("dragHandle") else ({ BottomSheetDefaults.DragHandle() })
+        val insets = a.composableCalculation("contentWindowInsets")
+        val passesInsets = a.has("contentWindowInsets")
         ModalBottomSheet(
             onDismissRequest = a.action("onDismissRequest"),
             modifier = a.modifier(),
             sheetState = a.typed("sheetState", rememberBottomSheetState(initialValue = SheetValue.Hidden)),
+            sheetMaxWidth = a.dp("sheetMaxWidth", BottomSheetDefaults.SheetMaxWidth),
+            sheetGesturesEnabled = a.boolean("sheetGesturesEnabled", true),
+            shape = a.typed<Shape>("shape", BottomSheetDefaults.ExpandedShape),
+            containerColor = containerColor,
+            contentColor = a.color("contentColor", contentColorFor(containerColor)),
+            tonalElevation = a.dp("tonalElevation", 0.dp),
+            scrimColor = a.color("scrimColor", BottomSheetDefaults.ScrimColor),
+            dragHandle = dragHandle,
+            contentWindowInsets = {
+                (if (passesInsets) insets() as? WindowInsets else null) ?: BottomSheetDefaults.modalWindowInsets
+            },
+            properties = a.typed("properties", ModalBottomSheetProperties()),
         ) { content() }
     }
     properties<SheetState>("isVisible" to { it.isVisible }, "currentValue" to { it.currentValue })
@@ -122,9 +152,14 @@ private object DrawerValues
 private fun Registry.snackbars() {
     type<SnackbarHostState>("SnackbarHostState")
     function("SnackbarHostState") { _ -> SnackbarHostState() }
-    composable("SnackbarHost(hostState, modifier)") { a ->
+    composable("SnackbarHost(hostState, modifier, snackbar)") { a ->
         val state = a.typedOrNull<SnackbarHostState>("hostState")
-        if (state == null) ErrorBox("SnackbarHost needs a SnackbarHostState") else SnackbarHost(state, a.modifier())
+        val snackbar = a.content1("snackbar")
+        when {
+            state == null -> ErrorBox("SnackbarHost needs a SnackbarHostState")
+            a.has("snackbar") -> SnackbarHost(state, a.modifier()) { data -> snackbar(data) }
+            else -> SnackbarHost(state, a.modifier())
+        }
     }
     composable(
         "Snackbar(modifier, action, dismissAction, actionOnNewLine, shape, containerColor, contentColor, " +
@@ -166,22 +201,37 @@ private fun Registry.drawers() {
     type<DrawerState>("DrawerState")
     value("DrawerValue", DrawerValues)
     constants<DrawerValues>("Closed" to DrawerValue.Closed, "Open" to DrawerValue.Open)
-    composable("rememberDrawerState(initialValue)") { a -> rememberDrawerState(a.typed("initialValue", DrawerValue.Closed)) }
+    composable("rememberDrawerState(initialValue, confirmStateChange)") { a ->
+        val confirm = a.function1("confirmStateChange")
+        val passes = a.has("confirmStateChange")
+        rememberDrawerState(a.typed("initialValue", DrawerValue.Closed)) { value -> !passes || confirm(value) != false }
+    }
     properties<DrawerState>("isOpen" to { it.isOpen }, "isClosed" to { it.isClosed }, "currentValue" to { it.currentValue })
     suspendMember<DrawerState>("open") { state, _ -> state.open() }
     suspendMember<DrawerState>("close") { state, _ -> state.close() }
-    composable("ModalNavigationDrawer(drawerContent, modifier, drawerState, gesturesEnabled, content)") { a ->
+    composable("ModalNavigationDrawer(drawerContent, modifier, drawerState, gesturesEnabled, scrimColor, content)") { a ->
         ModalNavigationDrawer(
             drawerContent = a.content("drawerContent"),
             modifier = a.modifier(),
             drawerState = a.typed("drawerState", rememberDrawerState(DrawerValue.Closed)),
             gesturesEnabled = a.boolean("gesturesEnabled", true),
+            scrimColor = a.color("scrimColor", DrawerDefaults.scrimColor),
             content = a.content(),
         )
     }
-    composable("ModalDrawerSheet(modifier, content)") { a ->
+    composable(
+        "ModalDrawerSheet(modifier, drawerShape, drawerContainerColor, drawerContentColor, drawerTonalElevation, windowInsets, content)",
+    ) { a ->
         val content = a.scopedContent<ColumnScope>()
-        ModalDrawerSheet(modifier = a.modifier()) { content() }
+        val containerColor = a.color("drawerContainerColor", DrawerDefaults.modalContainerColor)
+        ModalDrawerSheet(
+            modifier = a.modifier(),
+            drawerShape = a.typed<Shape>("drawerShape", DrawerDefaults.shape),
+            drawerContainerColor = containerColor,
+            drawerContentColor = a.color("drawerContentColor", contentColorFor(containerColor)),
+            drawerTonalElevation = a.dp("drawerTonalElevation", DrawerDefaults.ModalDrawerElevation),
+            windowInsets = a.typed("windowInsets", DrawerDefaults.windowInsets),
+        ) { content() }
     }
     composable("NavigationDrawerItem(label, selected, onClick, modifier, icon, badge, shape, colors, interactionSource)") { a ->
         NavigationDrawerItem(

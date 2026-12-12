@@ -54,10 +54,14 @@ import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -93,10 +97,15 @@ import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -159,9 +168,11 @@ private fun Registry.sharedTransitions() {
 private fun Registry.compositionLocals() {
     type<CompositionLocal<*>>("CompositionLocal")
     type<ProvidedValue<*>>("ProvidedValue")
-    function("compositionLocalOf(defaultFactory)") { a ->
+    function("compositionLocalOf(policy, defaultFactory)") { a ->
         val default = a.calculation("defaultFactory")
-        compositionLocalOf { default() }
+        @Suppress("UNCHECKED_CAST")
+        val policy = a.typedOrNull<SnapshotMutationPolicy<*>>("policy") as SnapshotMutationPolicy<Any?>?
+        if (policy != null) compositionLocalOf(policy) { default() } else compositionLocalOf { default() }
     }
     function("staticCompositionLocalOf(defaultFactory)") { a ->
         val default = a.calculation("defaultFactory")
@@ -245,7 +256,10 @@ private fun Registry.annotatedStrings() {
     member<AnnotatedString>("plus(other)") { text, a ->
         text + (a.typedOrNull<AnnotatedString>("other") ?: AnnotatedString(a.string("other")))
     }
-    function("SpanStyle(color, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift, textGeometricTransform, localeList, background, textDecoration)") { a ->
+    function(
+        "SpanStyle(color, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, " +
+            "baselineShift, textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle)",
+    ) { a ->
         SpanStyle(
             color = a.color("color"),
             fontSize = a.sp("fontSize"),
@@ -260,13 +274,20 @@ private fun Registry.annotatedStrings() {
             localeList = a.typedOrNull<LocaleList>("localeList"),
             background = a.color("background"),
             textDecoration = a.typedOrNull<TextDecoration>("textDecoration"),
+            shadow = a.typedOrNull<Shadow>("shadow"),
+            drawStyle = a.typedOrNull<DrawStyle>("drawStyle"),
         )
     }
-    function("ParagraphStyle(textAlign, textDirection, lineHeight)") { a ->
+    function("ParagraphStyle(textAlign, textDirection, lineHeight, textIndent, platformStyle, lineHeightStyle, lineBreak, hyphens, textMotion)") { a ->
         ParagraphStyle(
             textAlign = a.typed("textAlign", TextAlign.Unspecified),
             textDirection = a.typed("textDirection", TextDirection.Unspecified),
             lineHeight = a.sp("lineHeight"),
+            textIndent = a.typedOrNull<TextIndent>("textIndent"),
+            lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle"),
+            lineBreak = a.typed("lineBreak", LineBreak.Unspecified),
+            hyphens = a.typed("hyphens", Hyphens.Unspecified),
+            textMotion = a.typedOrNull<TextMotion>("textMotion"),
         )
     }
 }
@@ -423,7 +444,10 @@ private fun Registry.gestures() {
             reverseDirection = a.boolean("reverseDirection", false),
         )
     }
-    member<Modifier>("combinedClickable(enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, onClick)") { m, a ->
+    member<Modifier>(
+        "combinedClickable(enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, " +
+            "interactionSource, onClick)",
+    ) { m, a ->
         m.combinedClickable(
             enabled = a.boolean("enabled", true),
             onClickLabel = a.stringOrNull("onClickLabel"),
@@ -431,10 +455,15 @@ private fun Registry.gestures() {
             onLongClickLabel = a.stringOrNull("onLongClickLabel"),
             onLongClick = a.actionOrNull("onLongClick"),
             onDoubleClick = a.actionOrNull("onDoubleClick"),
+            hapticFeedbackEnabled = a.boolean("hapticFeedbackEnabled", true),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             onClick = a.action("onClick"),
         )
     }
-    member<Modifier>("combinedClickable(interactionSource, indication, enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, onClick)") { m, a ->
+    member<Modifier>(
+        "combinedClickable(interactionSource, indication, enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, " +
+            "hapticFeedbackEnabled, onClick)",
+    ) { m, a ->
         m.combinedClickable(
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             indication = a.typedOrNull<Indication>("indication"),
@@ -444,6 +473,7 @@ private fun Registry.gestures() {
             onLongClickLabel = a.stringOrNull("onLongClickLabel"),
             onLongClick = a.actionOrNull("onLongClick"),
             onDoubleClick = a.actionOrNull("onDoubleClick"),
+            hapticFeedbackEnabled = a.boolean("hapticFeedbackEnabled", true),
             onClick = a.action("onClick"),
         )
     }
@@ -457,11 +487,12 @@ private fun Registry.gestures() {
 
 private fun Registry.constraints() {
     type<BoxWithConstraintsScope>("BoxWithConstraintsScope")
-    composable("BoxWithConstraints(modifier, contentAlignment, content)") { a ->
+    composable("BoxWithConstraints(modifier, contentAlignment, propagateMinConstraints, content)") { a ->
         val content = a.scopedContent<BoxWithConstraintsScope>()
         BoxWithConstraints(
             modifier = a.modifier(),
             contentAlignment = a.typed<Alignment>("contentAlignment", Alignment.TopStart),
+            propagateMinConstraints = a.boolean("propagateMinConstraints", false),
         ) { content() }
     }
     properties<BoxWithConstraintsScope>(
@@ -529,15 +560,17 @@ private fun Registry.transitions() {
     function("shrinkHorizontally") { _ -> shrinkHorizontally() }
     function("expandIn") { _ -> expandIn() }
     function("shrinkOut") { _ -> shrinkOut() }
-    function("scaleIn(animationSpec, initialScale)") { a ->
+    function("scaleIn(animationSpec, initialScale, transformOrigin)") { a ->
         val initialScale = a.float("initialScale", 0f)
-        a.finiteSpec<Float>()?.let { scaleIn(it, initialScale) }
-            ?: scaleIn(initialScale = initialScale)
+        val origin = a.typed("transformOrigin", TransformOrigin.Center)
+        a.finiteSpec<Float>()?.let { scaleIn(it, initialScale, origin) }
+            ?: scaleIn(initialScale = initialScale, transformOrigin = origin)
     }
-    function("scaleOut(animationSpec, targetScale)") { a ->
+    function("scaleOut(animationSpec, targetScale, transformOrigin)") { a ->
         val targetScale = a.float("targetScale", 0f)
-        a.finiteSpec<Float>()?.let { scaleOut(it, targetScale) }
-            ?: scaleOut(targetScale = targetScale)
+        val origin = a.typed("transformOrigin", TransformOrigin.Center)
+        a.finiteSpec<Float>()?.let { scaleOut(it, targetScale, origin) }
+            ?: scaleOut(targetScale = targetScale, transformOrigin = origin)
     }
     member<EnterTransition>("plus(enter)") { enter, a ->
         enter + (a.typedOrNull<EnterTransition>("enter")

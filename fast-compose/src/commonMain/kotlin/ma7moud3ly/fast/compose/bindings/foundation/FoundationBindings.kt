@@ -1,5 +1,12 @@
 package ma7moud3ly.fast.compose.bindings.foundation
+import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.LazyListDefaults
+import androidx.compose.foundation.lazy.grid.LazyGridDefaults
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.runtime.SnapshotMutationPolicy
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.BindingPack
 import ma7moud3ly.fast.compose.interpreter.InterpreterException
@@ -210,30 +217,38 @@ private fun Registry.layouts() {
         ) { content() }
     }
     composable("Spacer(modifier)") { a -> Spacer(a.modifier()) }
-    composable("LazyColumn(modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalAlignment, userScrollEnabled, content)") { a ->
+    composable("LazyColumn(modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalAlignment, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyListScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyListState())
         LazyColumn(
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyListState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             verticalArrangement = a.typed<Arrangement.Vertical>("verticalArrangement", if (reverseLayout) Arrangement.Bottom else Arrangement.Top),
             horizontalAlignment = a.typed<Alignment.Horizontal>("horizontalAlignment", Alignment.Start),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyListDefaults.cacheWindow(state)),
         ) { content() }
     }
-    composable("LazyRow(modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalAlignment, userScrollEnabled, content)") { a ->
+    composable("LazyRow(modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalAlignment, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyListScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyListState())
         LazyRow(
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyListState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", if (reverseLayout) Arrangement.End else Arrangement.Start),
             verticalAlignment = a.typed<Alignment.Vertical>("verticalAlignment", Alignment.Top),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyListDefaults.cacheWindow(state)),
         ) { content() }
     }
     member<LazyListScope>("item(key, contentType, content)") { scope, a ->
@@ -305,7 +320,11 @@ private fun Registry.state() {
     function("movableContentOf(content)") { a -> a.lambda("content") }
     function("movableContentWithReceiverOf(content)") { a -> a.lambda("content") }
     composable("rememberScrollState(initial)") { a -> rememberScrollState(a.int("initial", 0)) }
-    function("mutableStateOf(value)") { a -> mutableStateOf(a["value"]) }
+    function("mutableStateOf(value, policy)") { a ->
+        @Suppress("UNCHECKED_CAST")
+        val policy = a.typedOrNull<SnapshotMutationPolicy<*>>("policy") as SnapshotMutationPolicy<Any?>?
+        if (policy != null) mutableStateOf(a["value"], policy) else mutableStateOf(a["value"])
+    }
     function("mutableIntStateOf(value)") { a -> mutableIntStateOf(a.int("value", 0)) }
     function("mutableFloatStateOf(value)") { a -> mutableFloatStateOf(a.float("value", 0f)) }
     properties<LazyGridState>(
@@ -392,14 +411,24 @@ private fun Registry.modifiers() {
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    member<Modifier>("verticalScroll(state, enabled, *, reverseScrolling)") { m, a ->
+    member<Modifier>("verticalScroll(state, enabled, flingBehavior, reverseScrolling)") { m, a ->
         a.typedOrNull<ScrollState>("state")?.let {
-            m.verticalScroll(it, enabled = a.boolean("enabled", true), reverseScrolling = a.boolean("reverseScrolling", false))
+            m.verticalScroll(
+                it,
+                enabled = a.boolean("enabled", true),
+                flingBehavior = a.typedOrNull<FlingBehavior>("flingBehavior"),
+                reverseScrolling = a.boolean("reverseScrolling", false),
+            )
         } ?: m
     }
-    member<Modifier>("horizontalScroll(state, enabled, *, reverseScrolling)") { m, a ->
+    member<Modifier>("horizontalScroll(state, enabled, flingBehavior, reverseScrolling)") { m, a ->
         a.typedOrNull<ScrollState>("state")?.let {
-            m.horizontalScroll(it, enabled = a.boolean("enabled", true), reverseScrolling = a.boolean("reverseScrolling", false))
+            m.horizontalScroll(
+                it,
+                enabled = a.boolean("enabled", true),
+                flingBehavior = a.typedOrNull<FlingBehavior>("flingBehavior"),
+                reverseScrolling = a.boolean("reverseScrolling", false),
+            )
         } ?: m
     }
     member<Modifier>("weight(weight, fill)") { m, a ->
@@ -502,7 +531,9 @@ private fun Registry.values() {
         "Yellow" to Color.Yellow, "Cyan" to Color.Cyan, "Magenta" to Color.Magenta,
         "Transparent" to Color.Transparent, "Unspecified" to Color.Unspecified,
     )
-    member<Color>("copy(alpha)") { c, a -> c.copy(alpha = a.float("alpha", c.alpha)) }
+    member<Color>("copy(alpha, red, green, blue)") { c, a ->
+        c.copy(alpha = a.float("alpha", c.alpha), red = a.float("red", c.red), green = a.float("green", c.green), blue = a.float("blue", c.blue))
+    }
 
     value("FontWeight", FontWeight.Companion)
     constants<FontWeight.Companion>(
@@ -819,32 +850,40 @@ internal fun Registry.grids() {
     value("GridCells", GridCellsFactory)
     member<GridCellsFactory>("Fixed(count)") { _, a -> GridCells.Fixed(a.int("count", 1).coerceAtLeast(1)) }
     member<GridCellsFactory>("Adaptive(minSize)") { _, a -> GridCells.Adaptive(a.dp("minSize", 100.dp)) }
-    composable("LazyVerticalGrid(columns, modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalArrangement, userScrollEnabled, content)") { a ->
+    composable("LazyVerticalGrid(columns, modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalArrangement, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyGridScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyGridState())
         LazyVerticalGrid(
             columns = a.typed<GridCells>("columns", GridCells.Fixed(2)),
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyGridState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             verticalArrangement = a.typed<Arrangement.Vertical>("verticalArrangement", if (reverseLayout) Arrangement.Bottom else Arrangement.Top),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", Arrangement.Start),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyGridDefaults.cacheWindow(state)),
         ) { content() }
     }
-    composable("LazyHorizontalGrid(rows, modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalArrangement, userScrollEnabled, content)") { a ->
+    composable("LazyHorizontalGrid(rows, modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalArrangement, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyGridScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyGridState())
         LazyHorizontalGrid(
             rows = a.typed<GridCells>("rows", GridCells.Fixed(2)),
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyGridState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", if (reverseLayout) Arrangement.End else Arrangement.Start),
             verticalArrangement = a.typed<Arrangement.Vertical>("verticalArrangement", Arrangement.Top),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyGridDefaults.cacheWindow(state)),
         ) { content() }
     }
     member<LazyGridScope>("item(key, span, contentType, content)") { scope, a ->

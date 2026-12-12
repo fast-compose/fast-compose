@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.BottomAppBarDefaults
+import androidx.compose.material3.BottomAppBarScrollBehavior
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.BottomSheetScaffoldState
@@ -50,7 +51,7 @@ internal fun Registry.bars() {
 }
 
 private fun Registry.bottomAppBars() {
-    composable("BottomAppBar(modifier, containerColor, contentColor, tonalElevation, contentPadding, content)") { a ->
+    composable("BottomAppBar(modifier, containerColor, contentColor, tonalElevation, contentPadding, windowInsets, scrollBehavior, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val containerColor = a.color("containerColor", BottomAppBarDefaults.containerColor)
         BottomAppBar(
@@ -59,9 +60,14 @@ private fun Registry.bottomAppBars() {
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             tonalElevation = a.dp("tonalElevation", BottomAppBarDefaults.ContainerElevation),
             contentPadding = a.typed<PaddingValues>("contentPadding", BottomAppBarDefaults.ContentPadding),
+            windowInsets = a.typed("windowInsets", BottomAppBarDefaults.windowInsets),
+            scrollBehavior = a.typedOrNull<BottomAppBarScrollBehavior>("scrollBehavior"),
         ) { content() }
     }
-    composable("BottomAppBar(actions, modifier, floatingActionButton, containerColor, contentColor, tonalElevation, contentPadding)") { a ->
+    composable(
+        "BottomAppBar(actions, modifier, floatingActionButton, containerColor, contentColor, tonalElevation, contentPadding, " +
+            "windowInsets, scrollBehavior)",
+    ) { a ->
         val actions = a.scopedContent<RowScope>("actions")
         val containerColor = a.color("containerColor", BottomAppBarDefaults.containerColor)
         BottomAppBar(
@@ -72,6 +78,8 @@ private fun Registry.bottomAppBars() {
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             tonalElevation = a.dp("tonalElevation", BottomAppBarDefaults.ContainerElevation),
             contentPadding = a.typed<PaddingValues>("contentPadding", BottomAppBarDefaults.ContentPadding),
+            windowInsets = a.typed("windowInsets", BottomAppBarDefaults.windowInsets),
+            scrollBehavior = a.typedOrNull<BottomAppBarScrollBehavior>("scrollBehavior"),
         )
     }
     value("BottomAppBarDefaults", BottomAppBarDefaults)
@@ -175,7 +183,7 @@ private fun Registry.searchBars() {
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("SearchBar(inputField, expanded, onExpandedChange, modifier, shape, colors, tonalElevation, shadowElevation, content)") { a ->
+    composable("SearchBar(inputField, expanded, onExpandedChange, modifier, shape, colors, tonalElevation, shadowElevation, windowInsets, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         val onExpandedChange = a.action1("onExpandedChange")
         // The `expanded` overload, deprecated in Material 3 1.13 for `SearchBarState`; preview code still calls it.
@@ -189,6 +197,7 @@ private fun Registry.searchBars() {
             colors = a.typed("colors", SearchBarDefaults.colors()),
             tonalElevation = a.dp("tonalElevation", SearchBarDefaults.TonalElevation),
             shadowElevation = a.dp("shadowElevation", SearchBarDefaults.ShadowElevation),
+            windowInsets = a.typed("windowInsets", SearchBarDefaults.windowInsets),
         ) { content() }
     }
 }

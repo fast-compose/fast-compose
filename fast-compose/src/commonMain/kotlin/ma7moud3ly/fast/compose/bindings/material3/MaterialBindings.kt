@@ -65,6 +65,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabIndicatorScope
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -85,6 +87,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.state.ToggleableState
@@ -92,12 +95,20 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import ma7moud3ly.fast.compose.bindings.foundation.TEXT_SIGNATURE
@@ -164,13 +175,15 @@ private fun Registry.icons3() {
             Icon(bitmap, a.stringOrNull("contentDescription"), a.modifier(), a.color("tint", LocalContentColor.current))
         }
     }
-    composable("IconButton(onClick, modifier, enabled, colors, content)") { a ->
+    composable("IconButton(onClick, modifier, enabled, colors, interactionSource, shape, content)") { a ->
         val content = a.content()
         IconButton(
             onClick = a.action("onClick"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", IconButtonDefaults.iconButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            shape = a.typed<Shape>("shape", IconButtonDefaults.standardShape),
         ) { content() }
     }
 }
@@ -197,7 +210,7 @@ private fun Registry.lists() {
 }
 
 private fun Registry.navigation() {
-    composable("NavigationBar(modifier, containerColor, contentColor, tonalElevation, content)") { a ->
+    composable("NavigationBar(modifier, containerColor, contentColor, tonalElevation, windowInsets, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val containerColor = a.color("containerColor", NavigationBarDefaults.containerColor)
         NavigationBar(
@@ -205,6 +218,7 @@ private fun Registry.navigation() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             tonalElevation = a.dp("tonalElevation", NavigationBarDefaults.Elevation),
+            windowInsets = a.typed("windowInsets", NavigationBarDefaults.windowInsets),
         ) { content() }
     }
     composable("NavigationBarItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel, colors, interactionSource)") { a ->
@@ -227,7 +241,7 @@ private fun Registry.navigation() {
             }
         }
     }
-    composable("TopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior)") { a ->
+    composable("TopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior, contentPadding)") { a ->
         val actions = a.scopedContent<RowScope>("actions")
         TopAppBar(
             title = a.content("title"),
@@ -238,9 +252,10 @@ private fun Registry.navigation() {
             windowInsets = a.typed("windowInsets", TopAppBarDefaults.windowInsets),
             colors = a.typed("colors", TopAppBarDefaults.topAppBarColors()),
             scrollBehavior = a.typedOrNull<TopAppBarScrollBehavior>("scrollBehavior"),
+            contentPadding = a.typed<PaddingValues>("contentPadding", TopAppBarDefaults.ContentPadding),
         )
     }
-    composable("CenterAlignedTopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior)") { a ->
+    composable("CenterAlignedTopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior, contentPadding)") { a ->
         val actions = a.scopedContent<RowScope>("actions")
         CenterAlignedTopAppBar(
             title = a.content("title"),
@@ -251,16 +266,20 @@ private fun Registry.navigation() {
             windowInsets = a.typed("windowInsets", TopAppBarDefaults.windowInsets),
             colors = a.typed("colors", TopAppBarDefaults.topAppBarColors()),
             scrollBehavior = a.typedOrNull<TopAppBarScrollBehavior>("scrollBehavior"),
+            contentPadding = a.typed<PaddingValues>("contentPadding", TopAppBarDefaults.ContentPadding),
         )
     }
     value("TopAppBarDefaults", TopAppBarDefaults)
-    composableMember<TopAppBarDefaults>("topAppBarColors(containerColor, scrolledContainerColor, navigationIconContentColor, titleContentColor, actionIconContentColor)") { _, a ->
+    composableMember<TopAppBarDefaults>(
+        "topAppBarColors(containerColor, scrolledContainerColor, navigationIconContentColor, titleContentColor, actionIconContentColor, subtitleContentColor)",
+    ) { _, a ->
         TopAppBarDefaults.topAppBarColors(
             containerColor = a.color("containerColor"),
             scrolledContainerColor = a.color("scrolledContainerColor"),
             navigationIconContentColor = a.color("navigationIconContentColor"),
             titleContentColor = a.color("titleContentColor"),
             actionIconContentColor = a.color("actionIconContentColor"),
+            subtitleContentColor = a.color("subtitleContentColor"),
         )
     }
     composable("BadgedBox(badge, modifier, content)") { a ->
@@ -278,9 +297,11 @@ private fun Registry.navigation() {
             content = content,
         )
     }
-    composable("TabRow(selectedTabIndex, modifier, tabs)") { a -> TabRow(a) }
-    composable("PrimaryTabRow(selectedTabIndex, modifier, tabs)") { a -> TabRow(a) }
-    composable("Tab(selected, onClick, modifier, enabled, text, icon)") { a ->
+    // `TabRow`, deprecated for `PrimaryTabRow`, runs as one; its indicator takes the tab positions, which aren't passed.
+    composable("TabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a -> TabRow(a) }
+    composable("PrimaryTabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a -> TabRow(a) }
+    composable("Tab(selected, onClick, modifier, enabled, text, icon, selectedContentColor, unselectedContentColor, interactionSource)") { a ->
+        val selectedContentColor = a.color("selectedContentColor", LocalContentColor.current)
         Tab(
             selected = a.boolean("selected", false),
             onClick = a.action("onClick"),
@@ -288,6 +309,9 @@ private fun Registry.navigation() {
             enabled = a.boolean("enabled", true),
             text = a.contentOrNull("text"),
             icon = a.contentOrNull("icon"),
+            selectedContentColor = selectedContentColor,
+            unselectedContentColor = a.color("unselectedContentColor", selectedContentColor),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     composable(
@@ -316,7 +340,19 @@ private fun Registry.navigation() {
 @Composable
 private fun TabRow(a: Args) {
     val tabs = a.content("tabs")
-    PrimaryTabRow(selectedTabIndex = a.int("selectedTabIndex", 0), modifier = a.modifier()) { tabs() }
+    val selectedTabIndex = a.int("selectedTabIndex", 0)
+    val indicator: @Composable TabIndicatorScope.() -> Unit = a.scopedContentOrNull<TabIndicatorScope>("indicator") ?: {
+        TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = true), width = Dp.Unspecified)
+    }
+    val divider: @Composable () -> Unit = a.contentOrNull("divider") ?: { HorizontalDivider() }
+    PrimaryTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = a.modifier(),
+        containerColor = a.color("containerColor", TabRowDefaults.primaryContainerColor),
+        contentColor = a.color("contentColor", TabRowDefaults.primaryContentColor),
+        indicator = indicator,
+        divider = divider,
+    ) { tabs() }
 }
 
 private fun Registry.inputs() {
@@ -483,21 +519,34 @@ private fun Registry.cards() {
         ) { content() }
     }
     value("CardDefaults", CardDefaults)
-    composableMember<CardDefaults>("cardColors(containerColor, contentColor)") { _, a ->
+    composableMember<CardDefaults>(
+        "cardColors(containerColor, contentColor, disabledContainerColor, disabledContentColor)",
+    ) { _, a ->
         CardDefaults.cardColors(
             containerColor = a.color("containerColor"),
             contentColor = a.color("contentColor"),
+            disabledContainerColor = a.color("disabledContainerColor"),
+            disabledContentColor = a.color("disabledContentColor"),
         )
     }
-    composableMember<CardDefaults>("cardElevation(defaultElevation)") { _, a ->
-        CardDefaults.cardElevation(defaultElevation = a.dp("defaultElevation", 1.dp))
+    composableMember<CardDefaults>(
+        "cardElevation(defaultElevation, pressedElevation, focusedElevation, hoveredElevation, draggedElevation, disabledElevation)",
+    ) { _, a ->
+        CardDefaults.cardElevation(
+            defaultElevation = a.dp("defaultElevation", 0.dp),
+            pressedElevation = a.dp("pressedElevation", 0.dp),
+            focusedElevation = a.dp("focusedElevation", 0.dp),
+            hoveredElevation = a.dp("hoveredElevation", 1.dp),
+            draggedElevation = a.dp("draggedElevation", 6.dp),
+            disabledElevation = a.dp("disabledElevation", 0.dp),
+        )
     }
     composableMember<CardDefaults>("shape") { _, _ -> CardDefaults.shape }
 }
 
 private fun Registry.progress() {
     composable("LinearProgressIndicator(progress, modifier, color, trackColor, strokeCap)") { a -> LinearProgress(a) }
-    composable("CircularProgressIndicator(progress, modifier, color, strokeWidth)") { a -> CircularProgress(a) }
+    composable("CircularProgressIndicator(progress, modifier, color, strokeWidth, trackColor, strokeCap)") { a -> CircularProgress(a) }
 }
 
 /** A Material text field that passes on every declared parameter; [outlined] picks `OutlinedTextField`. */
@@ -633,9 +682,22 @@ private fun CircularProgress(a: Args) {
     val color = a.color("color", ProgressIndicatorDefaults.circularColor)
     val strokeWidth = a.dp("strokeWidth", ProgressIndicatorDefaults.CircularStrokeWidth)
     if (progress == null) {
-        CircularProgressIndicator(modifier = modifier, color = color, strokeWidth = strokeWidth)
+        CircularProgressIndicator(
+            modifier = modifier,
+            color = color,
+            strokeWidth = strokeWidth,
+            trackColor = a.color("trackColor", ProgressIndicatorDefaults.circularIndeterminateTrackColor),
+            strokeCap = a.typed("strokeCap", ProgressIndicatorDefaults.CircularIndeterminateStrokeCap),
+        )
     } else {
-        CircularProgressIndicator(progress = progress, modifier = modifier, color = color, strokeWidth = strokeWidth)
+        CircularProgressIndicator(
+            progress = progress,
+            modifier = modifier,
+            color = color,
+            strokeWidth = strokeWidth,
+            trackColor = a.color("trackColor", ProgressIndicatorDefaults.circularDeterminateTrackColor),
+            strokeCap = a.typed("strokeCap", ProgressIndicatorDefaults.CircularDeterminateStrokeCap),
+        )
     }
 }
 
@@ -958,8 +1020,9 @@ private fun Registry.materialCore() {
         "extraLarge" to { it.extraLarge },
     )
     member<TextStyle>(
-        "copy(color, fontSize, fontWeight, fontStyle, fontFamily, letterSpacing, background, textDecoration, " +
-            "textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
+        "copy(color, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, textDecoration, " +
+            "textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak, shadow, textDirection, " +
+            "fontSynthesis, fontFeatureSettings, baselineShift, textGeometricTransform, localeList, drawStyle, textIndent, hyphens, textMotion)",
     ) { style, a ->
         style.copy(
             color = a.color("color", style.color),
@@ -974,11 +1037,23 @@ private fun Registry.materialCore() {
             lineHeight = a.sp("lineHeight", style.lineHeight),
             lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle") ?: style.lineHeightStyle,
             lineBreak = a.typed("lineBreak", style.lineBreak),
+            shadow = a.typedOrNull<Shadow>("shadow") ?: style.shadow,
+            fontSynthesis = a.typedOrNull<FontSynthesis>("fontSynthesis") ?: style.fontSynthesis,
+            fontFeatureSettings = a.stringOrNull("fontFeatureSettings") ?: style.fontFeatureSettings,
+            baselineShift = a.typedOrNull<BaselineShift>("baselineShift") ?: style.baselineShift,
+            textGeometricTransform = a.typedOrNull<TextGeometricTransform>("textGeometricTransform") ?: style.textGeometricTransform,
+            localeList = a.typedOrNull<LocaleList>("localeList") ?: style.localeList,
+            drawStyle = a.typedOrNull<DrawStyle>("drawStyle") ?: style.drawStyle,
+            textIndent = a.typedOrNull<TextIndent>("textIndent") ?: style.textIndent,
+            hyphens = a.typed("hyphens", style.hyphens),
+            textMotion = a.typedOrNull<TextMotion>("textMotion") ?: style.textMotion,
+            textDirection = a.typed("textDirection", style.textDirection),
         )
     }
     member<TextStyle>(
         "copy(brush, alpha, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, textDecoration, " +
-            "shadow, textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
+            "shadow, textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak, textDirection, " +
+            "fontSynthesis, fontFeatureSettings, baselineShift, textGeometricTransform, localeList, drawStyle, textIndent, hyphens, textMotion)",
     ) { style, a ->
         style.copy(
             brush = a.typedOrNull<Brush>("brush") ?: style.brush,
@@ -995,6 +1070,16 @@ private fun Registry.materialCore() {
             lineHeight = a.sp("lineHeight", style.lineHeight),
             lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle") ?: style.lineHeightStyle,
             lineBreak = a.typed("lineBreak", style.lineBreak),
+            fontSynthesis = a.typedOrNull<FontSynthesis>("fontSynthesis") ?: style.fontSynthesis,
+            fontFeatureSettings = a.stringOrNull("fontFeatureSettings") ?: style.fontFeatureSettings,
+            baselineShift = a.typedOrNull<BaselineShift>("baselineShift") ?: style.baselineShift,
+            textGeometricTransform = a.typedOrNull<TextGeometricTransform>("textGeometricTransform") ?: style.textGeometricTransform,
+            localeList = a.typedOrNull<LocaleList>("localeList") ?: style.localeList,
+            drawStyle = a.typedOrNull<DrawStyle>("drawStyle") ?: style.drawStyle,
+            textIndent = a.typedOrNull<TextIndent>("textIndent") ?: style.textIndent,
+            hyphens = a.typed("hyphens", style.hyphens),
+            textMotion = a.typedOrNull<TextMotion>("textMotion") ?: style.textMotion,
+            textDirection = a.typed("textDirection", style.textDirection),
         )
     }
 }

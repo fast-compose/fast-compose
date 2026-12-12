@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -48,7 +49,7 @@ internal fun Registry.images() {
             )
         }
     }
-    composable("Image(bitmap: ImageBitmap, contentDescription, modifier, alignment, contentScale, alpha, colorFilter)") { a ->
+    composable("Image(bitmap: ImageBitmap, contentDescription, modifier, alignment, contentScale, alpha, colorFilter, filterQuality)") { a ->
         val bitmap = a.typedOrNull<ImageBitmap>("bitmap")
         if (bitmap == null) {
             ErrorBox("Image needs an ImageBitmap, e.g. imageResource(Res.drawable.photo)")
@@ -60,7 +61,8 @@ internal fun Registry.images() {
                 a.alignment(),
                 a.contentScale(),
                 a.alpha(),
-                a.colorFilter()
+                a.colorFilter(),
+                a.typed("filterQuality", DrawScope.DefaultFilterQuality),
             )
         }
     }

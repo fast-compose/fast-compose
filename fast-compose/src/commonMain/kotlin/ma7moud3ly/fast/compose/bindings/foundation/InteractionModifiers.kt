@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.bindings.foundation
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.MarqueeDefaults
 import androidx.compose.foundation.MarqueeSpacing
@@ -117,8 +118,10 @@ private fun Registry.anchoredDraggables() {
     suspendMember<AnchoredDraggableState<*>>("snapTo(targetValue)") { state, a ->
         (state as AnchoredDraggableState<Any?>).snapTo(a["targetValue"])
     }
-    suspendMember<AnchoredDraggableState<*>>("animateTo(targetValue)") { state, a ->
-        (state as AnchoredDraggableState<Any?>).animateTo(a["targetValue"])
+    suspendMember<AnchoredDraggableState<*>>("animateTo(targetValue, animationSpec)") { state, a ->
+        val spec = a.typedOrNull<AnimationSpec<Float>>("animationSpec")
+        if (spec != null) (state as AnchoredDraggableState<Any?>).animateTo(a["targetValue"], spec)
+        else (state as AnchoredDraggableState<Any?>).animateTo(a["targetValue"])
     }
     properties<DraggableAnchors<*>>("size" to { it.size })
     member<DraggableAnchors<*>>("positionOf(anchor)") { anchors, a -> (anchors as DraggableAnchors<Any?>).positionOf(a["anchor"]) }

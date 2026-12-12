@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
@@ -169,19 +168,6 @@ private fun Registry.staggeredGrids() {
     constants<StaggeredSpans>("FullLine" to StaggeredGridItemSpan.FullLine, "SingleLane" to StaggeredGridItemSpan.SingleLane)
     composable("rememberLazyStaggeredGridState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset)") { a ->
         rememberLazyStaggeredGridState(a.int("initialFirstVisibleItemIndex", 0), a.int("initialFirstVisibleItemScrollOffset", 0))
-    }
-    composable("LazyVerticalStaggeredGrid(columns, modifier, state, contentPadding, reverseLayout, verticalItemSpacing, horizontalArrangement, userScrollEnabled, content)") { a ->
-        val content = a.scopedAction<LazyStaggeredGridScope>()
-        LazyVerticalStaggeredGrid(
-            columns = a.typed<StaggeredGridCells>("columns", StaggeredGridCells.Fixed(2)),
-            modifier = a.modifier(),
-            state = a.typed("state", rememberLazyStaggeredGridState()),
-            contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
-            reverseLayout = a.boolean("reverseLayout", false),
-            verticalItemSpacing = a.dp("verticalItemSpacing", 0.dp),
-            horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", Arrangement.spacedBy(0.dp)),
-            userScrollEnabled = a.boolean("userScrollEnabled", true),
-        ) { content() }
     }
     member<LazyStaggeredGridScope>("item(key, contentType, span, content)") { scope, a ->
         val content = a.scopedContent<LazyStaggeredGridItemScope>()

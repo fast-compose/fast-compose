@@ -130,22 +130,34 @@ internal fun Registry.chips() {
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("InputChip(selected, onClick, label, modifier, enabled, leadingIcon, avatar, trailingIcon, shape, colors, elevation, border)") { a ->
+    composable(
+        "InputChip(selected, onClick, label, modifier, enabled, leadingIcon, avatar, trailingIcon, shape, colors, elevation, border, " +
+            "horizontalArrangement, contentPadding, interactionSource)",
+    ) { a ->
         val selected = a.boolean("selected", false)
         val enabled = a.boolean("enabled", true)
+        val leadingIcon = a.contentOrNull("leadingIcon")
+        val avatar = a.contentOrNull("avatar")
+        val trailingIcon = a.contentOrNull("trailingIcon")
         InputChip(
             selected = selected,
             onClick = a.action("onClick"),
             label = a.content("label"),
             modifier = a.modifier(),
             enabled = enabled,
-            leadingIcon = a.contentOrNull("leadingIcon"),
-            avatar = a.contentOrNull("avatar"),
-            trailingIcon = a.contentOrNull("trailingIcon"),
+            leadingIcon = leadingIcon,
+            avatar = avatar,
+            trailingIcon = trailingIcon,
             shape = a.typed<Shape>("shape", InputChipDefaults.shape),
             colors = a.typed("colors", InputChipDefaults.inputChipColors()),
             elevation = a.nullable("elevation", InputChipDefaults.inputChipElevation()),
             border = a.nullable("border", InputChipDefaults.inputChipBorder(enabled, selected)),
+            horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", InputChipDefaults.horizontalArrangement()),
+            contentPadding = a.typed<PaddingValues>(
+                "contentPadding",
+                InputChipDefaults.contentPadding(avatar != null, leadingIcon != null, trailingIcon != null),
+            ),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 }

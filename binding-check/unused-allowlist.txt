@@ -58,3 +58,5 @@ dragAndDropSource.drawDragDecoration   # previews don't drag
 dragAndDropSource.transferData         # previews don't drag
 dragAndDropTarget.shouldStartDragAndDrop # previews don't drag
 dragAndDropTarget.target               # previews don't drag
+SpanStyle.platformStyle                # platform styles change nothing in previews
+ParagraphStyle.platformStyle           # platform styles change nothing in previews

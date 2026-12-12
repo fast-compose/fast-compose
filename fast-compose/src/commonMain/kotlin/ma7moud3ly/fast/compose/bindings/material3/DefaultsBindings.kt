@@ -33,6 +33,7 @@ import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Color
@@ -333,8 +334,9 @@ private fun Registry.colorFunctions() {
             disabledInactiveBorderColor = a.color("disabledInactiveBorderColor"),
         )
     }
-    composableMember<DatePickerDefaults>("colors(containerColor, titleContentColor, headlineContentColor, weekdayContentColor, subheadContentColor, navigationContentColor, yearContentColor, disabledYearContentColor, currentYearContentColor, selectedYearContentColor, disabledSelectedYearContentColor, selectedYearContainerColor, disabledSelectedYearContainerColor, dayContentColor, disabledDayContentColor, selectedDayContentColor, disabledSelectedDayContentColor, selectedDayContainerColor, disabledSelectedDayContainerColor, todayContentColor, todayDateBorderColor, dayInSelectionRangeContentColor, dayInSelectionRangeContainerColor, dividerColor)") { defaults, a ->
-        defaults.colors().copy(
+    composableMember<DatePickerDefaults>("colors(containerColor, titleContentColor, headlineContentColor, weekdayContentColor, subheadContentColor, navigationContentColor, yearContentColor, disabledYearContentColor, currentYearContentColor, selectedYearContentColor, disabledSelectedYearContentColor, selectedYearContainerColor, disabledSelectedYearContainerColor, dayContentColor, disabledDayContentColor, selectedDayContentColor, disabledSelectedDayContentColor, selectedDayContainerColor, disabledSelectedDayContainerColor, todayContentColor, todayDateBorderColor, dayInSelectionRangeContentColor, dayInSelectionRangeContainerColor, dividerColor, dateTextFieldColors)") { defaults, a ->
+        val base = defaults.colors()
+        base.copy(
             containerColor = a.color("containerColor"),
             titleContentColor = a.color("titleContentColor"),
             headlineContentColor = a.color("headlineContentColor"),
@@ -359,12 +361,15 @@ private fun Registry.colorFunctions() {
             dayInSelectionRangeContentColor = a.color("dayInSelectionRangeContentColor"),
             dayInSelectionRangeContainerColor = a.color("dayInSelectionRangeContainerColor"),
             dividerColor = a.color("dividerColor"),
+            dateTextFieldColors = a.typed<TextFieldColors>("dateTextFieldColors", base.dateTextFieldColors),
         )
     }
-    composableMember<SearchBarDefaults>("colors(containerColor, dividerColor)") { defaults, a ->
-        defaults.colors().copy(
+    composableMember<SearchBarDefaults>("colors(containerColor, dividerColor, inputFieldColors)") { defaults, a ->
+        val base = defaults.colors()
+        base.copy(
             containerColor = a.color("containerColor"),
             dividerColor = a.color("dividerColor"),
+            inputFieldColors = a.typed<TextFieldColors>("inputFieldColors", base.inputFieldColors),
         )
     }
     composableMember<NavigationDrawerItemDefaults>(

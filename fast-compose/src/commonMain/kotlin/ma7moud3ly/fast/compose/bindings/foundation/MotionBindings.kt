@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.KeyframesSpec
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
@@ -62,11 +63,12 @@ private fun Registry.specs() {
     )
     function("snap(delayMillis)") { a -> snap<Any?>(a.int("delayMillis", 0)) }
     @Suppress("UNCHECKED_CAST")
-    function("repeatable(iterations, animation, repeatMode)") { a ->
+    function("repeatable(iterations, animation, repeatMode, initialStartOffset)") { a ->
         repeatable(
             iterations = a.int("iterations", 1).coerceAtLeast(1),
             animation = a.typed<DurationBasedAnimationSpec<*>>("animation", tween<Any?>()) as DurationBasedAnimationSpec<Any?>,
             repeatMode = a.typed("repeatMode", RepeatMode.Restart),
+            initialStartOffset = a.typed("initialStartOffset", StartOffset(0)),
         )
     }
 }

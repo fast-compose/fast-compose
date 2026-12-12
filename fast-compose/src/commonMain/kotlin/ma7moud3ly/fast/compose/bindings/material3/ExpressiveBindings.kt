@@ -2,6 +2,7 @@
 
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.graphics.shapes.RoundedPolygon
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.ErrorBox
 import ma7moud3ly.fast.compose.interpreter.Registry
@@ -558,30 +560,38 @@ private fun Registry.expressiveFabs() {
 
 private fun Registry.loadingIndicators() {
     // A modifier as the first argument means the indeterminate overload, `LoadingIndicator(Modifier…)`.
-    composable("LoadingIndicator(progress, modifier, color)") { a ->
+    composable("LoadingIndicator(progress, modifier, color, polygons)") { a ->
         val first = a["progress"] as? Modifier
         val progress = if (first != null) null else progressOf(a)
         val modifier = first ?: a.modifier()
         val color = a.color("color", LoadingIndicatorDefaults.indicatorColor)
+        val polygons = a.polygons()
         if (progress == null) {
-            LoadingIndicator(modifier = modifier, color = color)
+            LoadingIndicator(modifier = modifier, color = color, polygons = polygons ?: LoadingIndicatorDefaults.IndeterminateIndicatorPolygons)
         } else {
-            LoadingIndicator(progress = progress, modifier = modifier, color = color)
+            LoadingIndicator(
+                progress = progress,
+                modifier = modifier,
+                color = color,
+                polygons = polygons ?: LoadingIndicatorDefaults.DeterminateIndicatorPolygons,
+            )
         }
     }
-    composable("ContainedLoadingIndicator(progress, modifier, containerColor, indicatorColor, containerShape)") { a ->
+    composable("ContainedLoadingIndicator(progress, modifier, containerColor, indicatorColor, containerShape, polygons)") { a ->
         val first = a["progress"] as? Modifier
         val progress = if (first != null) null else progressOf(a)
         val modifier = first ?: a.modifier()
         val containerColor = a.color("containerColor", LoadingIndicatorDefaults.containedContainerColor)
         val indicatorColor = a.color("indicatorColor", LoadingIndicatorDefaults.containedIndicatorColor)
         val containerShape = a.typed<Shape>("containerShape", LoadingIndicatorDefaults.containerShape)
+        val polygons = a.polygons()
         if (progress == null) {
             ContainedLoadingIndicator(
                 modifier = modifier,
                 containerColor = containerColor,
                 indicatorColor = indicatorColor,
                 containerShape = containerShape,
+                polygons = polygons ?: LoadingIndicatorDefaults.IndeterminateIndicatorPolygons,
             )
         } else {
             ContainedLoadingIndicator(
@@ -590,6 +600,7 @@ private fun Registry.loadingIndicators() {
                 containerColor = containerColor,
                 indicatorColor = indicatorColor,
                 containerShape = containerShape,
+                polygons = polygons ?: LoadingIndicatorDefaults.DeterminateIndicatorPolygons,
             )
         }
     }
@@ -617,7 +628,7 @@ private fun Registry.floatingToolbars() {
     }
     composable(
         "HorizontalFloatingToolbar(expanded, floatingActionButton, modifier, colors, contentPadding, scrollBehavior, shape, " +
-            "floatingActionButtonPosition, expandedShadowElevation, collapsedShadowElevation, content)",
+            "floatingActionButtonPosition, animationSpec, expandedShadowElevation, collapsedShadowElevation, content)",
     ) { a ->
         val content = a.scopedContent<RowScope>()
         HorizontalFloatingToolbar(
@@ -632,6 +643,7 @@ private fun Registry.floatingToolbars() {
                 "floatingActionButtonPosition",
                 FloatingToolbarHorizontalFabPosition.End,
             ),
+            animationSpec = a.typed<FiniteAnimationSpec<Float>>("animationSpec", FloatingToolbarDefaults.animationSpec()),
             expandedShadowElevation = a.dp(
                 "expandedShadowElevation",
                 FloatingToolbarDefaults.ContainerExpandedElevationWithFab,
@@ -662,7 +674,7 @@ private fun Registry.floatingToolbars() {
     }
     composable(
         "VerticalFloatingToolbar(expanded, floatingActionButton, modifier, colors, contentPadding, scrollBehavior, shape, " +
-            "floatingActionButtonPosition, expandedShadowElevation, collapsedShadowElevation, content)",
+            "floatingActionButtonPosition, animationSpec, expandedShadowElevation, collapsedShadowElevation, content)",
     ) { a ->
         val content = a.scopedContent<ColumnScope>()
         VerticalFloatingToolbar(
@@ -677,6 +689,7 @@ private fun Registry.floatingToolbars() {
                 "floatingActionButtonPosition",
                 FloatingToolbarVerticalFabPosition.Bottom,
             ),
+            animationSpec = a.typed<FiniteAnimationSpec<Float>>("animationSpec", FloatingToolbarDefaults.animationSpec()),
             expandedShadowElevation = a.dp(
                 "expandedShadowElevation",
                 FloatingToolbarDefaults.ContainerExpandedElevationWithFab,
@@ -804,3 +817,6 @@ private inline fun <reified T> Args.fractionFunction(name: String, noinline defa
     val function = function1(name)
     return { fraction -> function(fraction) as? T ?: default(fraction) }
 }
+
+/** A loading indicator's `polygons`, or null to use Material's for the indicator's kind. */
+private fun Args.polygons(): List<RoundedPolygon>? = typedOrNull<List<*>>("polygons")?.filterIsInstance<RoundedPolygon>()?.takeIf { it.isNotEmpty() }

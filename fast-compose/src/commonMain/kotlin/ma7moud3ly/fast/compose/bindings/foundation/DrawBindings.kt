@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.bindings.foundation
 
+import androidx.compose.animation.core.StartOffset
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.InterpreterException
 import ma7moud3ly.fast.compose.interpreter.Registry
@@ -359,10 +360,11 @@ private fun Registry.infiniteAnimations() {
             easing = a.typed<Easing>("easing", FastOutSlowInEasing),
         )
     }
-    function("infiniteRepeatable(animation, repeatMode)") { a ->
+    function("infiniteRepeatable(animation, repeatMode, initialStartOffset)") { a ->
         infiniteRepeatable(
             animation = a.typed<DurationBasedAnimationSpec<*>>("animation", tween<Any?>()) as DurationBasedAnimationSpec<Any?>,
             repeatMode = a.typed("repeatMode", RepeatMode.Restart),
+            initialStartOffset = a.typed("initialStartOffset", StartOffset(0)),
         )
     }
     value("RepeatMode", RepeatModes)
