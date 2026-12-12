@@ -1247,7 +1247,10 @@ public class Interpreter(
             } == true
         }
             ?.let { candidates ->
-                candidates.firstOrNull { accepts(it.params, args) }
+                // Arguments of the declared types win, as for top-level overloads: `Orientation.valueOf(offset: Offset)`
+                // and `Orientation.valueOf(intSize: IntSize)`.
+                candidates.firstOrNull { accepts(it.params, args) && fitsTypes(it.params, args) }
+                    ?: candidates.firstOrNull { accepts(it.params, args) }
                 // Without a fitting extension, a top-level overload that fits wins, as Kotlin picks by parameters:
                 // `rememberDraggableScroller(…, scroll = …)` inside the extension of the same name.
                     ?: candidates.firstOrNull()?.takeUnless { hasFittingTopLevel(name, args, env) }
@@ -1504,13 +1507,15 @@ public class Interpreter(
         if (importedOverBinding(name, env.file)) importedStandIn(name, env.file)?.let { return it }
         resourceAlias(name, env.file)?.let { return registry.findValue(it) }
         boundAlias(name, env.file)?.let { if (registry.hasValue(it)) return registry.findValue(it) }
-        if (registry.hasValue(name)) return registry.findValue(name)
-        val value = builtins.globalValue(name)
-        if (value !== Unresolved) return value
+        // An imported member comes before a bound name it shadows, e.g. `import …LineHeightStyle.Alignment` over
+        // `Alignment`.
         env.file.memberImports[name]?.let { import ->
             val imported = importedValue(import, import.memberPath, env)
             if (imported !== Unresolved) return imported
         }
+        if (registry.hasValue(name)) return registry.findValue(name)
+        val value = builtins.globalValue(name)
+        if (value !== Unresolved) return value
         importedExternal(name, env.file)?.let { return externalRead(it, null, name) }
         importedStandIn(name, env.file)?.let { return it }
         unknownStandIn(name)?.let { return it }

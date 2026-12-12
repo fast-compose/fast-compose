@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import ma7moud3ly.fast.compose.interpreter.Registry
@@ -152,7 +153,7 @@ internal object PreviewPlatformTextStyle
 private fun Registry.textStyles() {
     function(
         "TextStyle(color, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, textDecoration, shadow, " +
-            "textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
+            "textAlign, textDirection, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
     ) { a ->
         TextStyle(
             color = a.color("color"),
@@ -165,6 +166,7 @@ private fun Registry.textStyles() {
             textDecoration = a.typedOrNull<TextDecoration>("textDecoration"),
             shadow = a.typedOrNull<Shadow>("shadow"),
             textAlign = a.typed("textAlign", TextAlign.Unspecified),
+            textDirection = a.typed("textDirection", TextDirection.Unspecified),
             lineHeight = a.sp("lineHeight"),
             lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle"),
             lineBreak = a.typed("lineBreak", LineBreak.Unspecified),
@@ -172,7 +174,7 @@ private fun Registry.textStyles() {
     }
     function(
         "TextStyle(brush, alpha, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, " +
-            "textDecoration, shadow, textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
+            "textDecoration, shadow, textAlign, textDirection, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
     ) { a ->
         TextStyle(
             brush = a.typedOrNull<Brush>("brush"),
@@ -186,6 +188,7 @@ private fun Registry.textStyles() {
             textDecoration = a.typedOrNull<TextDecoration>("textDecoration"),
             shadow = a.typedOrNull<Shadow>("shadow"),
             textAlign = a.typed("textAlign", TextAlign.Unspecified),
+            textDirection = a.typed("textDirection", TextDirection.Unspecified),
             lineHeight = a.sp("lineHeight"),
             lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle"),
             lineBreak = a.typed("lineBreak", LineBreak.Unspecified),

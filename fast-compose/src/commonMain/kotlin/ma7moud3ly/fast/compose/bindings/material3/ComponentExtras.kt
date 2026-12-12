@@ -1,6 +1,7 @@
 package ma7moud3ly.fast.compose.bindings.material3
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MediumTopAppBar
@@ -109,7 +111,8 @@ private fun Registry.iconButtons() {
             border = a.nullable("border", IconButtonDefaults.outlinedIconButtonBorder(enabled)),
         ) { content() }
     }
-    composable("IconToggleButton(checked, onCheckedChange, modifier, enabled, colors, content)") { a ->
+    // The shape form first, with a typed modifier: a positional `shapes` skips it.
+    composable("IconToggleButton(checked, onCheckedChange, modifier: Modifier, enabled, colors, interactionSource, shape, content)") { a ->
         val content = a.content()
         val onCheckedChange = a.action1("onCheckedChange")
         IconToggleButton(
@@ -118,6 +121,21 @@ private fun Registry.iconButtons() {
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", IconButtonDefaults.iconToggleButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            shape = a.typed<Shape>("shape", IconButtonDefaults.standardShape),
+        ) { content() }
+    }
+    composable("IconToggleButton(checked, onCheckedChange, shapes, modifier, enabled, colors, interactionSource, content)") { a ->
+        val content = a.content()
+        val onCheckedChange = a.action1("onCheckedChange")
+        IconToggleButton(
+            checked = a.boolean("checked", false),
+            onCheckedChange = { checked: Boolean -> onCheckedChange(checked) },
+            shapes = a.typedOrNull<IconToggleButtonShapes>("shapes") ?: IconButtonDefaults.toggleableShapes(),
+            modifier = a.modifier(),
+            enabled = a.boolean("enabled", true),
+            colors = a.typed("colors", IconButtonDefaults.iconToggleButtonVibrantColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("SmallFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->

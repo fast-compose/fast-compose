@@ -64,6 +64,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -168,6 +169,7 @@ private fun Registry.types() {
     type<TextUnit>("TextUnit")
     type<Color>("Color")
     type<Shape>("Shape")
+    type<Brush>("Brush")
     type<FontWeight>("FontWeight")
     type<TextStyle>("TextStyle")
     type<TextAlign>("TextAlign")
@@ -296,7 +298,7 @@ private fun Registry.state() {
         val calculation = a.calculation()
         remember(a.varargs("keys")) { calculation() }
     }
-    composable("rememberScrollState") { rememberScrollState() }
+    composable("rememberScrollState(initial)") { a -> rememberScrollState(a.int("initial", 0)) }
     function("mutableStateOf(value)") { a -> mutableStateOf(a["value"]) }
     function("mutableIntStateOf(value)") { a -> mutableIntStateOf(a.int("value", 0)) }
     function("mutableFloatStateOf(value)") { a -> mutableFloatStateOf(a.float("value", 0f)) }
@@ -358,6 +360,9 @@ private fun Registry.modifiers() {
     }
     member<Modifier>("border(width: Dp, color: Color, shape)") { m, a ->
         m.border(a.dp("width", 1.dp), a.color("color", Color.Black), a.typed("shape", RectangleShape))
+    }
+    member<Modifier>("border(width: Dp, brush: Brush, shape)") { m, a ->
+        m.border(a.dp("width", 1.dp), a.typed<Brush>("brush", SolidColor(Color.Black)), a.typed("shape", RectangleShape))
     }
     member<Modifier>("border(border: BorderStroke, shape)") { m, a ->
         m.border(a.typed("border", BorderStroke(1.dp, Color.Black)), a.typed("shape", RectangleShape))
@@ -422,9 +427,15 @@ private fun Registry.modifiers() {
     member<Modifier>("aspectRatio(ratio, matchHeightConstraintsFirst)") { m, a ->
         m.aspectRatio(a.float("ratio", 1f), a.boolean("matchHeightConstraintsFirst", false))
     }
-    member<Modifier>("wrapContentSize") { m, _ -> m.wrapContentSize() }
-    member<Modifier>("wrapContentWidth") { m, _ -> m.wrapContentWidth() }
-    member<Modifier>("wrapContentHeight") { m, _ -> m.wrapContentHeight() }
+    member<Modifier>("wrapContentSize(align, unbounded)") { m, a ->
+        m.wrapContentSize(a.typed<Alignment>("align", Alignment.Center), a.boolean("unbounded", false))
+    }
+    member<Modifier>("wrapContentWidth(align, unbounded)") { m, a ->
+        m.wrapContentWidth(a.typed<Alignment.Horizontal>("align", Alignment.CenterHorizontally), a.boolean("unbounded", false))
+    }
+    member<Modifier>("wrapContentHeight(align, unbounded)") { m, a ->
+        m.wrapContentHeight(a.typed<Alignment.Vertical>("align", Alignment.CenterVertically), a.boolean("unbounded", false))
+    }
     member<Modifier>("rotate(degrees)") { m, a -> m.rotate(a.float("degrees", 0f)) }
     member<Modifier>("scale(scale)") { m, a -> m.scale(a.float("scale", 1f)) }
     member<Modifier>("zIndex(zIndex)") { m, a -> m.zIndex(a.float("zIndex", 0f)) }
@@ -525,12 +536,33 @@ private fun Registry.values() {
 
     value("CircleShape", CircleShape)
     value("RectangleShape", RectangleShape)
+    // `size` takes a Dp, a Float in pixels, an Int percent or a CornerSize, like the Compose overloads.
     function("RoundedCornerShape(size)") { a ->
         when (val size = a["size"]) {
             is Int -> RoundedCornerShape(size)
+            is Float -> RoundedCornerShape(size)
+            is CornerSize -> RoundedCornerShape(size)
             else -> RoundedCornerShape(a.dp("size", 0.dp))
         }
     }
+    function("RoundedCornerShape(percent)") { a -> RoundedCornerShape(a.int("percent", 0)) }
+    function("RoundedCornerShape(corner)") { a -> RoundedCornerShape(a.typed<CornerSize>("corner", CornerSize(0.dp))) }
+    function("RoundedCornerShape(topStartPercent, topEndPercent, bottomEndPercent, bottomStartPercent)") { a ->
+        RoundedCornerShape(
+            topStartPercent = a.int("topStartPercent", 0), topEndPercent = a.int("topEndPercent", 0),
+            bottomEndPercent = a.int("bottomEndPercent", 0), bottomStartPercent = a.int("bottomStartPercent", 0),
+        )
+    }
+    type<CornerSize>("CornerSize")
+    // `size` takes a Dp, a Float in pixels, or an Int percent, like the Compose overloads.
+    function("CornerSize(size)") { a ->
+        when (val size = a["size"]) {
+            is Int -> CornerSize(size)
+            is Float -> CornerSize(size)
+            else -> CornerSize(a.dp("size", 0.dp))
+        }
+    }
+    function("CornerSize(percent)") { a -> CornerSize(a.int("percent", 0)) }
     function("RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)") { a ->
         RoundedCornerShape(
             topStart = a.dp("topStart", 0.dp), topEnd = a.dp("topEnd", 0.dp),

@@ -2,6 +2,7 @@
 
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -151,7 +152,8 @@ private fun BottomSheetScaffold(a: Args) {
 private fun Registry.searchBars() {
     value("SearchBarDefaults", SearchBarDefaults)
     composableMember<SearchBarDefaults>(
-        "InputField(query, onQueryChange, onSearch, expanded, onExpandedChange, modifier, enabled, placeholder, leadingIcon, trailingIcon)",
+        "InputField(query, onQueryChange, onSearch, expanded, onExpandedChange, modifier, enabled, placeholder, leadingIcon, " +
+            "trailingIcon, colors, interactionSource)",
     ) { _, a ->
         val onQueryChange = a.action1("onQueryChange")
         val onSearch = a.action1("onSearch")
@@ -169,6 +171,8 @@ private fun Registry.searchBars() {
             placeholder = a.contentOrNull("placeholder"),
             leadingIcon = a.contentOrNull("leadingIcon"),
             trailingIcon = a.contentOrNull("trailingIcon"),
+            colors = a.typed("colors", SearchBarDefaults.inputFieldColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     composable("SearchBar(inputField, expanded, onExpandedChange, modifier, shape, colors, tonalElevation, shadowElevation, content)") { a ->

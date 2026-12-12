@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import ma7moud3ly.fast.compose.interpreter.Args
@@ -88,6 +89,16 @@ private fun Registry.customLayouts() {
     // `Modifier.layoutId(id)` marks a child; a custom layout reads it back from the measurable.
     member<Modifier>("layoutId(layoutId)") { m, a -> a["layoutId"]?.let { m.layoutId(it) } ?: m }
     properties<Measurable>("layoutId" to { it.layoutId })
+    // `Modifier.layout { measurable, constraints -> … }`, with `MeasureScope` as receiver; an error measures the
+    // content as it is.
+    member<Modifier>("layout(measure)") { m, a ->
+        val block = a.scopedFunction2<MeasureScope>("measure")
+        m.layout { measurable, constraints ->
+            block(measurable, constraints) as? MeasureResult ?: measurable.measure(constraints).let { placeable ->
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+        }
+    }
     properties<Placeable>("width" to { it.width }, "height" to { it.height })
     member<MeasureScope>("layout(width, height, alignmentLines, placementBlock)") { scope, a ->
         val block = a.scopedAction<Placeable.PlacementScope>("placementBlock")

@@ -365,4 +365,107 @@ class SmallBindingsTest {
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("done"), logs)
     }
+
+    @Test
+    fun realAppParametersAndOverloads() {
+        val code = """
+            @Composable
+            fun Screen() {
+                Column {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(percent = 50)))
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(corner = CornerSize(8.dp))))
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(CornerSize(25))))
+                    Box(Modifier.size(40.dp).border(width = 2.dp, brush = Brush.linearGradient(listOf(Color.Red, Color.Blue)), shape = CircleShape))
+                    Text("Wrap", Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start))
+                    val scroll = rememberScrollState(0)
+                    Text("Scroll " + scroll.value, style = TextStyle(textDirection = TextDirection.Ltr))
+                    Box(
+                        Modifier.layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                        },
+                    ) {
+                        Text("Layout")
+                    }
+                    val drag = rememberDraggableState { }
+                    Box(
+                        Modifier.size(40.dp).draggable(
+                            state = drag,
+                            orientation = Orientation.Horizontal,
+                            interactionSource = remember { MutableInteractionSource() },
+                            onDragStarted = { },
+                            onDragStopped = { },
+                        ),
+                    )
+                    IconToggleButton(checked = true, onCheckedChange = {}) { Text("I") }
+                    IconToggleButton(checked = true, onCheckedChange = {}, shapes = IconButtonDefaults.toggleableShapes()) { Text("S") }
+                    FilledIconToggleButton(checked = true, onCheckedChange = {}) { Text("F") }
+                    FilledIconToggleButton(checked = false, onCheckedChange = {}, shapes = IconButtonDefaults.toggleableShapes()) { Text("G") }
+                    SearchBarDefaults.InputField(
+                        query = "query",
+                        onQueryChange = {},
+                        onSearch = {},
+                        expanded = false,
+                        onExpandedChange = {},
+                        interactionSource = remember { MutableInteractionSource() },
+                    )
+                    val mode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                    println(mode == SharedTransitionScope.ResizeMode.RemeasureToBounds)
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(800, 2000) { interpreter.Render(program.functions.single()) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("false"), logs)
+    }
+
+    @Test
+    fun importedNestedClassAndExtensionOverloads() {
+        val code = """
+            import androidx.compose.ui.text.style.LineHeightStyle.Alignment
+
+            fun Orientation.valueOf(offset: Offset) = when (this) {
+                Orientation.Horizontal -> offset.x
+                Orientation.Vertical -> offset.y
+            }
+
+            fun Orientation.valueOf(intSize: IntSize) = when (this) {
+                Orientation.Horizontal -> intSize.width
+                Orientation.Vertical -> intSize.height
+            }
+
+            @Composable
+            fun Screen() {
+                Text(
+                    "Style",
+                    style = TextStyle(lineHeightStyle = LineHeightStyle(alignment = Alignment.Center, trim = LineHeightStyle.Trim.None)),
+                )
+                println(Orientation.Horizontal.valueOf(IntSize(3, 4)))
+                println(Orientation.Vertical.valueOf(Offset(5f, 6f)))
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(400, 400) { interpreter.Render(program.functions.single { it.name == "Screen" }) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("3", "6.0"), logs)
+    }
 }

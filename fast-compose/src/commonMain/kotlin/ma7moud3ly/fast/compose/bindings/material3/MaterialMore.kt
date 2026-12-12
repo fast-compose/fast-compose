@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -7,6 +8,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.Typography
@@ -176,13 +178,28 @@ internal fun Registry.materialMore() {
     function("dynamicLightColorScheme(context)") { _ -> lightColorScheme() }
     function("dynamicDarkColorScheme(context)") { _ -> darkColorScheme() }
 
-    composable("FilledIconToggleButton(checked, onCheckedChange, modifier, enabled, shape, content)") { a ->
+    // The shape form first, with a typed modifier: a positional `shapes` skips it.
+    composable("FilledIconToggleButton(checked, onCheckedChange, modifier: Modifier, enabled, shape, colors, interactionSource, content)") { a ->
         FilledIconToggleButton(
             checked = a.boolean("checked", false),
             onCheckedChange = a.action1("onCheckedChange"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             shape = a.typed<Shape>("shape", IconButtonDefaults.filledShape),
+            colors = a.typed("colors", IconButtonDefaults.filledIconToggleButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            content = a.content(),
+        )
+    }
+    composable("FilledIconToggleButton(checked, onCheckedChange, shapes, modifier, enabled, colors, interactionSource, content)") { a ->
+        FilledIconToggleButton(
+            checked = a.boolean("checked", false),
+            onCheckedChange = a.action1("onCheckedChange"),
+            shapes = a.typedOrNull<IconToggleButtonShapes>("shapes") ?: IconButtonDefaults.toggleableShapes(),
+            modifier = a.modifier(),
+            enabled = a.boolean("enabled", true),
+            colors = a.typed("colors", IconButtonDefaults.filledIconToggleButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             content = a.content(),
         )
     }

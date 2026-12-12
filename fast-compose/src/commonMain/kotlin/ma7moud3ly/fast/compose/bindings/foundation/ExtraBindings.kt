@@ -78,6 +78,7 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
@@ -123,6 +124,15 @@ internal fun Registry.extras() {
 private fun Registry.sharedTransitions() {
     type<SharedTransitionScope>("SharedTransitionScope")
     type<SharedTransitionScope.SharedContentState>("SharedContentState")
+    // `SharedTransitionScope.ResizeMode`, reached through the scope's name.
+    value("SharedTransitionScope", SharedTransitionScopeNames)
+    constants<SharedTransitionScopeNames>("ResizeMode" to SharedTransitionScope.ResizeMode.Companion)
+    constants<SharedTransitionScope.ResizeMode.Companion>(
+        "RemeasureToBounds" to SharedTransitionScope.ResizeMode.RemeasureToBounds,
+    )
+    member<SharedTransitionScope.ResizeMode.Companion>("scaleToBounds(contentScale, alignment)") { mode, a ->
+        mode.scaleToBounds(a.typed("contentScale", ContentScale.FillWidth), a.typed<Alignment>("alignment", Alignment.Center))
+    }
     composable("SharedTransitionLayout(modifier, content)") { a ->
         val content = a.scopedContent<SharedTransitionScope>()
         SharedTransitionLayout(a.modifier()) { content() }
@@ -329,6 +339,9 @@ private object PointerEventPasses
 /** Marker for `Orientation.Horizontal` and `Orientation.Vertical` (an enum without a companion). */
 private object Orientations
 
+/** `SharedTransitionScope` as a name, for its nested `ResizeMode`. */
+private object SharedTransitionScopeNames
+
 /** Marker for `LayoutDirection.Ltr` and `LayoutDirection.Rtl` (an enum without a companion). */
 private object LayoutDirections
 
@@ -392,12 +405,22 @@ private fun Registry.gestures() {
         "Vertical" to Orientation.Vertical
     )
     composable("rememberDraggableState(onDelta)") { a -> rememberDraggableState(a.action1("onDelta")) }
-    member<Modifier>("draggable(state, orientation, enabled)") { m, a ->
+    member<Modifier>(
+        "draggable(state, orientation, enabled, interactionSource, startDragImmediately, onDragStarted, onDragStopped, " +
+            "reverseDirection)",
+    ) { m, a ->
+        val onDragStarted = a.suspendAction1("onDragStarted")
+        val onDragStopped = a.suspendAction1("onDragStopped")
         m.draggable(
             state = a.typedOrNull<DraggableState>("state")
                 ?: throw InterpreterException("draggable needs state = rememberDraggableState { … }"),
             orientation = a.typed("orientation", Orientation.Horizontal),
             enabled = a.boolean("enabled", true),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            startDragImmediately = a.boolean("startDragImmediately", false),
+            onDragStarted = { offset -> onDragStarted(offset) },
+            onDragStopped = { velocity -> onDragStopped(velocity) },
+            reverseDirection = a.boolean("reverseDirection", false),
         )
     }
     member<Modifier>("combinedClickable(enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, onClick)") { m, a ->
