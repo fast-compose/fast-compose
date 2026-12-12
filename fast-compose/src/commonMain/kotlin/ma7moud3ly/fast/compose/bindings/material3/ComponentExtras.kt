@@ -79,7 +79,7 @@ internal fun Registry.componentExtras() {
 }
 
 private fun Registry.iconButtons() {
-    composable("FilledIconButton(onClick, modifier, enabled, shape, colors, content)") { a ->
+    composable("FilledIconButton(onClick, modifier, enabled, shape, colors, interactionSource, content)") { a ->
         val content = a.content()
         FilledIconButton(
             onClick = a.action("onClick"),
@@ -87,9 +87,10 @@ private fun Registry.iconButtons() {
             enabled = a.boolean("enabled", true),
             shape = a.typed<Shape>("shape", IconButtonDefaults.filledShape),
             colors = a.typed("colors", IconButtonDefaults.filledIconButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("FilledTonalIconButton(onClick, modifier, enabled, shape, colors, content)") { a ->
+    composable("FilledTonalIconButton(onClick, modifier, enabled, shape, colors, interactionSource, content)") { a ->
         val content = a.content()
         FilledTonalIconButton(
             onClick = a.action("onClick"),
@@ -97,9 +98,10 @@ private fun Registry.iconButtons() {
             enabled = a.boolean("enabled", true),
             shape = a.typed<Shape>("shape", IconButtonDefaults.filledShape),
             colors = a.typed("colors", IconButtonDefaults.filledTonalIconButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("OutlinedIconButton(onClick, modifier, enabled, shape, colors, border, content)") { a ->
+    composable("OutlinedIconButton(onClick, modifier, enabled, shape, colors, border, interactionSource, content)") { a ->
         val content = a.content()
         val enabled = a.boolean("enabled", true)
         OutlinedIconButton(
@@ -109,6 +111,7 @@ private fun Registry.iconButtons() {
             shape = a.typed<Shape>("shape", IconButtonDefaults.outlinedShape),
             colors = a.typed("colors", IconButtonDefaults.outlinedIconButtonColors()),
             border = a.nullable("border", IconButtonDefaults.outlinedIconButtonBorder(enabled)),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     // The shape form first, with a typed modifier: a positional `shapes` skips it.
@@ -138,7 +141,7 @@ private fun Registry.iconButtons() {
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("SmallFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+    composable("SmallFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
         val content = a.content()
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         SmallFloatingActionButton(
@@ -148,9 +151,10 @@ private fun Registry.iconButtons() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("LargeFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+    composable("LargeFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
         val content = a.content()
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         LargeFloatingActionButton(
@@ -160,13 +164,14 @@ private fun Registry.iconButtons() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     value("IconButtonDefaults", IconButtonDefaults)
 }
 
 private fun Registry.clickableCards() {
-    composable("ElevatedCard(onClick, modifier, enabled, shape, colors, elevation, content)") { a ->
+    composable("ElevatedCard(onClick, modifier, enabled, shape, colors, elevation, interactionSource, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         ElevatedCard(
             onClick = a.action("onClick"),
@@ -175,9 +180,10 @@ private fun Registry.clickableCards() {
             shape = a.typed<Shape>("shape", CardDefaults.elevatedShape),
             colors = a.typed("colors", CardDefaults.elevatedCardColors()),
             elevation = a.typed("elevation", CardDefaults.elevatedCardElevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("OutlinedCard(onClick, modifier, enabled, shape, colors, elevation, border, content)") { a ->
+    composable("OutlinedCard(onClick, modifier, enabled, shape, colors, elevation, border, interactionSource, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         val enabled = a.boolean("enabled", true)
         OutlinedCard(
@@ -188,6 +194,7 @@ private fun Registry.clickableCards() {
             colors = a.typed("colors", CardDefaults.outlinedCardColors()),
             elevation = a.typed("elevation", CardDefaults.outlinedCardElevation()),
             border = a.typed<BorderStroke>("border", CardDefaults.outlinedCardBorder(enabled)),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
 }

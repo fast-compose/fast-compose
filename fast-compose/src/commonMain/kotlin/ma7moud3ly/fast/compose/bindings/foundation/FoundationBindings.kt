@@ -1,4 +1,5 @@
 package ma7moud3ly.fast.compose.bindings.foundation
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.BindingPack
 import ma7moud3ly.fast.compose.interpreter.InterpreterException
@@ -142,6 +143,7 @@ public object FoundationBindings : BindingPack {
         foundation113()
         foundation113Layouts()
         projectSubclasses()
+        interactionModifiers()
         unicode()
         values()
         drawing()
@@ -381,12 +383,13 @@ private fun Registry.modifiers() {
     properties<BorderStroke>("width" to { it.width }, "brush" to { it.brush })
     member<Modifier>("clip(shape)") { m, a -> m.clip(a.typed("shape", RectangleShape)) }
     member<Modifier>("alpha(alpha)") { m, a -> m.alpha(a.float("alpha", 1f)) }
-    member<Modifier>("clickable(enabled, onClickLabel, role, onClick)") { m, a ->
+    member<Modifier>("clickable(enabled, onClickLabel, role, interactionSource, onClick)") { m, a ->
         m.clickable(
             enabled = a.boolean("enabled", true),
             onClickLabel = a.stringOrNull("onClickLabel"),
             role = a.typedOrNull<Role>("role"),
             onClick = a.action("onClick"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     member<Modifier>("verticalScroll(state, enabled, *, reverseScrolling)") { m, a ->

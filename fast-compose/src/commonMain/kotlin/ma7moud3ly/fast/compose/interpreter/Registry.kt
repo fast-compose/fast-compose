@@ -254,6 +254,8 @@ public class Registry(private val parent: Registry? = null) {
     private fun isA(value: Any?, type: String): Boolean {
         if (value == null) return type.endsWith("?")
         if (value is ErrorValue || value is StandIn) return true
+        // An object of a project class that extends the type, e.g. `class Dot : Painter()`, through its adapter.
+        if (value is UserValue && extendsType(value, type)) return true
         if ("->" in type) return value is LambdaValue || value is FunctionRef || value is ComposableSlot || value is Function<*>
         return when (val name = type.removeSuffix("?").substringBefore('<').trim()) {
             "Any" -> true
@@ -269,6 +271,14 @@ public class Registry(private val parent: Registry? = null) {
             "Map" -> value is Map<*, *>
             "IntRange" -> value is IntRange
             else -> findType(name)?.invoke(value) ?: true
+        }
+    }
+
+    /** True when [value]'s class names library type [type] as a supertype and an adapter is registered for it. */
+    private fun extendsType(value: UserValue, type: String): Boolean {
+        val name = type.removeSuffix("?").substringBefore('<').trim().substringAfterLast('.')
+        return findAdapter(name) != null && value.decl.superTypes.any {
+            it.text.substringBefore('<').substringBefore('(').trim().substringAfterLast('.') == name
         }
     }
 

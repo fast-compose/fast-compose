@@ -54,3 +54,7 @@ Provider.providerPackage               # previews download from Google Fonts, no
 Provider.certificates                  # previews download from Google Fonts, not through a provider
 Font.fontProvider                      # previews download from Google Fonts, not through a provider
 Builder.context                        # previews keep only the image request's data
+dragAndDropSource.drawDragDecoration   # previews don't drag
+dragAndDropSource.transferData         # previews don't drag
+dragAndDropTarget.shouldStartDragAndDrop # previews don't drag
+dragAndDropTarget.target               # previews don't drag

@@ -78,6 +78,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
@@ -319,8 +320,8 @@ private fun TabRow(a: Args) {
 }
 
 private fun Registry.inputs() {
-    composable("TextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, *, shape, colors)") { a -> MaterialTextField(a, outlined = false) }
-    composable("OutlinedTextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, *, shape, colors)") { a -> MaterialTextField(a, outlined = true) }
+    composable("TextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, interactionSource, *, shape, colors)") { a -> MaterialTextField(a, outlined = false) }
+    composable("OutlinedTextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, interactionSource, *, shape, colors)") { a -> MaterialTextField(a, outlined = true) }
     value("TextFieldDefaults", TextFieldDefaults)
     composableMember<TextFieldDefaults>(
         "colors(focusedTextColor, unfocusedTextColor, disabledTextColor, errorTextColor, focusedContainerColor, " +
@@ -349,7 +350,7 @@ private fun Registry.inputs() {
             "focusedPrefixColor, unfocusedPrefixColor, disabledPrefixColor, errorPrefixColor, " +
             "focusedSuffixColor, unfocusedSuffixColor, disabledSuffixColor, errorSuffixColor)",
     ) { _, a -> a.textFieldColors(OutlinedTextFieldDefaults.colors()) }
-    composable("Slider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors)") { a ->
+    composable("Slider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors, interactionSource)") { a ->
         // The value overload, deprecated in Material 3 1.13; it keeps the slider in sync with `value`.
         @Suppress("DEPRECATION")
         Slider(
@@ -361,6 +362,7 @@ private fun Registry.inputs() {
             steps = a.int("steps", 0),
             onValueChangeFinished = a.actionOrNull("onValueChangeFinished"),
             colors = a.typed("colors", SliderDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource") ?: remember { MutableInteractionSource() },
         )
     }
     composable("RangeSlider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors)") { a ->
@@ -377,19 +379,20 @@ private fun Registry.inputs() {
             colors = a.typed("colors", SliderDefaults.colors()),
         )
     }
-    composable("RadioButton(selected, onClick, modifier, enabled, colors)") { a ->
+    composable("RadioButton(selected, onClick, modifier, enabled, colors, interactionSource)") { a ->
         RadioButton(
             selected = a.boolean("selected", false),
             onClick = a.actionOrNull("onClick"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", RadioButtonDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 }
 
 private fun Registry.buttons() {
-    composable("ElevatedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("ElevatedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         ElevatedButton(
             onClick = a.action("onClick"),
@@ -400,9 +403,10 @@ private fun Registry.buttons() {
             elevation = a.nullable("elevation", ButtonDefaults.elevatedButtonElevation()),
             border = a.nullable<BorderStroke>("border", null),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("FilledTonalButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("FilledTonalButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         FilledTonalButton(
             onClick = a.action("onClick"),
@@ -413,10 +417,11 @@ private fun Registry.buttons() {
             elevation = a.nullable("elevation", ButtonDefaults.filledTonalButtonElevation()),
             border = a.nullable<BorderStroke>("border", null),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     // The content form first: a trailing lambda would otherwise fill the text form's last parameter.
-    composable("ExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+    composable("ExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         ExtendedFloatingActionButton(
@@ -426,9 +431,10 @@ private fun Registry.buttons() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("ExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation)") { a ->
+    composable("ExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation, interactionSource)") { a ->
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         ExtendedFloatingActionButton(
             text = a.content("text"),
@@ -440,6 +446,7 @@ private fun Registry.buttons() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     value("ButtonDefaults", ButtonDefaults)
@@ -517,6 +524,7 @@ private fun MaterialTextField(a: Args, outlined: Boolean) {
             supportingText = a.contentOrNull("supportingText"), isError = a.boolean("isError", false),
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
             singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             shape = a.typed<Shape>("shape", OutlinedTextFieldDefaults.shape),
             colors = a.typed("colors", OutlinedTextFieldDefaults.colors()),
         )
@@ -530,6 +538,7 @@ private fun MaterialTextField(a: Args, outlined: Boolean) {
             supportingText = a.contentOrNull("supportingText"), isError = a.boolean("isError", false),
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
             singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             shape = a.typed<Shape>("shape", TextFieldDefaults.shape),
             colors = a.typed("colors", TextFieldDefaults.colors()),
         )
@@ -659,7 +668,7 @@ private fun Registry.materialCore() {
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("OutlinedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("OutlinedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val enabled = a.boolean("enabled", true)
         OutlinedButton(
@@ -671,9 +680,10 @@ private fun Registry.materialCore() {
             elevation = a.nullable<ButtonElevation>("elevation", null),
             border = a.nullable("border", ButtonDefaults.outlinedButtonBorder(enabled)),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("TextButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("TextButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         TextButton(
             onClick = a.action("onClick"),
@@ -684,9 +694,10 @@ private fun Registry.materialCore() {
             elevation = a.nullable<ButtonElevation>("elevation", null),
             border = a.nullable<BorderStroke>("border", null),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.TextButtonContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("FloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+    composable("FloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
         val content = a.content()
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         FloatingActionButton(
@@ -696,6 +707,7 @@ private fun Registry.materialCore() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("Card(modifier, shape, colors, elevation, border, content)") { a ->
@@ -708,7 +720,7 @@ private fun Registry.materialCore() {
             border = a.typedOrNull<BorderStroke>("border"),
         ) { content() }
     }
-    composable("Card(onClick, modifier, enabled, shape, colors, elevation, border, content)") { a ->
+    composable("Card(onClick, modifier, enabled, shape, colors, elevation, border, interactionSource, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         Card(
             onClick = a.action("onClick"),
@@ -718,6 +730,7 @@ private fun Registry.materialCore() {
             colors = a.typed("colors", CardDefaults.cardColors()),
             elevation = a.typed("elevation", CardDefaults.cardElevation()),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     // Plain, clickable, selectable and toggleable surfaces; named arguments such as `onClick` pick the overload.
@@ -734,7 +747,7 @@ private fun Registry.materialCore() {
             border = a.typedOrNull<BorderStroke>("border"),
         ) { content() }
     }
-    composable("Surface(onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, content)") { a ->
+    composable("Surface(onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, interactionSource, content)") { a ->
         val content = a.content()
         val color = a.color("color", MaterialTheme.colorScheme.surface)
         Surface(
@@ -747,9 +760,10 @@ private fun Registry.materialCore() {
             tonalElevation = a.dp("tonalElevation", 0.dp),
             shadowElevation = a.dp("shadowElevation", 0.dp),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("Surface(selected, onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, content)") { a ->
+    composable("Surface(selected, onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, interactionSource, content)") { a ->
         val content = a.content()
         val color = a.color("color", MaterialTheme.colorScheme.surface)
         Surface(
@@ -763,9 +777,10 @@ private fun Registry.materialCore() {
             tonalElevation = a.dp("tonalElevation", 0.dp),
             shadowElevation = a.dp("shadowElevation", 0.dp),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("Surface(checked, onCheckedChange, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, content)") { a ->
+    composable("Surface(checked, onCheckedChange, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, interactionSource, content)") { a ->
         val content = a.content()
         val color = a.color("color", MaterialTheme.colorScheme.surface)
         val onCheckedChange = a.action1("onCheckedChange")
@@ -780,6 +795,7 @@ private fun Registry.materialCore() {
             tonalElevation = a.dp("tonalElevation", 0.dp),
             shadowElevation = a.dp("shadowElevation", 0.dp),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("MaterialTheme(colorScheme, shapes, typography, content)") { a ->
@@ -818,7 +834,7 @@ private fun Registry.materialCore() {
     composable("HorizontalDivider(modifier, thickness, color)") { a ->
         HorizontalDivider(modifier = a.modifier(), thickness = a.dp("thickness", 1.dp), color = a.color("color", MaterialTheme.colorScheme.outlineVariant))
     }
-    composable("Checkbox(checked, onCheckedChange, modifier, enabled, colors)") { a ->
+    composable("Checkbox(checked, onCheckedChange, modifier, enabled, colors, interactionSource)") { a ->
         val onChange = a.action1OrNull("onCheckedChange")
         Checkbox(
             checked = a.boolean("checked", false),
@@ -826,9 +842,10 @@ private fun Registry.materialCore() {
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", CheckboxDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors)") { a ->
+    composable("Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors, interactionSource)") { a ->
         Switch(
             checked = a.boolean("checked", false),
             onCheckedChange = a.action1OrNull("onCheckedChange"),
@@ -836,15 +853,17 @@ private fun Registry.materialCore() {
             thumbContent = a.contentOrNull("thumbContent"),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", SwitchDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("TriStateCheckbox(state, onClick, modifier, enabled, colors)") { a ->
+    composable("TriStateCheckbox(state, onClick, modifier, enabled, colors, interactionSource)") { a ->
         TriStateCheckbox(
             state = a.typed("state", ToggleableState.Off),
             onClick = a.actionOrNull("onClick"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", CheckboxDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 

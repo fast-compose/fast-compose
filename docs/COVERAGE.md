@@ -52,9 +52,9 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 | Category | Covered | |
 |---|---|---|
 | Composables | 182 of 182 | 100% |
-| Modifiers | 98 of 191 | 51% |
+| Modifiers | 108 of 191 | 56% |
 | `remember*` functions | 31 of 52 | 59% |
-| Members of `*Defaults` objects | 238 of 702 | 33% |
+| Members of `*Defaults` objects | 242 of 702 | 34% |
 
 ## By library
 
@@ -87,13 +87,14 @@ length limits are covered too, and `BasicSecureTextField`, `FlexBox` and `Grid` 
 |---|---|
 | animation | 7 of 9 (77%) |
 | foundation-layout | 36 of 59 (61%) |
+| ui | 32 of 54 (59%) |
 | material3 | 10 of 18 (55%) |
-| ui | 27 of 54 (50%) |
-| foundation | 18 of 51 (35%) |
+| foundation | 23 of 51 (45%) |
 
-The common layout, drawing, gesture, scrolling and graphics modifiers are covered, and the shared-element modifiers
-(previews show one state, so they leave the modifier as it is). Not covered yet are mostly focus, drag and drop,
-`anchoredDraggable`, `basicMarquee` and Foundation 1.13's `styleable` and `style*` modifiers.
+The common layout, drawing, gesture, scrolling, focus and graphics modifiers are covered, with `anchoredDraggable`,
+`basicMarquee` and the shared-element and drag and drop modifiers (previews show one state and don't drag, so these
+leave the modifier as it is). Not covered yet are mostly window insets, handwriting, rotary input and Foundation
+1.13's `styleable` and `style*` modifiers.
 
 ### `remember*` functions
 

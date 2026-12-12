@@ -212,21 +212,23 @@ private fun Registry.graphicsModifiers() {
 }
 
 private fun Registry.selectionModifiers() {
-    member<Modifier>("selectable(selected, enabled, role, onClick)") { m, a ->
+    member<Modifier>("selectable(selected, enabled, role, interactionSource, onClick)") { m, a ->
         m.selectable(
             selected = a.boolean("selected", false),
             enabled = a.boolean("enabled", true),
             role = a.typedOrNull<Role>("role"),
             onClick = a.action("onClick"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    member<Modifier>("toggleable(value, enabled, role, onValueChange)") { m, a ->
+    member<Modifier>("toggleable(value, enabled, role, interactionSource, onValueChange)") { m, a ->
         val onValueChange = a.action1("onValueChange")
         m.toggleable(
             value = a.boolean("value", false),
             enabled = a.boolean("enabled", true),
             role = a.typedOrNull<Role>("role"),
             onValueChange = { value: Boolean -> onValueChange(value) },
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     member<Modifier>("selectableGroup") { m, _ -> m.selectableGroup() }

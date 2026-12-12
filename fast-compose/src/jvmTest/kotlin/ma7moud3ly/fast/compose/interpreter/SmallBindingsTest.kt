@@ -1,6 +1,11 @@
 package ma7moud3ly.fast.compose.interpreter
 
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import java.util.concurrent.Executors
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import ma7moud3ly.fast.compose.bindings.coil.CoilBindings
 import ma7moud3ly.fast.compose.bindings.foundation.FoundationBindings
 import ma7moud3ly.fast.compose.bindings.icons.IconBindings
@@ -620,5 +625,122 @@ class SmallBindingsTest {
         }
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("done"), logs)
+    }
+
+    @Test
+    fun timeScrollWithFramesBetweenEffects() {
+        // Like compose-cli: the scene's effects run on its own thread between frames, not during measure.
+        val code = """
+            @Composable
+            fun Screen() {
+                val time = rememberTimePickerState(initialHour = 9, initialMinute = 30, is24Hour = true)
+                Column {
+                    TimeScroll(state = time, shapes = TimePickerDefaults.shapes())
+                    TimeScroll(time, TimePickerDefaults.shapes(), { Text("Toggle") })
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it })
+        val executor = Executors.newSingleThreadExecutor()
+        val dispatcher = executor.asCoroutineDispatcher()
+        try {
+            runBlocking(dispatcher) {
+                val scene = ImageComposeScene(600, 800, Density(1f), dispatcher) { interpreter.Render(program.functions.single()) }
+                try {
+                    repeat(5) { frame ->
+                        scene.render(frame * 16_000_000L)
+                        delay(16)
+                    }
+                } finally {
+                    scene.close()
+                }
+            }
+        } finally {
+            dispatcher.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+    }
+
+    @Test
+    fun moreProjectSubclassesAndInteractionModifiers() {
+        val code = """
+            class Dot(private val color: Color) : Painter() {
+                override val intrinsicSize: Size get() = Size(20f, 20f)
+
+                override fun DrawScope.onDraw() {
+                    drawCircle(color)
+                    println("painted")
+                }
+            }
+
+            class Upper : VisualTransformation {
+                override fun filter(text: AnnotatedString): TransformedText =
+                    TransformedText(AnnotatedString(text.text.uppercase()), OffsetMapping.Identity)
+            }
+
+            class BelowAnchor : PopupPositionProvider {
+                override fun calculatePosition(
+                    anchorBounds: IntRect,
+                    windowSize: IntSize,
+                    layoutDirection: LayoutDirection,
+                    popupContentSize: IntSize,
+                ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.bottom)
+            }
+
+            object Corner : Alignment {
+                override fun align(size: IntSize, space: IntSize, layoutDirection: LayoutDirection): IntOffset =
+                    IntOffset(space.width - size.width, 0)
+            }
+
+            enum class Side { Start, End }
+
+            @Composable
+            fun Screen() {
+                Column {
+                    Image(painter = Dot(Color.Red), contentDescription = null)
+                    TextField(value = "abc", onValueChange = {}, visualTransformation = Upper())
+                    Box(Modifier.size(80.dp), contentAlignment = Corner) { Text("Corner") }
+                    Box {
+                        Text("Anchor")
+                        Popup(popupPositionProvider = BelowAnchor()) { Text("Popup") }
+                    }
+                    var focused by remember { mutableStateOf(false) }
+                    Box(
+                        Modifier.size(40.dp)
+                            .onFocusChanged { focused = it.isFocused }
+                            .onFocusEvent { }
+                            .focusProperties { canFocus = false }
+                            .focusTarget()
+                            .focusGroup()
+                            .focusRestorer(),
+                    )
+                    val anchors = DraggableAnchors {
+                        Side.Start at 0f
+                        Side.End at 100f
+                    }
+                    val drag = remember { AnchoredDraggableState(Side.End, anchors) }
+                    Box(Modifier.size(40.dp).anchoredDraggable(drag, Orientation.Horizontal))
+                    println(drag.currentValue.name + " " + anchors.positionOf(Side.End))
+                    Text("A long title that scrolls", Modifier.width(60.dp).basicMarquee(iterations = 2, spacing = MarqueeSpacing(8.dp)))
+                    Box(Modifier.size(40.dp).dragAndDropSource { null }.dragAndDropTarget(shouldStartDragAndDrop = { true }, target = drag))
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(400, 800) { interpreter.Render(program.functions.single { it.name == "Screen" }) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("End 100.0", "painted"), logs)
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import ma7moud3ly.fast.compose.interpreter.Registry
 
@@ -37,6 +38,16 @@ internal fun Registry.windows() {
         Popup(
             alignment = a.typed<Alignment>("alignment", Alignment.TopStart),
             offset = a.typed("offset", IntOffset(0, 0)),
+            onDismissRequest = a.actionOrNull("onDismissRequest"),
+            properties = a.typed("properties", PopupProperties()),
+        ) { content() }
+    }
+    composable("Popup(popupPositionProvider, onDismissRequest, properties, content)") { a ->
+        val content = a.content()
+        val provider = a.typedOrNull<PopupPositionProvider>("popupPositionProvider")
+            ?: return@composable a.report("Popup needs a popupPositionProvider")
+        Popup(
+            popupPositionProvider = provider,
             onDismissRequest = a.actionOrNull("onDismissRequest"),
             properties = a.typed("properties", PopupProperties()),
         ) { content() }

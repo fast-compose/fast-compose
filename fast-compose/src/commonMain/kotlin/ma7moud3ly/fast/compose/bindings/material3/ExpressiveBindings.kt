@@ -3,6 +3,7 @@
 package ma7moud3ly.fast.compose.bindings.material3
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -81,7 +82,7 @@ private object WideNavigationRailValues
 
 /** Parameters shared by `ToggleButton`, `ElevatedToggleButton`, `FilledTonalToggleButton` and `OutlinedToggleButton`. */
 private const val TOGGLE_BUTTON_PARAMS =
-    "(checked, onCheckedChange, modifier, buttonSize, enabled, icon, shapes, colors, elevation, border, contentPadding, content)"
+    "(checked, onCheckedChange, modifier, buttonSize, enabled, icon, shapes, colors, elevation, border, contentPadding, interactionSource, content)"
 
 /**
  * Material 3 Expressive: the expressive theme and motion scheme, short navigation bars and wide navigation rails,
@@ -126,7 +127,7 @@ private fun Registry.expressiveNavigation() {
             arrangement = a.typed("arrangement", ShortNavigationBarDefaults.arrangement),
         ) { content() }
     }
-    composable("ShortNavigationBarItem(selected, onClick, icon, label, modifier, enabled, iconPosition, colors)") { a ->
+    composable("ShortNavigationBarItem(selected, onClick, icon, label, modifier, enabled, iconPosition, colors, interactionSource)") { a ->
         ShortNavigationBarItem(
             selected = a.boolean("selected", false),
             onClick = a.action("onClick"),
@@ -136,6 +137,7 @@ private fun Registry.expressiveNavigation() {
             enabled = a.boolean("enabled", true),
             iconPosition = a.typed("iconPosition", NavigationItemIconPosition.Top),
             colors = a.typed("colors", ShortNavigationBarItemDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     value("ShortNavigationBarArrangement", ShortNavigationBarArrangement.Companion)
@@ -178,7 +180,7 @@ private fun Registry.expressiveNavigation() {
             contentPadding = a.typed<PaddingValues>("contentPadding", WideNavigationRailDefaults.ContentPadding),
         ) { content() }
     }
-    composable("WideNavigationRailItem(selected, onClick, icon, label, railExpanded, modifier, enabled, iconPosition, colors, *, indicatorPadding)") { a ->
+    composable("WideNavigationRailItem(selected, onClick, icon, label, railExpanded, modifier, enabled, iconPosition, colors, interactionSource, *, indicatorPadding)") { a ->
         val railExpanded = a.boolean("railExpanded", false)
         WideNavigationRailItem(
             selected = a.boolean("selected", false),
@@ -194,6 +196,7 @@ private fun Registry.expressiveNavigation() {
                 "indicatorPadding",
                 WideNavigationRailItemDefaults.indicatorPadding(railExpanded = railExpanded),
             ),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     value("WideNavigationRailItemDefaults", WideNavigationRailItemDefaults)
@@ -252,6 +255,7 @@ private fun Registry.toggleButtons() {
                 "contentPadding",
                 ToggleButtonDefaults.contentPaddingFor(size, hasStartIcon = icon != null),
             ),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("ElevatedToggleButton" + TOGGLE_BUTTON_PARAMS) { a ->
@@ -274,6 +278,7 @@ private fun Registry.toggleButtons() {
                 "contentPadding",
                 ElevatedToggleButtonDefaults.contentPaddingFor(size, hasStartIcon = icon != null),
             ),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("FilledTonalToggleButton" + TOGGLE_BUTTON_PARAMS) { a ->
@@ -296,6 +301,7 @@ private fun Registry.toggleButtons() {
                 "contentPadding",
                 FilledTonalToggleButtonDefaults.contentPaddingFor(size, hasStartIcon = icon != null),
             ),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("OutlinedToggleButton" + TOGGLE_BUTTON_PARAMS) { a ->
@@ -320,6 +326,7 @@ private fun Registry.toggleButtons() {
                 "contentPadding",
                 OutlinedToggleButtonDefaults.contentPaddingFor(size, hasStartIcon = icon != null),
             ),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     value("ToggleButtonDefaults", ToggleButtonDefaults)
@@ -399,13 +406,14 @@ private fun Registry.buttonGroups() {
         "ExpandedRatio" to ButtonGroupDefaults.ExpandedRatio,
         "HorizontalArrangement" to ButtonGroupDefaults.HorizontalArrangement,
     )
-    composableMember<ButtonGroupDefaults>("OverflowIndicator(menuState, modifier, enabled, shape, colors)") { _, a ->
+    composableMember<ButtonGroupDefaults>("OverflowIndicator(menuState, modifier, enabled, shape, colors, interactionSource)") { _, a ->
         ButtonGroupDefaults.OverflowIndicator(
             menuState = a.typedOrNull<ButtonGroupMenuState>("menuState") ?: remember { ButtonGroupMenuState() },
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             shape = a.typed<Shape>("shape", IconButtonDefaults.filledShape),
             colors = a.typed("colors", IconButtonDefaults.filledIconButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     composableMember<ButtonGroupDefaults>("connectedLeadingButtonShapes(shape, pressedShape, checkedShape)") { _, a ->
@@ -490,7 +498,7 @@ private fun Registry.expressiveFabs() {
     }
 
     // The content overloads come first: a call with `text` and `icon` doesn't fit them.
-    composable("MediumExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+    composable("MediumExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         MediumExtendedFloatingActionButton(
@@ -500,9 +508,10 @@ private fun Registry.expressiveFabs() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("MediumExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation)") { a ->
+    composable("MediumExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation, interactionSource)") { a ->
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         MediumExtendedFloatingActionButton(
             text = a.content("text"),
@@ -514,9 +523,10 @@ private fun Registry.expressiveFabs() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("LargeExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+    composable("LargeExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         LargeExtendedFloatingActionButton(
@@ -526,9 +536,10 @@ private fun Registry.expressiveFabs() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("LargeExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation)") { a ->
+    composable("LargeExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation, interactionSource)") { a ->
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         LargeExtendedFloatingActionButton(
             text = a.content("text"),
@@ -540,6 +551,7 @@ private fun Registry.expressiveFabs() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 }
@@ -711,7 +723,7 @@ private fun Registry.floatingToolbars() {
             fabContentColor = a.color("fabContentColor"),
         )
     }
-    composableMember<FloatingToolbarDefaults>("StandardFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, content)") { _, a ->
+    composableMember<FloatingToolbarDefaults>("StandardFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, interactionSource, content)") { _, a ->
         val content = a.content()
         val colors = FloatingToolbarDefaults.standardFloatingToolbarColors()
         FloatingToolbarDefaults.StandardFloatingActionButton(
@@ -720,9 +732,10 @@ private fun Registry.floatingToolbars() {
             shape = a.typed<Shape>("shape", FloatingActionButtonDefaults.shape),
             containerColor = a.color("containerColor", colors.fabContainerColor),
             contentColor = a.color("contentColor", colors.fabContentColor),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composableMember<FloatingToolbarDefaults>("VibrantFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, content)") { _, a ->
+    composableMember<FloatingToolbarDefaults>("VibrantFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, interactionSource, content)") { _, a ->
         val content = a.content()
         val colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()
         FloatingToolbarDefaults.VibrantFloatingActionButton(
@@ -731,6 +744,7 @@ private fun Registry.floatingToolbars() {
             shape = a.typed<Shape>("shape", FloatingActionButtonDefaults.shape),
             containerColor = a.color("containerColor", colors.fabContainerColor),
             contentColor = a.color("contentColor", colors.fabContentColor),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
 }

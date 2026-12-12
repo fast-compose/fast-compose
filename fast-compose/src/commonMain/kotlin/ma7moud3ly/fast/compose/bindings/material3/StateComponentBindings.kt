@@ -4,6 +4,7 @@ package ma7moud3ly.fast.compose.bindings.material3
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,7 +75,7 @@ private const val LIST_ITEM_PARAMS =
 
 /** Parameters shared by the clickable, selectable and checkable `ListItem` overloads, after [LIST_ITEM_PARAMS]. */
 private const val CLICKABLE_LIST_ITEM_PARAMS =
-    ", onLongClick, onLongClickLabel, shapes, colors, elevation, contentPadding, content)"
+    ", onLongClick, onLongClickLabel, shapes, colors, elevation, contentPadding, interactionSource, content)"
 
 /**
  * The state-based Material components: `TextField(state = …)` and `OutlinedTextField(state = …)`, `Slider`,
@@ -270,7 +271,7 @@ private fun Registry.stateSearchBars() {
     composableMember<SearchBarDefaults>(
         "InputField(textFieldState: TextFieldState, searchBarState, onSearch, modifier, enabled, readOnly, textStyle, " +
             "placeholder, leadingIcon, trailingIcon, prefix, suffix, inputTransformation, outputTransformation, " +
-            "scrollState, shape, colors, *, keyboardOptions, lineLimits)",
+            "scrollState, shape, colors, interactionSource, *, keyboardOptions, lineLimits)",
     ) { _, a ->
         val onSearch = a.action1("onSearch")
         SearchBarDefaults.InputField(
@@ -291,6 +292,7 @@ private fun Registry.stateSearchBars() {
             scrollState = a.typedOrNull<ScrollState>("scrollState") ?: rememberScrollState(),
             shape = a.typed<Shape>("shape", SearchBarDefaults.inputFieldShape),
             colors = a.typed("colors", SearchBarDefaults.inputFieldColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             keyboardOptions = a.typed("keyboardOptions", KeyboardOptions.Default),
             lineLimits = a.typed("lineLimits", TextFieldLineLimits.SingleLine),
         )
@@ -348,6 +350,7 @@ private fun Registry.contentListItems() {
             colors = a.typed("colors", ListItemDefaults.colors()),
             elevation = a.typed("elevation", ListItemDefaults.elevation()),
             contentPadding = a.typed<PaddingValues>("contentPadding", ListItemDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             content = a.content(),
         )
     }
@@ -368,6 +371,7 @@ private fun Registry.contentListItems() {
             colors = a.typed("colors", ListItemDefaults.colors()),
             elevation = a.typed("elevation", ListItemDefaults.elevation()),
             contentPadding = a.typed<PaddingValues>("contentPadding", ListItemDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             content = a.content(),
         )
     }
@@ -389,6 +393,7 @@ private fun Registry.contentListItems() {
             colors = a.typed("colors", ListItemDefaults.colors()),
             elevation = a.typed("elevation", ListItemDefaults.elevation()),
             contentPadding = a.typed<PaddingValues>("contentPadding", ListItemDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             content = a.content(),
         )
     }
@@ -397,7 +402,7 @@ private fun Registry.contentListItems() {
 private fun Registry.menuItems() {
     composable(
         "SelectableDropdownMenuItem(selected, onClick, text, shapes, modifier, leadingIcon, selectedLeadingIcon, " +
-            "trailingContent, supportingText, enabled, colors, horizontalArrangement, contentPadding)",
+            "trailingContent, supportingText, enabled, colors, horizontalArrangement, contentPadding, interactionSource)",
     ) { a ->
         SelectableDropdownMenuItem(
             selected = a.boolean("selected", false),
@@ -416,11 +421,12 @@ private fun Registry.menuItems() {
                 MenuDefaults.DropdownMenuItemHorizontalArrangement,
             ),
             contentPadding = a.typed<PaddingValues>("contentPadding", MenuDefaults.DropdownMenuSelectableItemContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     composable(
         "CheckableDropdownMenuItem(checked, onCheckedChange, text, shapes, modifier, leadingIcon, checkedLeadingIcon, " +
-            "trailingContent, supportingText, enabled, colors, horizontalArrangement, contentPadding)",
+            "trailingContent, supportingText, enabled, colors, horizontalArrangement, contentPadding, interactionSource)",
     ) { a ->
         val onCheckedChange = a.action1("onCheckedChange")
         CheckableDropdownMenuItem(
@@ -440,6 +446,7 @@ private fun Registry.menuItems() {
                 MenuDefaults.DropdownMenuItemHorizontalArrangement,
             ),
             contentPadding = a.typed<PaddingValues>("contentPadding", MenuDefaults.DropdownMenuSelectableItemContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     value("MenuDefaults", MenuDefaults)
