@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.bindings.foundation
 
+import androidx.compose.animation.core.StartOffset
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.InterpreterException
 import ma7moud3ly.fast.compose.interpreter.Registry
@@ -25,18 +26,25 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.AnnotatedString
@@ -49,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
 
 /** `Canvas`, `Modifier.drawBehind`, DrawScope drawing, geometry and infinite animations. */
@@ -109,7 +118,11 @@ private fun Registry.canvas() {
 }
 
 /** Brush passed by name or as the first argument (`drawCircle(brush, …)`), else null for the color overload. */
-private fun Args.brush(first: String): Brush? = this["brush"] as? Brush ?: this[first] as? Brush
+private fun Args.brush(first: String): Brush? = adapted(this["brush"]) as? Brush ?: adapted(this[first]) as? Brush
+
+private fun Args.colors(): List<Color> = typed<List<*>>("colors", emptyList<Color>()).filterIsInstance<Color>()
+
+private fun Args.colorStops(): List<Float>? = typedOrNull<List<*>>("colorStops")?.map { (it as? Number)?.toFloat() ?: 0f }
 
 private fun Args.style(): DrawStyle = typed<DrawStyle>("style", Fill)
 
@@ -120,6 +133,14 @@ private fun Args.blendMode(): BlendMode = typed("blendMode", DrawScope.DefaultBl
 private fun Registry.drawScope() {
     member<DrawScope>("size") { s, _ -> s.size }
     member<DrawScope>("center") { s, _ -> s.center }
+    member<DrawScope>("layoutDirection") { s, _ -> s.layoutDirection }
+    member<DrawScope>("drawOutline(outline, color, alpha, style, colorFilter, blendMode, *, brush)") { s, a ->
+        val outline = a.typedOrNull<Outline>("outline") ?: return@member a.report("drawOutline needs an Outline")
+        val alpha = a.float("alpha", 1f)
+        val brush = a.brush("color")
+        if (brush != null) s.drawOutline(outline, brush, alpha, a.style(), a.colorFilter(), a.blendMode())
+        else s.drawOutline(outline, a.color("color", Color.Black), alpha, a.style(), a.colorFilter(), a.blendMode())
+    }
     member<DrawScope>("drawCircle(color, radius, center, alpha, style, colorFilter, blendMode, *, brush)") { s, a ->
         val radius = a.float("radius", s.size.minDimension / 2f)
         val center = a.typed("center", s.center)
@@ -244,7 +265,18 @@ private fun Registry.geometry() {
         "height" to { it.height },
         "minDimension" to { it.minDimension },
         "maxDimension" to { it.maxDimension },
+        "center" to { it.center },
     )
+    type<Outline>("Outline")
+    member<Shape>("createOutline(size, layoutDirection, density)") { shape, a ->
+        shape.createOutline(a.typed("size", Size.Zero), a.typed("layoutDirection", LayoutDirection.Ltr), a.typed<Density>("density", Density(1f)))
+    }
+    function("LinearGradientShader(from, to, colors, colorStops, tileMode)") { a ->
+        LinearGradientShader(a.typed("from", Offset.Zero), a.typed("to", Offset.Zero), a.colors(), a.colorStops(), a.typed("tileMode", TileMode.Clamp))
+    }
+    function("RadialGradientShader(center, radius, colors, colorStops, tileMode)") { a ->
+        RadialGradientShader(a.typed("center", Offset.Zero), a.float("radius", 0f), a.colors(), a.colorStops(), a.typed("tileMode", TileMode.Clamp))
+    }
     member<Size>("times(operand)") { s, a -> s * a.float("operand", 1f) }
     member<Size>("div(operand)") { s, a -> s / a.float("operand", 1f) }
 
@@ -328,10 +360,11 @@ private fun Registry.infiniteAnimations() {
             easing = a.typed<Easing>("easing", FastOutSlowInEasing),
         )
     }
-    function("infiniteRepeatable(animation, repeatMode)") { a ->
+    function("infiniteRepeatable(animation, repeatMode, initialStartOffset)") { a ->
         infiniteRepeatable(
             animation = a.typed<DurationBasedAnimationSpec<*>>("animation", tween<Any?>()) as DurationBasedAnimationSpec<Any?>,
             repeatMode = a.typed("repeatMode", RepeatMode.Restart),
+            initialStartOffset = a.typed("initialStartOffset", StartOffset(0)),
         )
     }
     value("RepeatMode", RepeatModes)

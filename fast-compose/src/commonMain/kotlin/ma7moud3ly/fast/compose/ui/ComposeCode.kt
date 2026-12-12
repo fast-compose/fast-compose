@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import ma7moud3ly.fast.compose.interpreter.ParseCache
 import ma7moud3ly.fast.compose.interpreter.RuntimeError
 import ma7moud3ly.fast.compose.interpreter.SourceLoader
 import ma7moud3ly.fast.compose.interpreter.SourceProvider
@@ -45,7 +46,8 @@ public data class LogLine(
  *
  * With [sources], the code may use declarations from other files of a project: after each parse the files it reaches
  * through its imports and package are loaded into [dependencies]. [path] is the file's own path in that project.
- * Without [sources], imports are ignored and the code must declare everything it uses.
+ * Without [sources], imports are ignored and the code must declare everything it uses. Several codes of one project can
+ * share a [ParseCache], so each of its files is parsed once.
  */
 @Stable
 public class ComposeCode internal constructor(
@@ -53,6 +55,7 @@ public class ComposeCode internal constructor(
     private val scope: CoroutineScope,
     public val path: String? = null,
     sources: SourceProvider? = null,
+    parseCache: ParseCache? = null,
 ) {
 
     public var source: String by mutableStateOf(initialSource)
@@ -74,13 +77,13 @@ public class ComposeCode internal constructor(
     public var isLoading: Boolean by mutableStateOf(sources != null)
         private set
 
-    private val loader = sources?.let { SourceLoader(it) }
+    private val loader = sources?.let { SourceLoader(it, parseCache = parseCache ?: ParseCache()) }
     private var reloads by mutableStateOf(0)
     private var parsedText: String? = null
     private var parsed: Pair<Program, List<Diagnostic>>? = null
 
     /** `println` output and runtime errors of the running previews, oldest first. Errors are cleared when [program] changes. */
-    public val logs: SnapshotStateList<LogLine> = mutableStateListOf<LogLine>()
+    public val logs: SnapshotStateList<LogLine> = mutableStateListOf()
 
     /** Source lines with runtime errors since [program] last changed. */
     public var errorLines: Set<Int> by mutableStateOf(emptySet())
@@ -116,7 +119,13 @@ public class ComposeCode internal constructor(
      * Adds a log line after the current composition; a line equal to one of the recent lines is skipped.
      * Lines logged together, e.g. by `println` in a loop, are added in one batch.
      */
-    internal fun log(text: String, isError: Boolean = false, line: Int? = null, isWarning: Boolean = false, file: String? = null) {
+    internal fun log(
+        text: String,
+        isError: Boolean = false,
+        line: Int? = null,
+        isWarning: Boolean = false,
+        file: String? = null,
+    ) {
         val schedule = pendingLogs.isEmpty()
         pendingLogs += LogLine(text, isError, line, isWarning, file)
         if (pendingLogs.size > MAX_LINES) pendingLogs.removeAt(0)
@@ -126,7 +135,9 @@ public class ComposeCode internal constructor(
     private fun flushLogs() {
         val entries = pendingLogs.toList()
         pendingLogs.clear()
-        val newErrorLines = entries.mapNotNullTo(mutableSetOf()) { if (it.isError && it.file == null) it.line else null }
+        val newErrorLines = entries.mapNotNullTo(mutableSetOf()) { (val isError, val line, val file) ->
+            if (isError && file == null) line else null
+        }
         if (newErrorLines.isNotEmpty()) errorLines = errorLines + newErrorLines
         for (entry in entries) {
             if (entry in logs.takeLast(RECENT_LINES)) continue
@@ -135,8 +146,15 @@ public class ComposeCode internal constructor(
         if (logs.size > MAX_LINES) logs.removeRange(0, logs.size - MAX_LINES)
     }
 
-    internal fun logError(error: RuntimeError) =
-        log(error.toString(), isError = !error.isWarning, line = error.line, isWarning = error.isWarning, file = error.file)
+    /** Adds [error] to [logs], e.g. one a host's own [ma7moud3ly.fast.compose.interpreter.Interpreter] reported. */
+    public fun logError(error: RuntimeError): Unit =
+        log(
+            error.toString(),
+            isError = !error.isWarning,
+            line = error.line,
+            isWarning = error.isWarning,
+            file = error.file,
+        )
 
     /** Logs an exception thrown outside the interpreter, e.g. by a Compose component while measuring or drawing a preview. */
     public fun reportCrash(error: Throwable) {
@@ -145,37 +163,47 @@ public class ComposeCode internal constructor(
     }
 
     internal suspend fun parseChanges() {
-        snapshotFlow { source to reloads }.drop(if (loader == null) 1 else 0).collectLatest { (text, _) ->
-            val current = parsed.takeIf { text == parsedText } ?: run {
-                delay(PARSE_DELAY_MS.milliseconds)
-                val result = withContext(Dispatchers.Default) { KotlinParser.parse(text, path) }
-                parsedText = text
-                (result.program to result.diagnostics).also { parsed = it }
-            }
-            val (newProgram, errors) = current
-            diagnostics = errors
-            if (errors.any { it.severity == Diagnostic.Severity.ERROR }) {
-                isLoading = false
-                return@collectLatest
-            }
-            if (loader == null) return@collectLatest accept(newProgram, emptyList(), emptyList())
-            val loaded = withContext(Dispatchers.Default) { loader.load(newProgram) }
-            // Names missing in other files are listed under their file, not the previewed one.
-            val problems = loaded.missing.map {
-                LogLine(it.toString(), isWarning = true, file = it.file.takeIf { file -> file != path })
-            } +
-                loaded.diagnostics.flatMap { (file, fileErrors) ->
-                    fileErrors.map { LogLine("${file.substringAfterLast('/')}:${it.span.line}: ${it.message}", isError = true, line = it.span.line, file = file) }
+        snapshotFlow { source to reloads }
+            .drop(if (loader == null) 1 else 0)
+            .collectLatest { [text, _] ->
+                (val newProgram = first, val errors = second) = parsed.takeIf { text == parsedText } ?: run {
+                    delay(PARSE_DELAY_MS.milliseconds)
+                    (val program1 = program, val diagnostics1 = diagnostics) = withContext(Dispatchers.Default) {
+                        KotlinParser.parse(text, path)
+                    }
+                    parsedText = text
+                    (program1 to diagnostics1).also { parsed = it }
                 }
-            accept(newProgram, loaded.dependencies, problems)
-            isLoading = false
-        }
+                diagnostics = errors
+                if (errors.any { it.severity == Diagnostic.Severity.ERROR }) {
+                    isLoading = false
+                    return@collectLatest
+                }
+                if (loader == null) return@collectLatest accept(newProgram, emptyList(), emptyList())
+                val loaded = withContext(Dispatchers.Default) { loader.load(newProgram) }
+                // Names missing in other files are listed under their file, not the previewed one.
+                val problems = loaded.missing.map {
+                    LogLine(it.toString(), isWarning = true, file = it.file.takeIf { file -> file != path })
+                } +
+                    loaded.diagnostics.flatMap { [file, fileErrors] ->
+                        fileErrors.map { (val message, val span) ->
+                            LogLine(
+                                "${file.substringAfterLast('/')}:${span.line}: $message",
+                                isError = true,
+                                line = span.line,
+                                file = file,
+                            )
+                        }
+                    }
+                accept(newProgram, loaded.dependencies, problems)
+                isLoading = false
+            }
     }
 
     private fun accept(newProgram: Program, newDependencies: List<Program>, problems: List<LogLine>) {
         program = newProgram
         dependencies = newDependencies
-        logs.removeAll { it.isError || it.isWarning }
+        logs.removeAll { (val isError, val isWarning) -> isError || isWarning }
         logs += problems
         errorLines = emptySet()
     }
@@ -189,12 +217,18 @@ public class ComposeCode internal constructor(
 
 /**
  * Remembers a [ComposeCode] for [initialSource] and keeps it parsed as it changes. Pass [sources] to let the code use
- * declarations from other files of a project, and [path] to identify its own file there.
+ * declarations from other files of a project, and [path] to identify its own file there. Pass the same [parseCache] to
+ * the codes of one project, e.g. all its previews, to parse each of its files once.
  */
 @Composable
-public fun rememberComposeCode(initialSource: String, path: String? = null, sources: SourceProvider? = null): ComposeCode {
+public fun rememberComposeCode(
+    initialSource: String,
+    path: String? = null,
+    sources: SourceProvider? = null,
+    parseCache: ParseCache? = null,
+): ComposeCode {
     val scope = rememberCoroutineScope()
-    val code = remember { ComposeCode(initialSource, scope, path, sources) }
+    val code = remember { ComposeCode(initialSource, scope, path, sources, parseCache) }
     LaunchedEffect(code) { code.parseChanges() }
     return code
 }

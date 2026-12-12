@@ -60,6 +60,7 @@ internal class Builtins(private val interpreter: Interpreter) {
 
     fun globalValue(name: String): Any = when (name) {
         "PI" -> PI
+        "TAU" -> 2 * PI
         "E" -> E
         "Unit" -> Unit
         // For their constants, e.g. `Float.NaN` and `Int.MAX_VALUE`.
@@ -88,6 +89,8 @@ internal class Builtins(private val interpreter: Interpreter) {
             "mutableMapOf" -> a.associate { pairOf(it) }.toMutableMap()
             "emptyMap" -> emptyMap<Any?, Any?>()
             "Pair" -> Pair(a[0], a[1])
+            // Kotlin 2.5's experimental `ifOrNull(condition) { … }`.
+            "ifOrNull" -> if (a[0] == true) call(args.fn()) else null
             "List" -> List(int(a[0])) { call(args.fn(), it) }
             "MutableList" -> MutableList(int(a[0])) { call(args.fn(), it) }
             "println", "print" -> interpreter.log(a.firstOrNull()?.let { str(it) } ?: "")
@@ -359,6 +362,9 @@ internal class Builtins(private val interpreter: Interpreter) {
                 "and" -> receiver and (a[0] as Boolean)
                 "or" -> receiver or (a[0] as Boolean)
                 "xor" -> receiver xor (a[0] as Boolean)
+                // Kotlin 2.5's experimental `onTrue { … }` and `onFalse { … }` return the Boolean.
+                "onTrue" -> receiver.also { if (it) call(args.fn()) }
+                "onFalse" -> receiver.also { if (!it) call(args.fn()) }
                 else -> Unresolved
             }
 
@@ -422,6 +428,8 @@ internal class Builtins(private val interpreter: Interpreter) {
             } else {
                 s.removeSurrounding(str(a[0]))
             }
+            "trimIndent" -> s.trimIndent()
+            "trimMargin" -> s.trimMargin(str(a.getOrNull(0) ?: args.named["marginPrefix"] ?: "|"))
             "trimStart" -> s.trimStart()
             "trimEnd" -> s.trimEnd()
             "substring" -> if (a.size > 1) s.substring(

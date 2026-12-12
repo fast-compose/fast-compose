@@ -105,7 +105,7 @@ public class UrlResources(
         /** `values`, then `values-pt` and `values-pt-rBR` for locale `pt-BR`. */
         fun stringFolders(locale: String?): List<String> {
             if (locale == null) return listOf("values")
-            val (language, region) = ResourceFolder.parseLocale(locale)
+            val [language, region] = ResourceFolder.parseLocale(locale)
             return listOfNotNull("values", "values-$language", region?.let { "values-$language-r$it" })
         }
     }

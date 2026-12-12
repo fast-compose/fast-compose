@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.rememberScrollableState
@@ -51,6 +52,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.draw.blur
@@ -68,6 +70,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -192,8 +195,12 @@ private fun Registry.graphicsModifiers() {
     }
     value("TransformOrigin", TransformOrigin.Companion)
     constants<TransformOrigin.Companion>("Center" to TransformOrigin.Center)
-    member<Modifier>("blur(radius: Dp)") { m, a -> m.blur(a.dp("radius", 0.dp)) }
-    member<Modifier>("blur(radiusX, radiusY)") { m, a -> m.blur(a.dp("radiusX", 0.dp), a.dp("radiusY", 0.dp)) }
+    member<Modifier>("blur(radius: Dp, edgeTreatment)") { m, a ->
+        m.blur(a.dp("radius", 0.dp), a.typed("edgeTreatment", BlurredEdgeTreatment.Rectangle))
+    }
+    member<Modifier>("blur(radiusX, radiusY, edgeTreatment)") { m, a ->
+        m.blur(a.dp("radiusX", 0.dp), a.dp("radiusY", 0.dp), a.typed("edgeTreatment", BlurredEdgeTreatment.Rectangle))
+    }
     member<Modifier>("paint(painter, sizeToIntrinsics, alignment, contentScale, alpha, colorFilter)") { m, a ->
         val painter = a.typedOrNull<Painter>("painter")
         if (painter == null) {
@@ -212,21 +219,23 @@ private fun Registry.graphicsModifiers() {
 }
 
 private fun Registry.selectionModifiers() {
-    member<Modifier>("selectable(selected, enabled, role, onClick)") { m, a ->
+    member<Modifier>("selectable(selected, enabled, role, interactionSource, onClick)") { m, a ->
         m.selectable(
             selected = a.boolean("selected", false),
             enabled = a.boolean("enabled", true),
             role = a.typedOrNull<Role>("role"),
             onClick = a.action("onClick"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    member<Modifier>("toggleable(value, enabled, role, onValueChange)") { m, a ->
+    member<Modifier>("toggleable(value, enabled, role, interactionSource, onValueChange)") { m, a ->
         val onValueChange = a.action1("onValueChange")
         m.toggleable(
             value = a.boolean("value", false),
             enabled = a.boolean("enabled", true),
             role = a.typedOrNull<Role>("role"),
             onValueChange = { value: Boolean -> onValueChange(value) },
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     member<Modifier>("selectableGroup") { m, _ -> m.selectableGroup() }
@@ -266,7 +275,9 @@ private fun Registry.windowInsets() {
     member<Modifier>("safeDrawingPadding") { m, _ -> m.safeDrawingPadding() }
     member<Modifier>("safeContentPadding") { m, _ -> m.safeContentPadding() }
     member<Modifier>("imePadding") { m, _ -> m.imePadding() }
-    member<Modifier>("nestedScroll(connection)") { m, a -> a.typedOrNull<NestedScrollConnection>("connection")?.let { m.nestedScroll(it) } ?: m }
+    member<Modifier>("nestedScroll(connection, dispatcher)") { m, a ->
+        a.typedOrNull<NestedScrollConnection>("connection")?.let { m.nestedScroll(it, a.typedOrNull<NestedScrollDispatcher>("dispatcher")) } ?: m
+    }
 }
 
 private fun Registry.drawModifiers() {
@@ -318,7 +329,7 @@ private fun Registry.interaction() {
         val consume = a.function1("consumeScrollDelta")
         rememberScrollableState { delta -> (consume(delta) as? Number)?.toFloat() ?: 0f }
     }
-    member<Modifier>("scrollable(state, orientation, enabled, reverseDirection)") { m, a ->
+    member<Modifier>("scrollable(state, orientation, enabled, reverseDirection, flingBehavior, interactionSource)") { m, a ->
         val state = a.typedOrNull<ScrollableState>("state")
         if (state == null) {
             m.also { a.report("scrollable() needs a ScrollableState, e.g. rememberScrollableState { it }") }
@@ -328,6 +339,8 @@ private fun Registry.interaction() {
                 orientation = a.typed("orientation", Orientation.Vertical),
                 enabled = a.boolean("enabled", true),
                 reverseDirection = a.boolean("reverseDirection", false),
+                flingBehavior = a.typedOrNull<FlingBehavior>("flingBehavior"),
+                interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             )
         }
     }

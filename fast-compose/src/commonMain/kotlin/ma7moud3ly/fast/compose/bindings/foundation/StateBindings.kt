@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Dark mode of the preview, e.g. from `@Preview(uiMode = UI_MODE_NIGHT_YES)`; `isSystemInDarkTheme()` returns it when set. */
-public val LocalPreviewDarkTheme: ProvidableCompositionLocal<Boolean?> = staticCompositionLocalOf<Boolean?> { null }
+public val LocalPreviewDarkTheme: ProvidableCompositionLocal<Boolean?> = staticCompositionLocalOf { null }
 
 /** Saveable and specialized state, dark theme, platform locals and flows. */
 internal fun Registry.stateExtras() {
@@ -39,7 +39,7 @@ internal fun Registry.stateExtras() {
         remember(a.varargs("inputs")) { init() }
     }
     function("mutableStateMapOf(vararg pairs)") { a ->
-        mutableStateMapOf<Any?, Any?>().apply { a.varargs("pairs").filterIsInstance<Pair<*, *>>().forEach { (key, value) -> put(key, value) } }
+        mutableStateMapOf<Any?, Any?>().apply { a.varargs("pairs").filterIsInstance<Pair<*, *>>().forEach { [key, value] -> put(key, value) } }
     }
     member<Collection<*>>("toMutableStateList()") { items, _ -> items.toMutableStateList() }
     member<Iterable<*>>("toMutableStateMap()") { pairs, _ ->

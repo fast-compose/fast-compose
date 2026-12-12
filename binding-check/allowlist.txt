@@ -10,3 +10,74 @@ Font(resId, weight, style, *, resource): unknown parameter 'resource'
 pluralStringResource(id, count, vararg formatArgs, *, resource, quantity): unknown parameter 'resource'
 pluralStringResource(id, count, vararg formatArgs, *, resource, quantity): unknown parameter 'quantity'
 stringArrayResource(id, *, resource): unknown parameter 'resource'
+
+# Android's downloadable fonts (`ui-text-google-fonts`) aren't in the API files.
+Font(googleFont: GoogleFont, fontProvider, weight, style): missing required parameter 'fileDescriptor'
+Font(googleFont: GoogleFont, fontProvider, weight, style): unknown parameter 'fontProvider'
+Font(googleFont: GoogleFont, fontProvider, weight, style): unknown parameter 'googleFont'
+
+# The shipped Material 3 1.13.0 has an older, composable carouselParallaxScrollEffect that takes a state.
+Modifier.carouselParallaxScrollEffect(index, state, shape, border): unknown parameter 'state'. Did you mean 'shape'?
+Modifier.carouselParallaxScrollEffect(index, state, shape, border): missing required parameter 'layoutInfoProvider'
+
+# `FlexBoxConfig { … }` and `FlexConfig { … }` build a config from a lambda, like Kotlin's fun interface constructors.
+FlexBoxConfig(configure): unknown parameter 'configure'. Did you mean 'configs'?
+FlexConfig(configure): unknown parameter 'configure'. Did you mean 'configs'?
+
+# Deprecated overloads that preview code still calls; the bindings keep them on purpose.
+BasicTextField(value, onValueChange, modifier, enabled, readOnly, textStyle, decorationBox, *, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, visualTransformation, onTextLayout, interactionSource, cursorBrush): matches a deprecated Compose function
+CircularProgressIndicator(progress, modifier, color, strokeWidth, trackColor, strokeCap): matches a deprecated Compose function
+InputTransformation.maxLength(maxLength): matches a deprecated Compose function
+LinearProgressIndicator(progress, modifier, color, trackColor, strokeCap): matches a deprecated Compose function
+ListItem(headlineContent, modifier, overlineContent, supportingContent, leadingContent, trailingContent, colors, tonalElevation, shadowElevation): matches a deprecated Compose function
+OffsetMapping.originalToTransformed(offset): matches a deprecated Compose function
+OffsetMapping.transformedToOriginal(offset): matches a deprecated Compose function
+OutlinedTextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, interactionSource, *, shape, colors): matches a deprecated Compose function
+PasswordVisualTransformation(mask): matches a deprecated Compose function
+RangeSlider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors): matches a deprecated Compose function
+ScrollableTabRow(selectedTabIndex, modifier, containerColor, contentColor, edgePadding, indicator, divider, tabs): matches a deprecated Compose function
+SearchBar(inputField, expanded, onExpandedChange, modifier, shape, colors, tonalElevation, shadowElevation, windowInsets, content): matches a deprecated Compose function
+SearchBarDefaults.InputField(query, onQueryChange, onSearch, expanded, onExpandedChange, modifier, enabled, placeholder, leadingIcon, trailingIcon, colors, interactionSource): matches a deprecated Compose function
+Slider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors, interactionSource): matches a deprecated Compose function
+TabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs): matches a deprecated Compose function
+TextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, interactionSource, *, shape, colors): matches a deprecated Compose function
+TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor): matches a deprecated Compose function
+TransformedText(text, offsetMapping): matches a deprecated Compose function
+rememberModalBottomSheetState(skipPartiallyExpanded, confirmValueChange): matches a deprecated Compose function
+rememberStandardBottomSheetState(initialValue, confirmValueChange, skipHiddenState): matches a deprecated Compose function
+rememberSwipeToDismissBoxState(initialValue, confirmValueChange, positionalThreshold): matches a deprecated Compose function
+
+# The binding takes `reverseDirection` by name, which picks the overload that has it.
+Modifier.anchoredDraggable(state, orientation, enabled, interactionSource, overscrollEffect, flingBehavior, *, reverseDirection): positional parameters skip 'reverseDirection'
+
+# The shipped Material 3 1.13.0 parallax effect takes a state, not a layoutInfoProvider (see above).
+Modifier.carouselParallaxScrollEffect(index, state, shape, border): positional parameters skip 'layoutInfoProvider'
+
+# `AnnotatedString(text)` builds plain text; annotations come from `buildAnnotatedString`.
+AnnotatedString(text): missing optional parameters: annotations
+
+# A preview collects flows once; the coroutine context and mutation policy change nothing.
+Flow.collectAsState(initial): missing optional parameters: context, mutationPolicy
+
+# Previews load fonts from files, not from a Google Fonts provider or Android loading strategies.
+Font(googleFont: GoogleFont, fontProvider, weight, style): missing optional parameters: variationSettings
+Font(googleFont: GoogleFont, fontProvider, weight, style): positional parameters skip 'fileDescriptor'
+Font(resId, weight, style, *, resource): missing optional parameters: loadingStrategy
+
+# The newest graphicsLayer parameters (render effects, outsets) aren't bound; the block form takes them all.
+Modifier.graphicsLayer(scaleX, scaleY, alpha, translationX, translationY, shadowElevation, rotationX, rotationY, rotationZ, cameraDistance, transformOrigin, shape, clip): missing optional parameters: renderEffect, ambientShadowColor, spotShadowColor, compositingStrategy, blendMode, colorFilter, outsets
+
+# The state-based text fields' content padding default is internal to Material 3, so these are left at their defaults.
+OutlinedSecureTextField(state: TextFieldState, modifier, enabled, textStyle, *, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, inputTransformation, textObfuscationMode, textObfuscationCharacter, keyboardOptions, onKeyboardAction, shape, colors): missing optional parameters: labelPosition, onTextLayout, contentPadding, interactionSource
+OutlinedTextField(state: TextFieldState, modifier, enabled, readOnly, textStyle, *, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, inputTransformation, outputTransformation, keyboardOptions, onKeyboardAction, lineLimits, scrollState, shape, colors): missing optional parameters: labelPosition, onTextLayout, contentPadding, interactionSource
+SecureTextField(state: TextFieldState, modifier, enabled, textStyle, *, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, inputTransformation, textObfuscationMode, textObfuscationCharacter, keyboardOptions, onKeyboardAction, shape, colors): missing optional parameters: labelPosition, onTextLayout, contentPadding, interactionSource
+TextField(state: TextFieldState, modifier, enabled, readOnly, textStyle, *, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, inputTransformation, outputTransformation, keyboardOptions, onKeyboardAction, lineLimits, scrollState, shape, colors): missing optional parameters: labelPosition, onTextLayout, contentPadding, interactionSource
+
+# The shipped Material 3 1.13.0 ScrollField doesn't have these parameters.
+ScrollField(state, contentDescription, modifier, enabled, colors, fieldAccessibilityDescription, interactionSource, field): missing optional parameters: selectionAnimationSpec, flingBehavior
+
+# TextMeasurer.measure's defaults are internal to the measurer.
+TextMeasurer.measure(text, style, overflow, softWrap, maxLines): missing optional parameters: constraints, layoutDirection, density, fontFamilyResolver, skipCache, defaultLocaleList
+
+# The shipped Material 3 1.13.0 Shapes constructor has no full or none shape (they're CircleShape and RectangleShape).
+Shapes(extraSmall, small, medium, large, extraLarge, largeIncreased, extraLargeIncreased, extraExtraLarge): missing optional parameters: full, none

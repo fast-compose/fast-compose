@@ -1,4 +1,12 @@
 package ma7moud3ly.fast.compose.bindings.foundation
+import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.LazyListDefaults
+import androidx.compose.foundation.lazy.grid.LazyGridDefaults
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.runtime.SnapshotMutationPolicy
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.BindingPack
 import ma7moud3ly.fast.compose.interpreter.InterpreterException
@@ -64,6 +72,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -130,6 +139,7 @@ import androidx.compose.ui.zIndex
  */
 public object FoundationBindings : BindingPack {
     override fun install(registry: Registry): Unit = with(registry) {
+        registerGraphicsBackend()
         types()
         layouts()
         basicText()
@@ -137,6 +147,11 @@ public object FoundationBindings : BindingPack {
         stateExtras()
         modifiers()
         modifierExtras()
+        foundation113()
+        foundation113Layouts()
+        projectSubclasses()
+        interactionModifiers()
+        unicode()
         values()
         drawing()
         effects()
@@ -164,6 +179,7 @@ private fun Registry.types() {
     type<TextUnit>("TextUnit")
     type<Color>("Color")
     type<Shape>("Shape")
+    type<Brush>("Brush")
     type<FontWeight>("FontWeight")
     type<TextStyle>("TextStyle")
     type<TextAlign>("TextAlign")
@@ -201,30 +217,38 @@ private fun Registry.layouts() {
         ) { content() }
     }
     composable("Spacer(modifier)") { a -> Spacer(a.modifier()) }
-    composable("LazyColumn(modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalAlignment, userScrollEnabled, content)") { a ->
+    composable("LazyColumn(modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalAlignment, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyListScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyListState())
         LazyColumn(
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyListState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             verticalArrangement = a.typed<Arrangement.Vertical>("verticalArrangement", if (reverseLayout) Arrangement.Bottom else Arrangement.Top),
             horizontalAlignment = a.typed<Alignment.Horizontal>("horizontalAlignment", Alignment.Start),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyListDefaults.cacheWindow(state)),
         ) { content() }
     }
-    composable("LazyRow(modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalAlignment, userScrollEnabled, content)") { a ->
+    composable("LazyRow(modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalAlignment, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyListScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyListState())
         LazyRow(
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyListState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", if (reverseLayout) Arrangement.End else Arrangement.Start),
             verticalAlignment = a.typed<Alignment.Vertical>("verticalAlignment", Alignment.Top),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyListDefaults.cacheWindow(state)),
         ) { content() }
     }
     member<LazyListScope>("item(key, contentType, content)") { scope, a ->
@@ -233,7 +257,7 @@ private fun Registry.layouts() {
     }
     member<LazyListScope>("items(items, key, contentType, itemContent, *, count)") { scope, a ->
         val content = a.scopedContent1<LazyItemScope>("itemContent")
-        when (val items = a["items"] ?: a["count"]) {
+        when (val items = a.itemList() ?: a["items"] ?: a["count"]) {
             is Int -> scope.items(items, a.itemFunction("key", null)?.keys(), a.itemFunction("contentType", null) ?: { null }) { content(it) }
             is List<*> -> scope.items(items.size, a.itemFunction("key", items)?.keys(), a.itemFunction("contentType", items) ?: { null }) { content(items[it]) }
             // A count from an unbound API, e.g. paging data, shows no items, like a loop over a stand-in.
@@ -292,8 +316,15 @@ private fun Registry.state() {
         val calculation = a.calculation()
         remember(a.varargs("keys")) { calculation() }
     }
-    composable("rememberScrollState") { rememberScrollState() }
-    function("mutableStateOf(value)") { a -> mutableStateOf(a["value"]) }
+    // A preview doesn't move content between places, so the lambda runs as it is.
+    function("movableContentOf(content)") { a -> a.lambda("content") }
+    function("movableContentWithReceiverOf(content)") { a -> a.lambda("content") }
+    composable("rememberScrollState(initial)") { a -> rememberScrollState(a.int("initial", 0)) }
+    function("mutableStateOf(value, policy)") { a ->
+        @Suppress("UNCHECKED_CAST")
+        val policy = a.typedOrNull<SnapshotMutationPolicy<*>>("policy") as SnapshotMutationPolicy<Any?>?
+        if (policy != null) mutableStateOf(a["value"], policy) else mutableStateOf(a["value"])
+    }
     function("mutableIntStateOf(value)") { a -> mutableIntStateOf(a.int("value", 0)) }
     function("mutableFloatStateOf(value)") { a -> mutableFloatStateOf(a.float("value", 0f)) }
     properties<LazyGridState>(
@@ -348,12 +379,15 @@ private fun Registry.modifiers() {
     }
     // `background(color, shape)` and `background(brush, shape, alpha)` share one binding; the first argument decides.
     member<Modifier>("background(color, shape, *, brush, alpha)") { m, a ->
-        val brush = a["brush"] as? Brush ?: a["color"] as? Brush
+        val brush = a.adapted(a["brush"]) as? Brush ?: a.adapted(a["color"]) as? Brush
         val shape = a.typed("shape", RectangleShape)
         if (brush != null) m.background(brush, shape, a.float("alpha", 1f)) else m.background(a.color("color"), shape)
     }
     member<Modifier>("border(width: Dp, color: Color, shape)") { m, a ->
         m.border(a.dp("width", 1.dp), a.color("color", Color.Black), a.typed("shape", RectangleShape))
+    }
+    member<Modifier>("border(width: Dp, brush: Brush, shape)") { m, a ->
+        m.border(a.dp("width", 1.dp), a.typed<Brush>("brush", SolidColor(Color.Black)), a.typed("shape", RectangleShape))
     }
     member<Modifier>("border(border: BorderStroke, shape)") { m, a ->
         m.border(a.typed("border", BorderStroke(1.dp, Color.Black)), a.typed("shape", RectangleShape))
@@ -368,22 +402,33 @@ private fun Registry.modifiers() {
     properties<BorderStroke>("width" to { it.width }, "brush" to { it.brush })
     member<Modifier>("clip(shape)") { m, a -> m.clip(a.typed("shape", RectangleShape)) }
     member<Modifier>("alpha(alpha)") { m, a -> m.alpha(a.float("alpha", 1f)) }
-    member<Modifier>("clickable(enabled, onClickLabel, role, onClick)") { m, a ->
+    member<Modifier>("clickable(enabled, onClickLabel, role, interactionSource, onClick)") { m, a ->
         m.clickable(
             enabled = a.boolean("enabled", true),
             onClickLabel = a.stringOrNull("onClickLabel"),
             role = a.typedOrNull<Role>("role"),
             onClick = a.action("onClick"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    member<Modifier>("verticalScroll(state, enabled, *, reverseScrolling)") { m, a ->
+    member<Modifier>("verticalScroll(state, enabled, flingBehavior, reverseScrolling)") { m, a ->
         a.typedOrNull<ScrollState>("state")?.let {
-            m.verticalScroll(it, enabled = a.boolean("enabled", true), reverseScrolling = a.boolean("reverseScrolling", false))
+            m.verticalScroll(
+                it,
+                enabled = a.boolean("enabled", true),
+                flingBehavior = a.typedOrNull<FlingBehavior>("flingBehavior"),
+                reverseScrolling = a.boolean("reverseScrolling", false),
+            )
         } ?: m
     }
-    member<Modifier>("horizontalScroll(state, enabled, *, reverseScrolling)") { m, a ->
+    member<Modifier>("horizontalScroll(state, enabled, flingBehavior, reverseScrolling)") { m, a ->
         a.typedOrNull<ScrollState>("state")?.let {
-            m.horizontalScroll(it, enabled = a.boolean("enabled", true), reverseScrolling = a.boolean("reverseScrolling", false))
+            m.horizontalScroll(
+                it,
+                enabled = a.boolean("enabled", true),
+                flingBehavior = a.typedOrNull<FlingBehavior>("flingBehavior"),
+                reverseScrolling = a.boolean("reverseScrolling", false),
+            )
         } ?: m
     }
     member<Modifier>("weight(weight, fill)") { m, a ->
@@ -418,17 +463,24 @@ private fun Registry.modifiers() {
     member<Modifier>("aspectRatio(ratio, matchHeightConstraintsFirst)") { m, a ->
         m.aspectRatio(a.float("ratio", 1f), a.boolean("matchHeightConstraintsFirst", false))
     }
-    member<Modifier>("wrapContentSize") { m, _ -> m.wrapContentSize() }
-    member<Modifier>("wrapContentWidth") { m, _ -> m.wrapContentWidth() }
-    member<Modifier>("wrapContentHeight") { m, _ -> m.wrapContentHeight() }
+    member<Modifier>("wrapContentSize(align, unbounded)") { m, a ->
+        m.wrapContentSize(a.typed<Alignment>("align", Alignment.Center), a.boolean("unbounded", false))
+    }
+    member<Modifier>("wrapContentWidth(align, unbounded)") { m, a ->
+        m.wrapContentWidth(a.typed<Alignment.Horizontal>("align", Alignment.CenterHorizontally), a.boolean("unbounded", false))
+    }
+    member<Modifier>("wrapContentHeight(align, unbounded)") { m, a ->
+        m.wrapContentHeight(a.typed<Alignment.Vertical>("align", Alignment.CenterVertically), a.boolean("unbounded", false))
+    }
     member<Modifier>("rotate(degrees)") { m, a -> m.rotate(a.float("degrees", 0f)) }
     member<Modifier>("scale(scale)") { m, a -> m.scale(a.float("scale", 1f)) }
     member<Modifier>("zIndex(zIndex)") { m, a -> m.zIndex(a.float("zIndex", 0f)) }
     member<Modifier>("requiredSize(size)") { m, a -> m.requiredSize(a.dp("size")) }
     member<Modifier>("defaultMinSize(minWidth, minHeight)") { m, a -> m.defaultMinSize(a.dp("minWidth"), a.dp("minHeight")) }
-    // A modifier the preview can't build, e.g. a custom `ModifierNodeElement`, is left out with a warning.
+    // A modifier the preview can't build is left out with a warning. A project `ModifierNodeElement` runs through
+    // its adapter (`ProjectSubclasses.kt`).
     member<Modifier>("then(other)") { m, a ->
-        when (val other = a["other"]) {
+        when (val other = a.adapted(a["other"])) {
             is Modifier -> m.then(other)
             else -> m.also { if (other != null && !a.isStandIn("other")) a.warn("Modifier.then(${other::class.simpleName}) is not supported in previews; it is left out") }
         }
@@ -479,7 +531,9 @@ private fun Registry.values() {
         "Yellow" to Color.Yellow, "Cyan" to Color.Cyan, "Magenta" to Color.Magenta,
         "Transparent" to Color.Transparent, "Unspecified" to Color.Unspecified,
     )
-    member<Color>("copy(alpha)") { c, a -> c.copy(alpha = a.float("alpha", c.alpha)) }
+    member<Color>("copy(alpha, red, green, blue)") { c, a ->
+        c.copy(alpha = a.float("alpha", c.alpha), red = a.float("red", c.red), green = a.float("green", c.green), blue = a.float("blue", c.blue))
+    }
 
     value("FontWeight", FontWeight.Companion)
     constants<FontWeight.Companion>(
@@ -521,12 +575,33 @@ private fun Registry.values() {
 
     value("CircleShape", CircleShape)
     value("RectangleShape", RectangleShape)
+    // `size` takes a Dp, a Float in pixels, an Int percent or a CornerSize, like the Compose overloads.
     function("RoundedCornerShape(size)") { a ->
         when (val size = a["size"]) {
             is Int -> RoundedCornerShape(size)
+            is Float -> RoundedCornerShape(size)
+            is CornerSize -> RoundedCornerShape(size)
             else -> RoundedCornerShape(a.dp("size", 0.dp))
         }
     }
+    function("RoundedCornerShape(percent)") { a -> RoundedCornerShape(a.int("percent", 0)) }
+    function("RoundedCornerShape(corner)") { a -> RoundedCornerShape(a.typed<CornerSize>("corner", CornerSize(0.dp))) }
+    function("RoundedCornerShape(topStartPercent, topEndPercent, bottomEndPercent, bottomStartPercent)") { a ->
+        RoundedCornerShape(
+            topStartPercent = a.int("topStartPercent", 0), topEndPercent = a.int("topEndPercent", 0),
+            bottomEndPercent = a.int("bottomEndPercent", 0), bottomStartPercent = a.int("bottomStartPercent", 0),
+        )
+    }
+    type<CornerSize>("CornerSize")
+    // `size` takes a Dp, a Float in pixels, or an Int percent, like the Compose overloads.
+    function("CornerSize(size)") { a ->
+        when (val size = a["size"]) {
+            is Int -> CornerSize(size)
+            is Float -> CornerSize(size)
+            else -> CornerSize(a.dp("size", 0.dp))
+        }
+    }
+    function("CornerSize(percent)") { a -> CornerSize(a.int("percent", 0)) }
     function("RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)") { a ->
         RoundedCornerShape(
             topStart = a.dp("topStart", 0.dp), topEnd = a.dp("topEnd", 0.dp),
@@ -737,6 +812,15 @@ internal fun Registry.animation() {
  * Lazy item key or content type lambda, called with the item of [items] at an index, or with the index when there is
  * no list. Null when it was not passed.
  */
+/** The `items` argument of lazy `items(…)` as a list: a list, set, other collection, array or sequence; null otherwise. */
+internal fun Args.itemList(name: String = "items"): List<*>? = when (val value = this[name]) {
+    is List<*> -> value
+    is Iterable<*> -> value.toList()
+    is Array<*> -> value.toList()
+    is Sequence<*> -> value.toList()
+    else -> null
+}
+
 internal fun Args.itemFunction(name: String, items: List<*>?): ((Int) -> Any?)? {
     if (lambda(name) == null) return null
     val fn = function1(name)
@@ -766,32 +850,40 @@ internal fun Registry.grids() {
     value("GridCells", GridCellsFactory)
     member<GridCellsFactory>("Fixed(count)") { _, a -> GridCells.Fixed(a.int("count", 1).coerceAtLeast(1)) }
     member<GridCellsFactory>("Adaptive(minSize)") { _, a -> GridCells.Adaptive(a.dp("minSize", 100.dp)) }
-    composable("LazyVerticalGrid(columns, modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalArrangement, userScrollEnabled, content)") { a ->
+    composable("LazyVerticalGrid(columns, modifier, state, contentPadding, reverseLayout, verticalArrangement, horizontalArrangement, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyGridScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyGridState())
         LazyVerticalGrid(
             columns = a.typed<GridCells>("columns", GridCells.Fixed(2)),
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyGridState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             verticalArrangement = a.typed<Arrangement.Vertical>("verticalArrangement", if (reverseLayout) Arrangement.Bottom else Arrangement.Top),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", Arrangement.Start),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyGridDefaults.cacheWindow(state)),
         ) { content() }
     }
-    composable("LazyHorizontalGrid(rows, modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalArrangement, userScrollEnabled, content)") { a ->
+    composable("LazyHorizontalGrid(rows, modifier, state, contentPadding, reverseLayout, horizontalArrangement, verticalArrangement, flingBehavior, userScrollEnabled, overscrollEffect, cacheWindow, content)") { a ->
         val content = a.scopedAction<LazyGridScope>()
         val reverseLayout = a.boolean("reverseLayout", false)
+        val state = a.typed("state", rememberLazyGridState())
         LazyHorizontalGrid(
             rows = a.typed<GridCells>("rows", GridCells.Fixed(2)),
             modifier = a.modifier(),
-            state = a.typed("state", rememberLazyGridState()),
+            state = state,
             contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
             reverseLayout = reverseLayout,
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", if (reverseLayout) Arrangement.End else Arrangement.Start),
             verticalArrangement = a.typed<Arrangement.Vertical>("verticalArrangement", Arrangement.Top),
+            flingBehavior = a.typed("flingBehavior", ScrollableDefaults.flingBehavior()),
             userScrollEnabled = a.boolean("userScrollEnabled", true),
+            overscrollEffect = if (a.has("overscrollEffect")) a.typedOrNull<OverscrollEffect>("overscrollEffect") else rememberOverscrollEffect(),
+            cacheWindow = a.typed("cacheWindow", LazyGridDefaults.cacheWindow(state)),
         ) { content() }
     }
     member<LazyGridScope>("item(key, span, contentType, content)") { scope, a ->
@@ -805,10 +897,11 @@ internal fun Registry.grids() {
     }
     member<LazyGridScope>("items(items, key, span, contentType, itemContent, *, count)") { scope, a ->
         val content = a.scopedContent1<LazyGridItemScope>("itemContent")
-        val list = a["items"] as? List<*>
+        val list = a.itemList()
         val count = list?.size ?: a["items"] as? Int ?: a["count"] as? Int
         if (count == null) {
-            a.report("items needs a count or a list")
+            // A stand-in, e.g. from an unbound API, shows no items, like a loop over a stand-in.
+            if (!a.isStandIn("items") && !a.isStandIn("count")) a.report("items needs a count or a list")
         } else {
             val span = a.lambda("span")?.let { a.scopedFunction1<LazyGridItemSpanScope>("span") }
             scope.items(

@@ -59,6 +59,7 @@ public class Registry(private val parent: Registry? = null) {
     private val types = mutableMapOf<String, (Any?) -> Boolean>()
     private val fallbacks = mutableListOf<FallbackEntry>()
     private val hints = mutableMapOf<String, String>()
+    private val adapters = mutableMapOf<String, (InterpretedObject) -> Any>()
     private val setters = mutableMapOf<String, MutableList<Entry<SetterBinding>>>()
 
     // ---------- Registration ----------
@@ -91,12 +92,12 @@ public class Registry(private val parent: Registry? = null) {
 
     /** Registers read-only properties of [T], e.g. `properties<ColorScheme>("primary" to { it.primary })`. */
     public inline fun <reified T> properties(vararg entries: Pair<String, (T) -> Any?>) {
-        for ((name, getter) in entries) member<T>(name) { receiver, _ -> getter(receiver) }
+        for ([name, getter] in entries) member<T>(name) { receiver, _ -> getter(receiver) }
     }
 
     /** Registers constant members of [T], e.g. `constants<Color.Companion>("Red" to Color.Red)`. */
     public inline fun <reified T> constants(vararg entries: Pair<String, Any?>) {
-        for ((name, value) in entries) member<T>(name) { _, _ -> value }
+        for ([name, value] in entries) member<T>(name) { _, _ -> value }
     }
 
     /** Handles any member of [T] not registered by name, e.g. icons that are not bundled. */
@@ -156,7 +157,7 @@ public class Registry(private val parent: Registry? = null) {
         BindingInfo.Kind.MEMBER to members,
         BindingInfo.Kind.COMPOSABLE_MEMBER to composableMembers,
         BindingInfo.Kind.SUSPEND_MEMBER to suspendMembers,
-    ).flatMap { (kind, table) -> table.values.flatten().map { BindingInfo(kind, it.signature, it.receiver) } }
+    ).flatMap { [kind, table] -> table.values.flatten().map { BindingInfo(kind, it.signature, it.receiver) } }
 
     // ---------- Lookup ----------
 
@@ -185,6 +186,18 @@ public class Registry(private val parent: Registry? = null) {
     public fun findValue(name: String): Any? = if (name in values) values[name] else parent?.findValue(name)
 
     public fun findType(name: String): ((Any?) -> Boolean)? = types[name] ?: parent?.findType(name)
+
+    /**
+     * Makes objects of project classes that extend or implement library type [typeName] usable as that type, e.g. a
+     * project `ShaderBrush` passed to `Modifier.background`: [adapter] builds an instance of the library type that
+     * forwards to the interpreted object.
+     */
+    public fun adapter(typeName: String, adapter: (InterpretedObject) -> Any) {
+        adapters[typeName] = adapter
+    }
+
+    /** The [adapter] registered for library type [typeName], here or in the parents. */
+    public fun findAdapter(typeName: String): ((InterpretedObject) -> Any)? = adapters[typeName] ?: parent?.findAdapter(typeName)
 
     public fun findHint(name: String): String? = hints[name] ?: parent?.findHint(name)
 
@@ -241,6 +254,8 @@ public class Registry(private val parent: Registry? = null) {
     private fun isA(value: Any?, type: String): Boolean {
         if (value == null) return type.endsWith("?")
         if (value is ErrorValue || value is StandIn) return true
+        // An object of a project class that extends the type, e.g. `class Dot : Painter()`, through its adapter.
+        if (value is UserValue && extendsType(value, type)) return true
         if ("->" in type) return value is LambdaValue || value is FunctionRef || value is ComposableSlot || value is Function<*>
         return when (val name = type.removeSuffix("?").substringBefore('<').trim()) {
             "Any" -> true
@@ -254,7 +269,16 @@ public class Registry(private val parent: Registry? = null) {
             "Pair" -> value is Pair<*, *>
             "List" -> value is List<*>
             "Map" -> value is Map<*, *>
+            "IntRange" -> value is IntRange
             else -> findType(name)?.invoke(value) ?: true
+        }
+    }
+
+    /** True when [value]'s class names library type [type] as a supertype and an adapter is registered for it. */
+    private fun extendsType(value: UserValue, type: String): Boolean {
+        val name = type.removeSuffix("?").substringBefore('<').trim().substringAfterLast('.')
+        return findAdapter(name) != null && value.decl.superTypes.any {
+            it.text.substringBefore('<').substringBefore('(').trim().substringAfterLast('.') == name
         }
     }
 

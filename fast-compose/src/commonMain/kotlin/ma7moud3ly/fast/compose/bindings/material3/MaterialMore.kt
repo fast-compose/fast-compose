@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -7,6 +8,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.Typography
@@ -118,7 +120,9 @@ internal fun Registry.materialMore() {
         )
     }
     value("SwitchDefaults", SwitchDefaults)
-    composableMember<SwitchDefaults>("colors(checkedThumbColor, checkedTrackColor, checkedBorderColor, checkedIconColor, uncheckedThumbColor, uncheckedTrackColor, uncheckedBorderColor, uncheckedIconColor)") { _, a ->
+    composableMember<SwitchDefaults>(
+        "colors(checkedThumbColor, checkedTrackColor, checkedBorderColor, checkedIconColor, uncheckedThumbColor, uncheckedTrackColor, uncheckedBorderColor, uncheckedIconColor, disabledCheckedThumbColor, disabledCheckedTrackColor, disabledCheckedBorderColor, disabledCheckedIconColor, disabledUncheckedThumbColor, disabledUncheckedTrackColor, disabledUncheckedBorderColor, disabledUncheckedIconColor)",
+    ) { _, a ->
         androidx.compose.material3.SwitchDefaults.colors(
             checkedThumbColor = a.color("checkedThumbColor"),
             checkedTrackColor = a.color("checkedTrackColor"),
@@ -128,16 +132,31 @@ internal fun Registry.materialMore() {
             uncheckedTrackColor = a.color("uncheckedTrackColor"),
             uncheckedBorderColor = a.color("uncheckedBorderColor"),
             uncheckedIconColor = a.color("uncheckedIconColor"),
+            disabledCheckedThumbColor = a.color("disabledCheckedThumbColor"),
+            disabledCheckedTrackColor = a.color("disabledCheckedTrackColor"),
+            disabledCheckedBorderColor = a.color("disabledCheckedBorderColor"),
+            disabledCheckedIconColor = a.color("disabledCheckedIconColor"),
+            disabledUncheckedThumbColor = a.color("disabledUncheckedThumbColor"),
+            disabledUncheckedTrackColor = a.color("disabledUncheckedTrackColor"),
+            disabledUncheckedBorderColor = a.color("disabledUncheckedBorderColor"),
+            disabledUncheckedIconColor = a.color("disabledUncheckedIconColor"),
         )
     }
     value("SliderDefaults", SliderDefaults)
-    composableMember<SliderDefaults>("colors(thumbColor, activeTrackColor, activeTickColor, inactiveTrackColor, inactiveTickColor)") { _, a ->
+    composableMember<SliderDefaults>(
+        "colors(thumbColor, activeTrackColor, activeTickColor, inactiveTrackColor, inactiveTickColor, disabledThumbColor, disabledActiveTrackColor, disabledActiveTickColor, disabledInactiveTrackColor, disabledInactiveTickColor)",
+    ) { _, a ->
         androidx.compose.material3.SliderDefaults.colors(
             thumbColor = a.color("thumbColor"),
             activeTrackColor = a.color("activeTrackColor"),
             activeTickColor = a.color("activeTickColor"),
             inactiveTrackColor = a.color("inactiveTrackColor"),
             inactiveTickColor = a.color("inactiveTickColor"),
+            disabledThumbColor = a.color("disabledThumbColor"),
+            disabledActiveTrackColor = a.color("disabledActiveTrackColor"),
+            disabledActiveTickColor = a.color("disabledActiveTickColor"),
+            disabledInactiveTrackColor = a.color("disabledInactiveTrackColor"),
+            disabledInactiveTickColor = a.color("disabledInactiveTickColor"),
         )
     }
     value("TabRowDefaults", TabRowDefaults)
@@ -176,20 +195,38 @@ internal fun Registry.materialMore() {
     function("dynamicLightColorScheme(context)") { _ -> lightColorScheme() }
     function("dynamicDarkColorScheme(context)") { _ -> darkColorScheme() }
 
-    composable("FilledIconToggleButton(checked, onCheckedChange, modifier, enabled, shape, content)") { a ->
+    // The shape form first, with a typed modifier: a positional `shapes` skips it.
+    composable("FilledIconToggleButton(checked, onCheckedChange, modifier: Modifier, enabled, shape, colors, interactionSource, content)") { a ->
         FilledIconToggleButton(
             checked = a.boolean("checked", false),
             onCheckedChange = a.action1("onCheckedChange"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             shape = a.typed<Shape>("shape", IconButtonDefaults.filledShape),
+            colors = a.typed("colors", IconButtonDefaults.filledIconToggleButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            content = a.content(),
+        )
+    }
+    composable("FilledIconToggleButton(checked, onCheckedChange, shapes, modifier, enabled, colors, interactionSource, content)") { a ->
+        FilledIconToggleButton(
+            checked = a.boolean("checked", false),
+            onCheckedChange = a.action1("onCheckedChange"),
+            shapes = a.typedOrNull<IconToggleButtonShapes>("shapes") ?: IconButtonDefaults.toggleableShapes(),
+            modifier = a.modifier(),
+            enabled = a.boolean("enabled", true),
+            colors = a.typed("colors", IconButtonDefaults.filledIconToggleButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             content = a.content(),
         )
     }
 
     member<Typography>(
         "copy(displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge, " +
-            "titleMedium, titleSmall, bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall)",
+            "titleMedium, titleSmall, bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall, " +
+            "displayLargeEmphasized, displayMediumEmphasized, displaySmallEmphasized, headlineLargeEmphasized, headlineMediumEmphasized, " +
+            "headlineSmallEmphasized, titleLargeEmphasized, titleMediumEmphasized, titleSmallEmphasized, bodyLargeEmphasized, " +
+            "bodyMediumEmphasized, bodySmallEmphasized, labelLargeEmphasized, labelMediumEmphasized, labelSmallEmphasized)",
     ) { t, a ->
         t.copy(
             displayLarge = a.typed<TextStyle>("displayLarge", t.displayLarge),
@@ -207,16 +244,30 @@ internal fun Registry.materialMore() {
             labelLarge = a.typed<TextStyle>("labelLarge", t.labelLarge),
             labelMedium = a.typed<TextStyle>("labelMedium", t.labelMedium),
             labelSmall = a.typed<TextStyle>("labelSmall", t.labelSmall),
+            displayLargeEmphasized = a.typed<TextStyle>("displayLargeEmphasized", t.displayLargeEmphasized),
+            displayMediumEmphasized = a.typed<TextStyle>("displayMediumEmphasized", t.displayMediumEmphasized),
+            displaySmallEmphasized = a.typed<TextStyle>("displaySmallEmphasized", t.displaySmallEmphasized),
+            headlineLargeEmphasized = a.typed<TextStyle>("headlineLargeEmphasized", t.headlineLargeEmphasized),
+            headlineMediumEmphasized = a.typed<TextStyle>("headlineMediumEmphasized", t.headlineMediumEmphasized),
+            headlineSmallEmphasized = a.typed<TextStyle>("headlineSmallEmphasized", t.headlineSmallEmphasized),
+            titleLargeEmphasized = a.typed<TextStyle>("titleLargeEmphasized", t.titleLargeEmphasized),
+            titleMediumEmphasized = a.typed<TextStyle>("titleMediumEmphasized", t.titleMediumEmphasized),
+            titleSmallEmphasized = a.typed<TextStyle>("titleSmallEmphasized", t.titleSmallEmphasized),
+            bodyLargeEmphasized = a.typed<TextStyle>("bodyLargeEmphasized", t.bodyLargeEmphasized),
+            bodyMediumEmphasized = a.typed<TextStyle>("bodyMediumEmphasized", t.bodyMediumEmphasized),
+            bodySmallEmphasized = a.typed<TextStyle>("bodySmallEmphasized", t.bodySmallEmphasized),
+            labelLargeEmphasized = a.typed<TextStyle>("labelLargeEmphasized", t.labelLargeEmphasized),
+            labelMediumEmphasized = a.typed<TextStyle>("labelMediumEmphasized", t.labelMediumEmphasized),
+            labelSmallEmphasized = a.typed<TextStyle>("labelSmallEmphasized", t.labelSmallEmphasized),
         )
     }
 }
 
 /** Material 3 pull to refresh: the box, its state, the default indicator and the modifier. */
-@OptIn(ExperimentalMaterial3Api::class)
 private fun Registry.pullToRefresh() {
     type<PullToRefreshState>("PullToRefreshState")
     composable("rememberPullToRefreshState()") { rememberPullToRefreshState() }
-    composable("PullToRefreshBox(isRefreshing, onRefresh, modifier, state, contentAlignment, indicator, enabled, content)") { a ->
+    composable("PullToRefreshBox(isRefreshing, onRefresh, modifier, state, contentAlignment, indicator, enabled, threshold, content)") { a ->
         val isRefreshing = a.boolean("isRefreshing", false)
         val state = a.typedOrNull<PullToRefreshState>("state") ?: rememberPullToRefreshState()
         val indicator = a.scopedContentOrNull<BoxScope>("indicator")
@@ -239,10 +290,11 @@ private fun Registry.pullToRefresh() {
                 }
             },
             enabled = a.boolean("enabled", true),
+            threshold = a.dp("threshold", PullToRefreshDefaults.PositionalThreshold),
         ) { content() }
     }
     value("PullToRefreshDefaults", PullToRefreshDefaults)
-    composableMember<PullToRefreshDefaults>("Indicator(state, isRefreshing, modifier, containerColor, color)") { _, a ->
+    composableMember<PullToRefreshDefaults>("Indicator(state, isRefreshing, modifier, containerColor, color, maxDistance)") { _, a ->
         val state = a.typedOrNull<PullToRefreshState>("state") ?: rememberPullToRefreshState()
         PullToRefreshDefaults.Indicator(
             state = state,
@@ -250,11 +302,22 @@ private fun Registry.pullToRefresh() {
             modifier = a.modifier(),
             containerColor = a.color("containerColor", PullToRefreshDefaults.indicatorContainerColor),
             color = a.color("color", PullToRefreshDefaults.indicatorColor),
+            maxDistance = a.dp("maxDistance", PullToRefreshDefaults.IndicatorMaxDistance),
         )
     }
-    member<Modifier>("pullToRefresh(isRefreshing, state, enabled, onRefresh)") { m, a ->
+    member<Modifier>("pullToRefresh(isRefreshing, state, enabled, threshold, onRefresh)") { m, a ->
         val state = a.typedOrNull<PullToRefreshState>("state")
-        if (state == null) m else m.pullToRefresh(a.boolean("isRefreshing", false), state, a.boolean("enabled", true), onRefresh = a.action("onRefresh"))
+        if (state == null) {
+            m
+        } else {
+            m.pullToRefresh(
+                isRefreshing = a.boolean("isRefreshing", false),
+                state = state,
+                enabled = a.boolean("enabled", true),
+                threshold = a.dp("threshold", PullToRefreshDefaults.PositionalThreshold),
+                onRefresh = a.action("onRefresh"),
+            )
+        }
     }
 }
 

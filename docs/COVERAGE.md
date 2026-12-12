@@ -3,13 +3,13 @@
 Fast Compose can only call Compose APIs that have a binding. This page shows how much of the Compose API is bound and
 how that is measured.
 
-Numbers are for version 0.3.0, checked against the Jetpack Compose 1.12 API (Compose Multiplatform 1.12.2 is based on
-1.12.1) and the latest Material 3 API (1.5.0-alpha22 in use).
+Numbers are for version 0.4.0, checked against the Jetpack Compose 1.13 API (Compose Multiplatform 1.13.0 is based on
+1.13.0-beta01) and the latest Material 3 API (Compose Multiplatform Material 3 1.13.0 in use).
 
 ## What it can run
 
 **Kotlin.** Functions, default and named arguments, lambdas (also labeled), classes with secondary constructors, data
-classes, objects, enums, interfaces, type aliases, extension functions and properties, `when`, ranges, string templates, destructuring, `try`/`catch`/`throw`, collections
+classes, objects, enums, interfaces, type aliases, extension functions and properties (also local ones), `when`, ranges, string templates, destructuring, `try`/`catch`/`throw`, collections
 and their common operations, delegated properties (`by remember`), and coroutines (`LaunchedEffect`, `launch`,
 `delay`, `suspend` functions, `Flow`).
 
@@ -51,59 +51,69 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 
 | Category | Covered | |
 |---|---|---|
-| Composables | 114 of 181 | 62% |
-| Modifiers | 86 of 179 | 48% |
-| `remember*` functions | 20 of 51 | 39% |
-| Members of `*Defaults` objects | 33 of 683 | 4% |
+| Composables | 182 of 182 | 100% |
+| Modifiers | 108 of 191 | 56% |
+| `remember*` functions | 31 of 52 | 59% |
+| Members of `*Defaults` objects | 242 of 702 | 34% |
 
 ## By library
 
 ### Composables
 
-| Library | Covered | Not covered yet |
-|---|---|---|
-| runtime | 4 of 4 (100%) | |
-| ui | 3 of 3 (100%) | |
-| foundation | 14 of 16 (87%) | `BasicSecureTextField`, `BasicTooltipBox` |
-| animation | 4 of 5 (80%) | `SharedTransitionScope` |
-| foundation-layout | 7 of 9 (77%) | `FlexBox`, `Grid` |
-| material3 | 82 of 144 (56%) | See below |
+| Library | Covered |
+|---|---|
+| runtime | 4 of 4 (100%) |
+| ui | 3 of 3 (100%) |
+| material3 | 144 of 144 (100%) |
+| foundation | 16 of 16 (100%) |
+| foundation-layout | 9 of 9 (100%) |
+| animation | 6 of 6 (100%) |
 
-Most of the Material 3 composables without a binding are new Material 3 Expressive components, still in alpha:
-button groups, toggle buttons, loading indicators, carousels, floating toolbars and flexible app bars. Common
-components not covered yet are `SwipeToDismissBox`, `TimePicker`, `DateRangePicker` and `SecureTextField`.
+Material 3 1.13 is covered: the Expressive components (short navigation bars, wide navigation rails, button
+groups, toggle buttons, FAB menus, loading indicators, wavy progress indicators, floating toolbars, flexible app
+bars, `AppBarRow` and `AppBarColumn`, `AppBarWithSearch`, `BottomSheet`, `ModalWideNavigationRail`,
+`SegmentedListItem`, `DropdownMenuGroup`, `DropdownMenuPopup`, `ScrollField`, `TimeScroll`, `SplitButtonLayout`,
+`Label` and `Scrim`), the state-based text fields, sliders, search bars and list items, carousels (also
+`HorizontalCenteredHeroCarousel` and `Modifier.carouselParallaxScrollEffect`) and selectable menu items,
+`TimePicker`, `TimeInput`, `TimePickerDialog` and `VibrantTimePickerDialog`, `DateRangePicker`, `SwipeToDismissBox`,
+`SecureTextField` and `OutlinedSecureTextField`, and `Modifier.nonInteractiveScrollbar`. Foundation
+1.13's polygon shapes (`PolygonShape` and its builder, `MorphPolygonShape`, `toPolygonShape()`, `transform`) and input
+length limits are covered too, and `BasicSecureTextField`, `FlexBox` and `Grid` with their configuration DSLs,
+`BasicTooltipBox`, `SharedTransitionScope` and `CapturedAnimatedVisibility`.
 
 ### Modifiers
 
 | Library | Covered |
 |---|---|
 | animation | 7 of 9 (77%) |
-| foundation-layout | 32 of 59 (54%) |
-| ui | 26 of 53 (49%) |
-| foundation | 17 of 41 (41%) |
-| material3 | 4 of 17 (23%) |
+| foundation-layout | 36 of 59 (61%) |
+| ui | 32 of 54 (59%) |
+| material3 | 10 of 18 (55%) |
+| foundation | 23 of 51 (45%) |
 
-The common layout, drawing, gesture, scrolling and graphics modifiers are covered, and the shared-element modifiers
-(previews show one state, so they leave the modifier as it is). Not covered yet are mostly focus, drag and drop,
-`anchoredDraggable` and `basicMarquee`.
+The common layout, drawing, gesture, scrolling, focus and graphics modifiers are covered, with `anchoredDraggable`,
+`basicMarquee` and the shared-element and drag and drop modifiers (previews show one state and don't drag, so these
+leave the modifier as it is). Not covered yet are mostly window insets, handwriting, rotary input and Foundation
+1.13's `styleable` and `style*` modifiers.
 
 ### `remember*` functions
 
 | Library | Covered |
 |---|---|
+| material3 | 17 of 21 (80%) |
+| foundation | 9 of 17 (52%) |
 | runtime | 3 of 6 (50%) |
-| animation-core | 1 of 2 (50%) |
-| foundation | 8 of 17 (47%) |
-| material3 | 7 of 21 (33%) |
+| animation-core | 1 of 3 (33%) |
 | ui | 1 of 4 (25%) |
 | animation | 0 of 1 |
 
 ### Defaults
 
 `*Defaults` objects hold hundreds of design tokens, such as `AlertDialogDefaults.TonalElevation`. The bound ones are
-those previews use most: colors, shapes, elevations and content padding of buttons, cards, text fields, top app bars
-and similar components. Without a binding, a component still uses its default; only reading the token in code is not
-possible.
+those previews use most: the color functions of buttons, icon buttons, cards, text fields, navigation items, list
+items, chips, menus, segmented buttons, date pickers and search bars; elevation and border functions; and the sizes,
+paddings, shapes and colors of top app bars, dialogs, drawers, sheets, snackbars, dividers and progress indicators.
+Without a binding, a component still uses its default, and reading the token in code gives a stand-in with a warning.
 
 ## How it is measured
 

@@ -2,7 +2,7 @@ package ma7moud3ly.fast.compose.project
 
 /**
  * Read access to a project's files by `/`-separated paths, for hosts that preview a project: an IDE over its own file
- * tree (with unsaved editor text), or a CLI over the disk ([DiskFiles] on the JVM). Calls may block.
+ * tree (with unsaved editor text), or a CLI over the disk (DiskFiles on the JVM). Calls may block.
  */
 public interface ProjectFiles {
 

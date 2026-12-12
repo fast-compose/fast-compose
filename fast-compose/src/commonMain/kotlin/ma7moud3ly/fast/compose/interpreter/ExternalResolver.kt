@@ -97,6 +97,17 @@ public class InterpretedObject internal constructor(private val interpreter: Int
     /** Sets its property [name]. */
     public fun write(name: String, value: Any?): Unit = interpreter.objectWrite(obj, name, value)
 
+    /** Calls its member extension [name], such as `override fun ContentDrawScope.draw()`, with [receiver] as `this`. */
+    public fun callOn(name: String, receiver: Any?, args: List<Any?>): Any? = interpreter.objectCallOn(obj, name, receiver, args)
+
+    /** [value], an object of interpreted code, wrapped like this one; null for anything else. */
+    public fun objectOf(value: Any?): InterpretedObject? = (value as? UserValue)?.let { InterpretedObject(interpreter, it) }
+
+    /** Makes [adapter] stand for it: members it doesn't declare are looked up on [adapter], e.g. `invalidateDraw()`. */
+    public fun attach(adapter: Any) {
+        obj.adapter = adapter
+    }
+
     override fun toString(): String = obj.toString()
 }
 

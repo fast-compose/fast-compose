@@ -179,16 +179,16 @@ private class ReferenceWalker {
             is WhenExpr -> {
                 e.subject?.let(::expr)
                 e.subjectName?.let { declared += it }
-                e.branches.forEach { branch ->
-                    branch.guard?.let(::expr)
-                    branch.conditions.forEach { condition ->
+                e.branches.forEach { (val conditions, val body, val guard) ->
+                    guard?.let(::expr)
+                    conditions.forEach { condition ->
                         when (condition) {
                             is WhenCondition.Value -> expr(condition.expr)
                             is WhenCondition.Is -> type(condition.type)
                             is WhenCondition.In -> expr(condition.expr)
                         }
                     }
-                    block(branch.body)
+                    block(body)
                 }
             }
             is StringTemplate -> e.parts.forEach { if (it is StringPart.Template) expr(it.expr) }

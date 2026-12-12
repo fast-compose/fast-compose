@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KCallable
 import kotlin.reflect.KClass
 import kotlin.reflect.KParameter
+import kotlin.reflect.KVisibility
 import kotlin.reflect.full.companionObjectInstance
 import kotlin.reflect.full.allSuperclasses
 import kotlin.reflect.full.memberFunctions
@@ -72,7 +73,10 @@ internal class ReflectionResolver(
         }
         val type = receiver.javaClass
         val methods = type.methods.filter { !Modifier.isStatic(it.modifiers) && sameName(it, name) }
-        val property = runCatching { type.kotlin.memberProperties.firstOrNull { it.name == name } }.getOrNull()
+        // Only public properties: a private Java field, such as `ZoneRegion.id`, is read through its public getter.
+        val property = runCatching {
+            type.kotlin.memberProperties.firstOrNull { it.name == name && it.visibility == KVisibility.PUBLIC }
+        }.getOrNull()
         if (property != null) {
             return object : ExternalSymbol {
                 // Constants of objects take no receiver when called, though reflection may list one, e.g. `const val
@@ -91,11 +95,32 @@ internal class ReflectionResolver(
             }
         }
         if (methods.isNotEmpty()) return memberFunctionSymbol(type, name, methods)
-        val getter = getterName(name)
-        val javaGetter = type.methods.firstOrNull { (it.name == getter || it.name == "is${name.capitalized()}") && it.parameterCount == 0 }
+        val javaGetter = publicGetter(type, name)
         if (javaGetter != null) return PropertySymbol { invoke(javaGetter, it, emptyArray()) }
         val field = type.fields.firstOrNull { it.name == name } ?: return null
         return PropertySymbol { field.get(it) }
+    }
+
+    /**
+     * The getter of property [name] (`getName` or `isName`) declared by [type] or its first public supertype that has
+     * it. JDK classes such as `java.time.ZoneRegion` aren't public, so their methods are called through `ZoneId`.
+     */
+    private fun publicGetter(type: Class<*>, name: String): Method? {
+        val names = setOf(getterName(name), "is${name.capitalized()}")
+        val owners = ArrayDeque<Class<*>>().apply { add(type) }
+        val seen = HashSet<Class<*>>()
+        while (owners.isNotEmpty()) {
+            val owner = owners.removeFirst()
+            if (!seen.add(owner)) continue
+            if (Modifier.isPublic(owner.modifiers)) {
+                owner.declaredMethods.firstOrNull {
+                    it.name in names && it.parameterCount == 0 && Modifier.isPublic(it.modifiers) && !Modifier.isStatic(it.modifiers)
+                }?.let { return it }
+            }
+            owner.superclass?.let(owners::add)
+            owners.addAll(owner.interfaces)
+        }
+        return null
     }
 
     /**
@@ -158,8 +183,8 @@ internal class ReflectionResolver(
 
         override fun call(receiver: Any?, positional: List<Any?>, named: Map<String, Any?>): Any? {
             if (type.isInterface || Modifier.isAbstract(type.modifiers)) return callFactory(receiver, positional, named)
-            val kotlinClass: KClass<*>? = runCatching { type.kotlin.also { it.constructors } }.getOrNull()
-            kotlinClass?.constructors?.let { constructors ->
+            // Kotlin reflection fails on some classes, e.g. synthetic ones; their Java constructors are used below.
+            runCatching { type.kotlin.constructors }.getOrNull()?.let { constructors ->
                 for (constructor in constructors) bind(constructor, null, positional, named)?.let { return callBy(constructor, it) }
             }
             for (constructor in type.constructors.filter { it.parameterCount == positional.size }) {

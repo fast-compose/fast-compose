@@ -71,9 +71,9 @@ public class Signature private constructor(
         var positionalAllowed = true
         for ((argName, value) in arguments) {
             if (argName != null) {
-                when {
-                    argName !in known -> problems += unknownParameter(argName)
-                    argName in values -> problems += "Parameter '$argName' of $name is passed twice"
+                when (argName) {
+                    !in known -> problems += unknownParameter(argName)
+                    in values -> problems += "Parameter '$argName' of $name is passed twice"
                     else -> values[argName] = value
                 }
                 if (argName == params.getOrNull(next)) {

@@ -1,22 +1,17 @@
-@file:OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@file:OptIn(ExperimentalFoundationApi::class)
 
 package ma7moud3ly.fast.compose.bindings.foundation
 
-import ma7moud3ly.fast.compose.interpreter.Args
-import ma7moud3ly.fast.compose.interpreter.InterpreterException
-import ma7moud3ly.fast.compose.interpreter.Registry
-import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
@@ -41,15 +36,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
@@ -57,18 +54,21 @@ import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.areAnyPressed
 import androidx.compose.ui.input.pointer.changedToDown
@@ -80,11 +80,13 @@ import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
@@ -95,15 +97,23 @@ import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import ma7moud3ly.fast.compose.interpreter.Args
+import ma7moud3ly.fast.compose.interpreter.InterpreterException
+import ma7moud3ly.fast.compose.interpreter.Registry
 
 /** CompositionLocal, styled text, gestures, BoxWithConstraints and animated content. */
 internal fun Registry.extras() {
@@ -123,6 +133,15 @@ internal fun Registry.extras() {
 private fun Registry.sharedTransitions() {
     type<SharedTransitionScope>("SharedTransitionScope")
     type<SharedTransitionScope.SharedContentState>("SharedContentState")
+    // `SharedTransitionScope.ResizeMode`, reached through the scope's name.
+    value("SharedTransitionScope", SharedTransitionScopeNames)
+    constants<SharedTransitionScopeNames>("ResizeMode" to SharedTransitionScope.ResizeMode.Companion)
+    constants<SharedTransitionScope.ResizeMode.Companion>(
+        "RemeasureToBounds" to SharedTransitionScope.ResizeMode.RemeasureToBounds,
+    )
+    member<SharedTransitionScope.ResizeMode.Companion>("scaleToBounds(contentScale, alignment)") { mode, a ->
+        mode.scaleToBounds(a.typed("contentScale", ContentScale.FillWidth), a.typed<Alignment>("alignment", Alignment.Center))
+    }
     composable("SharedTransitionLayout(modifier, content)") { a ->
         val content = a.scopedContent<SharedTransitionScope>()
         SharedTransitionLayout(a.modifier()) { content() }
@@ -149,9 +168,11 @@ private fun Registry.sharedTransitions() {
 private fun Registry.compositionLocals() {
     type<CompositionLocal<*>>("CompositionLocal")
     type<ProvidedValue<*>>("ProvidedValue")
-    function("compositionLocalOf(defaultFactory)") { a ->
+    function("compositionLocalOf(policy, defaultFactory)") { a ->
         val default = a.calculation("defaultFactory")
-        compositionLocalOf { default() }
+        @Suppress("UNCHECKED_CAST")
+        val policy = a.typedOrNull<SnapshotMutationPolicy<*>>("policy") as SnapshotMutationPolicy<Any?>?
+        if (policy != null) compositionLocalOf(policy) { default() } else compositionLocalOf { default() }
     }
     function("staticCompositionLocalOf(defaultFactory)") { a ->
         val default = a.calculation("defaultFactory")
@@ -170,6 +191,7 @@ private fun Registry.compositionLocals() {
     function("Density(density, fontScale)") { a -> Density(a.float("density", 1f), a.float("fontScale", 1f)) }
     properties<Density>("density" to { it.density }, "fontScale" to { it.fontScale })
     value("LocalLayoutDirection", LocalLayoutDirection)
+    value("LocalLocale", LocalLocale)
     type<LayoutDirection>("LayoutDirection")
     value("LayoutDirection", LayoutDirections)
     constants<LayoutDirections>("Ltr" to LayoutDirection.Ltr, "Rtl" to LayoutDirection.Rtl)
@@ -193,7 +215,7 @@ private fun Registry.annotatedStrings() {
     // Inside composition the builder is composable code, e.g. `append(stringResource(…))`: Kotlin's builder is inline.
     composable("buildAnnotatedString(builder)") { a ->
         val builder = a.composableScopedCalculation<AnnotatedString.Builder>("builder")
-        buildAnnotatedString { builder() }
+        buildAnnotatedString { val _ = builder() }
     }
     member<AnnotatedString.Builder>("append(text)") { builder, a ->
         when (val text = a["text"]) {
@@ -234,7 +256,10 @@ private fun Registry.annotatedStrings() {
     member<AnnotatedString>("plus(other)") { text, a ->
         text + (a.typedOrNull<AnnotatedString>("other") ?: AnnotatedString(a.string("other")))
     }
-    function("SpanStyle(color, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift, textGeometricTransform, localeList, background, textDecoration)") { a ->
+    function(
+        "SpanStyle(color, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, " +
+            "baselineShift, textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle)",
+    ) { a ->
         SpanStyle(
             color = a.color("color"),
             fontSize = a.sp("fontSize"),
@@ -249,13 +274,20 @@ private fun Registry.annotatedStrings() {
             localeList = a.typedOrNull<LocaleList>("localeList"),
             background = a.color("background"),
             textDecoration = a.typedOrNull<TextDecoration>("textDecoration"),
+            shadow = a.typedOrNull<Shadow>("shadow"),
+            drawStyle = a.typedOrNull<DrawStyle>("drawStyle"),
         )
     }
-    function("ParagraphStyle(textAlign, textDirection, lineHeight)") { a ->
+    function("ParagraphStyle(textAlign, textDirection, lineHeight, textIndent, platformStyle, lineHeightStyle, lineBreak, hyphens, textMotion)") { a ->
         ParagraphStyle(
             textAlign = a.typed("textAlign", TextAlign.Unspecified),
             textDirection = a.typed("textDirection", TextDirection.Unspecified),
             lineHeight = a.sp("lineHeight"),
+            textIndent = a.typedOrNull<TextIndent>("textIndent"),
+            lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle"),
+            lineBreak = a.typed("lineBreak", LineBreak.Unspecified),
+            hyphens = a.typed("hyphens", Hyphens.Unspecified),
+            textMotion = a.typedOrNull<TextMotion>("textMotion"),
         )
     }
 }
@@ -263,11 +295,10 @@ private fun Registry.annotatedStrings() {
 /** `awaitEachGesture`, `awaitPointerEvent`, `awaitFirstDown` and the events they give, for custom gestures. */
 private fun Registry.pointerEvents() {
     suspendMember<PointerInputScope>("awaitEachGesture(block)") { scope, a ->
-        scope.awaitEachGesture(a.suspendBlock<AwaitPointerEventScope>("block"))
-        Unit
+        scope.awaitEachGesture(a.suspendBlock("block"))
     }
     suspendMember<PointerInputScope>("awaitPointerEventScope(block)") { scope, a ->
-        scope.awaitPointerEventScope(a.suspendCalculation<AwaitPointerEventScope>("block"))
+        scope.awaitPointerEventScope(a.suspendCalculation("block"))
     }
     type<AwaitPointerEventScope>("AwaitPointerEventScope")
     suspendMember<AwaitPointerEventScope>("awaitPointerEvent(pass)") { scope, a ->
@@ -329,6 +360,9 @@ private object PointerEventPasses
 /** Marker for `Orientation.Horizontal` and `Orientation.Vertical` (an enum without a companion). */
 private object Orientations
 
+/** `SharedTransitionScope` as a name, for its nested `ResizeMode`. */
+private object SharedTransitionScopeNames
+
 /** Marker for `LayoutDirection.Ltr` and `LayoutDirection.Rtl` (an enum without a companion). */
 private object LayoutDirections
 
@@ -345,7 +379,6 @@ private fun Registry.gestures() {
             onLongPress = a.action1OrNull("onLongPress"),
             onTap = a.action1OrNull("onTap"),
         )
-        Unit
     }
     suspendMember<PointerInputScope>("detectDragGestures(onDragStart, onDragEnd, onDragCancel, onDrag)") { scope, a ->
         scope.detectDragGestures(
@@ -354,7 +387,6 @@ private fun Registry.gestures() {
             onDragCancel = a.action("onDragCancel"),
             onDrag = a.action2("onDrag"),
         )
-        Unit
     }
     suspendMember<PointerInputScope>("detectHorizontalDragGestures(onDragStart, onDragEnd, onDragCancel, onHorizontalDrag)") { scope, a ->
         scope.detectHorizontalDragGestures(
@@ -363,7 +395,6 @@ private fun Registry.gestures() {
             onDragCancel = a.action("onDragCancel"),
             onHorizontalDrag = a.action2("onHorizontalDrag"),
         )
-        Unit
     }
     suspendMember<PointerInputScope>("detectVerticalDragGestures(onDragStart, onDragEnd, onDragCancel, onVerticalDrag)") { scope, a ->
         scope.detectVerticalDragGestures(
@@ -372,7 +403,6 @@ private fun Registry.gestures() {
             onDragCancel = a.action("onDragCancel"),
             onVerticalDrag = a.action2("onVerticalDrag"),
         )
-        Unit
     }
     properties<PointerInputChange>(
         "position" to { it.position },
@@ -396,15 +426,28 @@ private fun Registry.gestures() {
         "Vertical" to Orientation.Vertical
     )
     composable("rememberDraggableState(onDelta)") { a -> rememberDraggableState(a.action1("onDelta")) }
-    member<Modifier>("draggable(state, orientation, enabled)") { m, a ->
+    member<Modifier>(
+        "draggable(state, orientation, enabled, interactionSource, startDragImmediately, onDragStarted, onDragStopped, " +
+            "reverseDirection)",
+    ) { m, a ->
+        val onDragStarted = a.suspendAction1("onDragStarted")
+        val onDragStopped = a.suspendAction1("onDragStopped")
         m.draggable(
             state = a.typedOrNull<DraggableState>("state")
                 ?: throw InterpreterException("draggable needs state = rememberDraggableState { … }"),
             orientation = a.typed("orientation", Orientation.Horizontal),
             enabled = a.boolean("enabled", true),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            startDragImmediately = a.boolean("startDragImmediately", false),
+            onDragStarted = { offset -> onDragStarted(offset) },
+            onDragStopped = { velocity -> onDragStopped(velocity) },
+            reverseDirection = a.boolean("reverseDirection", false),
         )
     }
-    member<Modifier>("combinedClickable(enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, onClick)") { m, a ->
+    member<Modifier>(
+        "combinedClickable(enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, " +
+            "interactionSource, onClick)",
+    ) { m, a ->
         m.combinedClickable(
             enabled = a.boolean("enabled", true),
             onClickLabel = a.stringOrNull("onClickLabel"),
@@ -412,10 +455,15 @@ private fun Registry.gestures() {
             onLongClickLabel = a.stringOrNull("onLongClickLabel"),
             onLongClick = a.actionOrNull("onLongClick"),
             onDoubleClick = a.actionOrNull("onDoubleClick"),
+            hapticFeedbackEnabled = a.boolean("hapticFeedbackEnabled", true),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             onClick = a.action("onClick"),
         )
     }
-    member<Modifier>("combinedClickable(interactionSource, indication, enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, onClick)") { m, a ->
+    member<Modifier>(
+        "combinedClickable(interactionSource, indication, enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, " +
+            "hapticFeedbackEnabled, onClick)",
+    ) { m, a ->
         m.combinedClickable(
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             indication = a.typedOrNull<Indication>("indication"),
@@ -425,6 +473,7 @@ private fun Registry.gestures() {
             onLongClickLabel = a.stringOrNull("onLongClickLabel"),
             onLongClick = a.actionOrNull("onLongClick"),
             onDoubleClick = a.actionOrNull("onDoubleClick"),
+            hapticFeedbackEnabled = a.boolean("hapticFeedbackEnabled", true),
             onClick = a.action("onClick"),
         )
     }
@@ -438,11 +487,12 @@ private fun Registry.gestures() {
 
 private fun Registry.constraints() {
     type<BoxWithConstraintsScope>("BoxWithConstraintsScope")
-    composable("BoxWithConstraints(modifier, contentAlignment, content)") { a ->
+    composable("BoxWithConstraints(modifier, contentAlignment, propagateMinConstraints, content)") { a ->
         val content = a.scopedContent<BoxWithConstraintsScope>()
         BoxWithConstraints(
             modifier = a.modifier(),
             contentAlignment = a.typed<Alignment>("contentAlignment", Alignment.TopStart),
+            propagateMinConstraints = a.boolean("propagateMinConstraints", false),
         ) { content() }
     }
     properties<BoxWithConstraintsScope>(
@@ -454,7 +504,7 @@ private fun Registry.constraints() {
     )
 }
 
-/** `animationSpec` argument at [index], or null for the transition's default. */
+/** `animationSpec` argument at index, or null for the transition's default. */
 @Suppress("UNCHECKED_CAST")
 private fun <T> Args.finiteSpec(): FiniteAnimationSpec<T>? =
     typedOrNull<FiniteAnimationSpec<*>>("animationSpec") as FiniteAnimationSpec<T>?
@@ -510,15 +560,17 @@ private fun Registry.transitions() {
     function("shrinkHorizontally") { _ -> shrinkHorizontally() }
     function("expandIn") { _ -> expandIn() }
     function("shrinkOut") { _ -> shrinkOut() }
-    function("scaleIn(animationSpec, initialScale)") { a ->
+    function("scaleIn(animationSpec, initialScale, transformOrigin)") { a ->
         val initialScale = a.float("initialScale", 0f)
-        a.finiteSpec<Float>()?.let { scaleIn(it, initialScale) }
-            ?: scaleIn(initialScale = initialScale)
+        val origin = a.typed("transformOrigin", TransformOrigin.Center)
+        a.finiteSpec<Float>()?.let { scaleIn(it, initialScale, origin) }
+            ?: scaleIn(initialScale = initialScale, transformOrigin = origin)
     }
-    function("scaleOut(animationSpec, targetScale)") { a ->
+    function("scaleOut(animationSpec, targetScale, transformOrigin)") { a ->
         val targetScale = a.float("targetScale", 0f)
-        a.finiteSpec<Float>()?.let { scaleOut(it, targetScale) }
-            ?: scaleOut(targetScale = targetScale)
+        val origin = a.typed("transformOrigin", TransformOrigin.Center)
+        a.finiteSpec<Float>()?.let { scaleOut(it, targetScale, origin) }
+            ?: scaleOut(targetScale = targetScale, transformOrigin = origin)
     }
     member<EnterTransition>("plus(enter)") { enter, a ->
         enter + (a.typedOrNull<EnterTransition>("enter")
@@ -559,7 +611,7 @@ private fun Registry.transitions() {
         Crossfade(
             targetState = a["targetState"],
             modifier = a.modifier(),
-            animationSpec = a.finiteSpec<Float>() ?: tween(),
+            animationSpec = a.finiteSpec() ?: tween(),
             label = a.string("label", "Crossfade"),
         ) { state -> content(state) }
     }
@@ -567,7 +619,7 @@ private fun Registry.transitions() {
         val listener = if (a.lambda("finishedListener") != null) a.action2("finishedListener") else null
         val finishedListener: ((IntSize, IntSize) -> Unit)? = listener?.let { { initial, target -> it(initial, target) } }
         // Compose's default spec.
-        val spec = a.finiteSpec<IntSize>() ?: spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold)
+        val spec = a.finiteSpec() ?: spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold)
         m.animateContentSize(spec, finishedListener)
     }
 }

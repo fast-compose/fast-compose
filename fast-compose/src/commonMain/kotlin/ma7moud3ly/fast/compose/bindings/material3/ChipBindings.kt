@@ -1,6 +1,7 @@
 package ma7moud3ly.fast.compose.bindings.material3
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.AssistChip
@@ -23,7 +24,7 @@ internal inline fun <reified T> Args.nullable(name: String, default: T?): T? = i
 
 /** Assist, suggestion, filter and input chips, flat and elevated. */
 internal fun Registry.chips() {
-    composable("AssistChip(onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding)") { a ->
+    composable("AssistChip(onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding, interactionSource)") { a ->
         val enabled = a.boolean("enabled", true)
         AssistChip(
             onClick = a.action("onClick"),
@@ -38,9 +39,10 @@ internal fun Registry.chips() {
             border = a.nullable("border", AssistChipDefaults.assistChipBorder(enabled)),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", AssistChipDefaults.horizontalArrangement()),
             contentPadding = a.typed<PaddingValues>("contentPadding", AssistChipDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("ElevatedAssistChip(onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding)") { a ->
+    composable("ElevatedAssistChip(onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding, interactionSource)") { a ->
         ElevatedAssistChip(
             onClick = a.action("onClick"),
             label = a.content("label"),
@@ -54,9 +56,10 @@ internal fun Registry.chips() {
             border = a.nullable<BorderStroke>("border", null),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", AssistChipDefaults.horizontalArrangement()),
             contentPadding = a.typed<PaddingValues>("contentPadding", AssistChipDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("SuggestionChip(onClick, label, modifier, enabled, icon, shape, colors, elevation, border, horizontalArrangement, contentPadding)") { a ->
+    composable("SuggestionChip(onClick, label, modifier, enabled, icon, shape, colors, elevation, border, horizontalArrangement, contentPadding, interactionSource)") { a ->
         val enabled = a.boolean("enabled", true)
         SuggestionChip(
             onClick = a.action("onClick"),
@@ -70,9 +73,10 @@ internal fun Registry.chips() {
             border = a.nullable("border", SuggestionChipDefaults.suggestionChipBorder(enabled)),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", SuggestionChipDefaults.horizontalArrangement()),
             contentPadding = a.typed<PaddingValues>("contentPadding", SuggestionChipDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("ElevatedSuggestionChip(onClick, label, modifier, enabled, icon, shape, colors, elevation, border, horizontalArrangement, contentPadding)") { a ->
+    composable("ElevatedSuggestionChip(onClick, label, modifier, enabled, icon, shape, colors, elevation, border, horizontalArrangement, contentPadding, interactionSource)") { a ->
         ElevatedSuggestionChip(
             onClick = a.action("onClick"),
             label = a.content("label"),
@@ -85,9 +89,10 @@ internal fun Registry.chips() {
             border = a.nullable<BorderStroke>("border", null),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", SuggestionChipDefaults.horizontalArrangement()),
             contentPadding = a.typed<PaddingValues>("contentPadding", SuggestionChipDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("FilterChip(selected, onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding)") { a ->
+    composable("FilterChip(selected, onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding, interactionSource)") { a ->
         val selected = a.boolean("selected", false)
         val enabled = a.boolean("enabled", true)
         FilterChip(
@@ -104,9 +109,10 @@ internal fun Registry.chips() {
             border = a.nullable("border", FilterChipDefaults.filterChipBorder(enabled, selected)),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", FilterChipDefaults.horizontalArrangement()),
             contentPadding = a.typed<PaddingValues>("contentPadding", FilterChipDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("ElevatedFilterChip(selected, onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding)") { a ->
+    composable("ElevatedFilterChip(selected, onClick, label, modifier, enabled, leadingIcon, trailingIcon, shape, colors, elevation, border, horizontalArrangement, contentPadding, interactionSource)") { a ->
         ElevatedFilterChip(
             selected = a.boolean("selected", false),
             onClick = a.action("onClick"),
@@ -121,24 +127,37 @@ internal fun Registry.chips() {
             border = a.nullable<BorderStroke>("border", null),
             horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", FilterChipDefaults.horizontalArrangement()),
             contentPadding = a.typed<PaddingValues>("contentPadding", FilterChipDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("InputChip(selected, onClick, label, modifier, enabled, leadingIcon, avatar, trailingIcon, shape, colors, elevation, border)") { a ->
+    composable(
+        "InputChip(selected, onClick, label, modifier, enabled, leadingIcon, avatar, trailingIcon, shape, colors, elevation, border, " +
+            "horizontalArrangement, contentPadding, interactionSource)",
+    ) { a ->
         val selected = a.boolean("selected", false)
         val enabled = a.boolean("enabled", true)
+        val leadingIcon = a.contentOrNull("leadingIcon")
+        val avatar = a.contentOrNull("avatar")
+        val trailingIcon = a.contentOrNull("trailingIcon")
         InputChip(
             selected = selected,
             onClick = a.action("onClick"),
             label = a.content("label"),
             modifier = a.modifier(),
             enabled = enabled,
-            leadingIcon = a.contentOrNull("leadingIcon"),
-            avatar = a.contentOrNull("avatar"),
-            trailingIcon = a.contentOrNull("trailingIcon"),
+            leadingIcon = leadingIcon,
+            avatar = avatar,
+            trailingIcon = trailingIcon,
             shape = a.typed<Shape>("shape", InputChipDefaults.shape),
             colors = a.typed("colors", InputChipDefaults.inputChipColors()),
             elevation = a.nullable("elevation", InputChipDefaults.inputChipElevation()),
             border = a.nullable("border", InputChipDefaults.inputChipBorder(enabled, selected)),
+            horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", InputChipDefaults.horizontalArrangement()),
+            contentPadding = a.typed<PaddingValues>(
+                "contentPadding",
+                InputChipDefaults.contentPadding(avatar != null, leadingIcon != null, trailingIcon != null),
+            ),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 }

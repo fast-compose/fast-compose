@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
@@ -170,19 +169,6 @@ private fun Registry.staggeredGrids() {
     composable("rememberLazyStaggeredGridState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset)") { a ->
         rememberLazyStaggeredGridState(a.int("initialFirstVisibleItemIndex", 0), a.int("initialFirstVisibleItemScrollOffset", 0))
     }
-    composable("LazyVerticalStaggeredGrid(columns, modifier, state, contentPadding, reverseLayout, verticalItemSpacing, horizontalArrangement, userScrollEnabled, content)") { a ->
-        val content = a.scopedAction<LazyStaggeredGridScope>()
-        LazyVerticalStaggeredGrid(
-            columns = a.typed<StaggeredGridCells>("columns", StaggeredGridCells.Fixed(2)),
-            modifier = a.modifier(),
-            state = a.typed("state", rememberLazyStaggeredGridState()),
-            contentPadding = a.typed<PaddingValues>("contentPadding", PaddingValues(0.dp)),
-            reverseLayout = a.boolean("reverseLayout", false),
-            verticalItemSpacing = a.dp("verticalItemSpacing", 0.dp),
-            horizontalArrangement = a.typed<Arrangement.Horizontal>("horizontalArrangement", Arrangement.spacedBy(0.dp)),
-            userScrollEnabled = a.boolean("userScrollEnabled", true),
-        ) { content() }
-    }
     member<LazyStaggeredGridScope>("item(key, contentType, span, content)") { scope, a ->
         val content = a.scopedContent<LazyStaggeredGridItemScope>()
         scope.item(key = a["key"]?.let(::lazyKey), contentType = a["contentType"], span = a.typedOrNull<StaggeredGridItemSpan>("span")) {
@@ -191,7 +177,7 @@ private fun Registry.staggeredGrids() {
     }
     member<LazyStaggeredGridScope>("items(items, key, contentType, span, itemContent, *, count)") { scope, a ->
         val content = a.scopedContent1<LazyStaggeredGridItemScope>("itemContent")
-        val list = a["items"] as? List<*>
+        val list = a.itemList()
         val count = list?.size ?: a["items"] as? Int ?: a["count"] as? Int
         if (count == null) {
             if (!a.isStandIn("items") && !a.isStandIn("count")) a.report("items needs a count or a list")

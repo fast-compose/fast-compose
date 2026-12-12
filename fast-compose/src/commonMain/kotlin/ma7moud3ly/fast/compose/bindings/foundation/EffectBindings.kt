@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.bindings.foundation
 
+import androidx.compose.animation.core.SpringSpec
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.InterpreterException
 import ma7moud3ly.fast.compose.interpreter.Registry
@@ -160,10 +161,14 @@ private fun Registry.animatables() {
         "targetValue" to { it.targetValue },
         "isRunning" to { it.isRunning },
     )
-    suspendMember<Animatable<*, *>>("animateTo(targetValue, animationSpec)") { animatable, a ->
-        (animatable as Animatable<Any?, AnimationVector>).animateTo(
+    suspendMember<Animatable<*, *>>("animateTo(targetValue, animationSpec, initialVelocity, block)") { animatable, a ->
+        val typed = animatable as Animatable<Any?, AnimationVector>
+        val block = if (a.has("block")) a.scopedAction<Animatable<Any?, AnimationVector>>("block") else null
+        typed.animateTo(
             targetValue = animatable.target(a["targetValue"]),
             animationSpec = a.typed<AnimationSpec<*>>("animationSpec", spring<Any?>()) as AnimationSpec<Any?>,
+            initialVelocity = if (a.has("initialVelocity")) animatable.target(a["initialVelocity"]) else typed.velocity,
+            block = block,
         )
         Unit
     }
@@ -205,8 +210,8 @@ private fun Registry.scrollStates() {
         "isScrollInProgress" to { it.isScrollInProgress },
         "interactionSource" to { it.interactionSource },
     )
-    suspendMember<ScrollState>("animateScrollTo(value)") { state, a ->
-        state.animateScrollTo(a.int("value", 0))
+    suspendMember<ScrollState>("animateScrollTo(value, animationSpec)") { state, a ->
+        state.animateScrollTo(a.int("value", 0), a.typed<AnimationSpec<Float>>("animationSpec", SpringSpec()))
         Unit
     }
     suspendMember<ScrollState>("scrollTo(value)") { state, a ->

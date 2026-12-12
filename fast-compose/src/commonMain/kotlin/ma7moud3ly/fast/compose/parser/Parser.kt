@@ -50,7 +50,8 @@ public class Parser(private val tokens: List<Token>) {
                     continue
                 }
                 if (skipTypeAlias()) continue
-                declarations += parseDeclarationOrNull() ?: throw error("Expected a declaration, found ${describe(cur())}")
+                declarations += parseDeclarationOrNull()
+                    ?: throw error("Expected a declaration, found ${describe(cur())}")
             } catch (_: ParseException) {
                 // Already reported as a diagnostic; parsing resumes at the next declaration.
                 syncDeclaration()
@@ -58,7 +59,11 @@ public class Parser(private val tokens: List<Token>) {
         }
         for (fn in declarations.filterIsInstance<FunDecl>()) {
             if (fn.hasAnnotation("Preview") && !fn.hasAnnotation("Composable")) {
-                diagnostics += Diagnostic(Diagnostic.Severity.WARNING, "@Preview function '${fn.name}' must be @Composable", fn.span)
+                diagnostics += Diagnostic(
+                    Diagnostic.Severity.WARNING,
+                    "@Preview function '${fn.name}' must be @Composable",
+                    fn.span,
+                )
             }
         }
         return ParseResult(Program(declarations, packageName, imports, path), diagnostics.toList())
@@ -72,11 +77,11 @@ public class Parser(private val tokens: List<Token>) {
         var isStar = false
         var alias: String? = null
         while (tokens[pos].type != NEWLINE && tokens[pos].type != SEMICOLON && tokens[pos].type != EOF) {
-            val t = advance()
+            (val type, val value) = advance()
             when {
-                t.type == STAR -> isStar = true
-                t.type == AS && tokens[pos].type == IDENTIFIER -> alias = advance().value
-                t.type != DOT -> segments += t.value
+                type == STAR -> isStar = true
+                type == AS && tokens[pos].type == IDENTIFIER -> alias = advance().value
+                type != DOT -> segments += value
             }
         }
         return QualifiedLine(segments, isStar, alias)
@@ -95,6 +100,7 @@ public class Parser(private val tokens: List<Token>) {
                     annotations += parseAnnotation()
                     skipNewlines()
                 }
+
                 isModifierWord() -> words += advance().text
                 else -> return Modifiers(annotations, words)
             }
@@ -102,8 +108,8 @@ public class Parser(private val tokens: List<Token>) {
     }
 
     private fun isModifierWord(): Boolean {
-        val t = cur()
-        return t.type == IDENTIFIER && t.text in modifierWords &&
+        (val type, val text) = cur()
+        return type == IDENTIFIER && text in modifierWords &&
             peekAfter().type in setOf(IDENTIFIER, FUN, VAL, VAR, CLASS, OBJECT, AT)
     }
 
@@ -134,8 +140,12 @@ public class Parser(private val tokens: List<Token>) {
                 pos = saved
                 null
             }
+
             at(FUN) -> parseFunction(start, modifiers)
-            at(VAL) || at(VAR) -> parseProperty(start).copy(isPrivate = "private" in modifiers.words)
+            at(VAL) || at(VAR) -> parseProperty(start).copy(
+                isPrivate = "private" in modifiers.words,
+                isCompanion = "companion" in modifiers.words,
+            )
             at(CLASS) || at(OBJECT) || isSoft("interface") -> parseClass(start, modifiers)
             else -> {
                 pos = saved
@@ -147,7 +157,7 @@ public class Parser(private val tokens: List<Token>) {
     private fun parseFunction(start: Token, modifiers: Modifiers): FunDecl {
         expect(FUN, "'fun'")
         val typeParameters = parseTypeParameterNames()
-        val (receiver, name) = parseReceiverAndName()
+        val [receiver, name] = parseReceiverAndName()
         val params = parseParams()
         val returnType = if (match(COLON)) parseType() else null
         skipWhereClause()
@@ -164,6 +174,7 @@ public class Parser(private val tokens: List<Token>) {
             isExpect = "expect" in modifiers.words,
             isActual = "actual" in modifiers.words,
             typeParameters = typeParameters,
+            isCompanion = "companion" in modifiers.words,
         )
     }
 
@@ -175,17 +186,18 @@ public class Parser(private val tokens: List<Token>) {
         val names = mutableListOf<String>()
         var depth = 0
         for (i in pos until end) {
-            val t = tokens[i]
-            when (t.type) {
+            (val type, val text, val value) = tokens[i]
+            when (type) {
                 LT -> depth++
                 GT -> depth--
                 IDENTIFIER -> if (depth == 1) {
-                    val previous = tokens[i - 1]
-                    val isModifier = t.text in typeParameterModifiers && tokens[i + 1].type == IDENTIFIER
-                    val startsParameter = previous.type == LT || previous.type == COMMA ||
-                        previous.type == IDENTIFIER && previous.text in typeParameterModifiers
-                    if (startsParameter && !isModifier) names += t.value
+                    (val type1 = type, val text1 = text) = tokens[i - 1]
+                    val isModifier = text in typeParameterModifiers && tokens[i + 1].type == IDENTIFIER
+                    val startsParameter = type1 == LT || type1 == COMMA ||
+                        type1 == IDENTIFIER && text1 in typeParameterModifiers
+                    if (startsParameter && !isModifier) names += value
                 }
+
                 else -> Unit
             }
         }
@@ -201,9 +213,9 @@ public class Parser(private val tokens: List<Token>) {
 
     private fun parseProperty(start: Token): PropertyDecl {
         val isVar = advance().type == VAR
-        if (at(LPAREN)) throw error("Destructuring declarations are only supported inside functions")
+        if (at(LPAREN) || at(LBRACKET)) throw error("Destructuring declarations are only supported inside functions")
         skipTypeParameters()
-        val (receiver, name) = parseReceiverAndName()
+        val [receiver, name] = parseReceiverAndName()
         val type = if (match(COLON)) parseType() else null
         var initializer: Expr? = null
         var delegate: Expr? = null
@@ -214,10 +226,21 @@ public class Parser(private val tokens: List<Token>) {
             advance()
             skipNewlines()
             delegate = parseExpression()
+        } else if (type != null && backingFieldAt(indexOfNextNonNewline())) {
+            // An explicit backing field, `val items: List<T> field = mutableListOf()`, gives the initial value.
+            skipNewlines()
+            advance() // field
+            advance() // =
+            skipNewlines()
+            initializer = parseExpression()
         }
         val getter = parseAccessors()
         return PropertyDecl(id(), spanFrom(start), name, isVar, type, initializer, delegate, receiver, getter)
     }
+
+    /** True when an explicit backing field, `field = …`, starts at [start]. */
+    private fun backingFieldAt(start: Int): Boolean =
+        tokens[start].type == IDENTIFIER && tokens[start].text == "field" && tokens[start + 1].type == ASSIGN
 
     /**
      * Parses optional `get()` / `set(value)` accessors, which may start with annotations and modifiers, e.g.
@@ -250,16 +273,16 @@ public class Parser(private val tokens: List<Token>) {
     private fun accessorAt(start: Int): Int? {
         var i = start
         while (true) {
-            val t = tokens[i]
-            i = when {
-                t.type == NEWLINE -> i + 1
-                t.type == AT -> annotationEnd(i) ?: return null
-                t.type == IDENTIFIER && t.text in accessorModifiers -> i + 1
+            (val type, val text) = tokens[i]
+            i = when (type) {
+                NEWLINE -> i + 1
+                AT -> annotationEnd(i) ?: return null
+                IDENTIFIER if text in accessorModifiers -> i + 1
                 else -> break
             }
         }
-        val word = tokens[i]
-        if (word.type != IDENTIFIER || (word.text != "get" && word.text != "set")) return null
+        (val type, val text) = tokens[i]
+        if (type != IDENTIFIER || (text != "get" && text != "set")) return null
         val next = tokens[i + 1]
         if (next.type == LPAREN) {
             val afterParens = parensEnd(i + 1) ?: return null
@@ -340,7 +363,7 @@ public class Parser(private val tokens: List<Token>) {
     private fun parseClass(start: Token, modifiers: Modifiers, anonymous: Boolean = false): ClassDecl {
         val kind = when {
             anonymous -> ClassKind.CLASS
-            at(OBJECT) -> ClassKind.OBJECT
+            at(OBJECT) || isSoft("companion") -> ClassKind.OBJECT
             isSoft("interface") -> ClassKind.INTERFACE
             "enum" in modifiers.words -> ClassKind.ENUM
             "data" in modifiers.words -> ClassKind.DATA_CLASS
@@ -354,6 +377,10 @@ public class Parser(private val tokens: List<Token>) {
             else -> throw error("Expected a class name, found ${describe(cur())}")
         }
         skipTypeParameters()
+        // The primary constructor may start on the next line: `class Box` then `internal constructor(…)`.
+        if (kind != ClassKind.OBJECT && tokens[pos].type == NEWLINE && constructorAt(indexOfNextNonNewline())) {
+            skipNewlines()
+        }
 
         // `constructor`, with annotations or a visibility: `internal constructor(…)`.
         if (isSoft("constructor") || (at(AT) && kind != ClassKind.OBJECT) ||
@@ -394,10 +421,14 @@ public class Parser(private val tokens: List<Token>) {
                         if (isSoft("init") && peekAfter().type == LBRACE) {
                             advance()
                             initBlocks += parseBlock()
+                        } else if (isSoft("companion") && peekAfter().type == LBRACE) {
+                            // A companion block, `companion { … }`, is the class's companion object.
+                            members += parseClass(cur(), Modifiers(emptyList(), setOf("companion")))
                         } else if (startsSecondaryConstructor()) {
                             secondaryConstructors += parseSecondaryConstructor()
                         } else {
-                            members += parseDeclarationOrNull() ?: throw error("Expected a member declaration, found ${describe(cur())}")
+                            members += parseDeclarationOrNull()
+                                ?: throw error("Expected a member declaration, found ${describe(cur())}")
                         }
                     } catch (_: ParseException) {
                         // Already reported as a diagnostic; parsing resumes at the next statement.
@@ -410,7 +441,23 @@ public class Parser(private val tokens: List<Token>) {
         return ClassDecl(
             id(), spanFrom(start), name, kind, constructorParams, superTypes, entries, members, initBlocks,
             "private" in modifiers.words, secondaryConstructors, modifiers.annotations,
+            isValue = "value" in modifiers.words,
         )
+    }
+
+    /** True when a primary `constructor(…)` starts at [start], after its annotations, visibility and newlines. */
+    private fun constructorAt(start: Int): Boolean {
+        var i = start
+        while (true) {
+            (val type, val text) = tokens[i]
+            i = when (type) {
+                NEWLINE -> i + 1
+                AT -> annotationEnd(i) ?: return false
+                IDENTIFIER if text in visibilityWords -> i + 1
+                else -> break
+            }
+        }
+        return tokens[i].type == IDENTIFIER && tokens[i].text == "constructor" && tokens[i + 1].type == LPAREN
     }
 
     /** True when a secondary `constructor(…)` starts here, after its annotations and modifiers. */
@@ -597,11 +644,13 @@ public class Parser(private val tokens: List<Token>) {
                     angles--
                     if (angles == 0) return i + 1
                 }
+
                 LPAREN -> parens++
                 RPAREN -> {
                     if (parens == 0) return -1
                     parens--
                 }
+
                 IDENTIFIER, DOT, COMMA, QUESTION, STAR, ARROW, COLON, AT, IN -> Unit
                 else -> return -1
             }
@@ -644,7 +693,13 @@ public class Parser(private val tokens: List<Token>) {
             FOR -> return parseFor()
             WHILE -> return parseWhile()
             DO -> return parseDoWhile()
-            VAL, VAR -> if (peekAfter().type == LPAREN) return parseDestructuring() else parseDeclarationOrNull()?.let { return it }
+            VAL, VAR -> {
+                if (peekAfter().type == LPAREN || peekAfter().type == LBRACKET) return parseDestructuring()
+                parseDeclarationOrNull()?.let { return it }
+            }
+
+            // Name-based destructuring: `(val a, val b) = value`.
+            LPAREN -> if (peekAfter().type == VAL || peekAfter().type == VAR) return parseDestructuring()
             FUN, CLASS, OBJECT, AT -> parseDeclarationOrNull()?.let { return it }
             IDENTIFIER -> if (isModifierWord() || isSoft("interface")) parseDeclarationOrNull()?.let { return it }
             else -> Unit
@@ -667,11 +722,11 @@ public class Parser(private val tokens: List<Token>) {
 
     private fun parseFor(): ForStmt {
         val start = expect(FOR, "'for'")
-        var destructured: List<String>? = null
-        val (variable, iterable) = inParens {
+        var destructured: Destructured? = null
+        val [variable, iterable] = inParens {
             expect(LPAREN, "'('")
-            val name = if (at(LPAREN)) {
-                destructured = parseDestructuringNames()
+            val name = if (at(LPAREN) || at(LBRACKET)) {
+                destructured = parseDestructured()
                 ""
             } else {
                 expect(IDENTIFIER, "a loop variable").value.also { if (match(COLON)) parseType() }
@@ -681,30 +736,52 @@ public class Parser(private val tokens: List<Token>) {
             expect(RPAREN, "')'")
             name to iterable
         }
-        return ForStmt(id(), spanFrom(start), variable, iterable, parseControlBody(), destructured)
+        return ForStmt(
+            id(), spanFrom(start), variable, iterable, parseControlBody(), destructured?.names, destructured?.properties,
+        )
     }
 
-    /** Parses `val (a, b) = value`. */
+    /** Parses `val (a, b) = value`, `val [a, b] = value` and the name-based `(val a, var b = property) = value`. */
     private fun parseDestructuring(): DestructuringDecl {
         val start = cur()
-        val isVar = advance().type == VAR
-        val names = parseDestructuringNames()
+        val isVar = if (at(VAL) || at(VAR)) advance().type == VAR else false
+        val destructured = parseDestructured()
         expect(ASSIGN, "'='")
         skipNewlines()
-        return DestructuringDecl(id(), spanFrom(start), names, isVar, parseExpression())
+        return DestructuringDecl(
+            id(), spanFrom(start), destructured.names, isVar || destructured.isVar, parseExpression(),
+            destructured.properties,
+        )
     }
 
-    /** Parses `(a, b: Type, _)`; types are skipped. */
-    private fun parseDestructuringNames(): List<String> = inParens {
-        expect(LPAREN, "'('")
+    /** Names of a destructuring; [properties] is the property each name reads, or null when it reads components. */
+    private class Destructured(val names: List<String>, val properties: List<String>?, val isVar: Boolean)
+
+    /**
+     * Parses the names of a destructuring: by position, `(a, b: Type, _)` or `[a, b]`, or by name,
+     * `(val a, var b: Type = property)`, where each name reads the property after `=`, or else its own. Types are
+     * skipped.
+     */
+    private fun parseDestructured(): Destructured = inParens {
+        val close = if (at(LBRACKET)) RBRACKET else RPAREN
+        advance()
         val names = mutableListOf<String>()
-        while (!at(RPAREN)) {
-            names += expect(IDENTIFIER, "a variable name").value
+        val properties = mutableListOf<String>()
+        var byName = false
+        var isVar = false
+        while (!at(close)) {
+            if (at(VAL) || at(VAR)) {
+                byName = true
+                if (advance().type == VAR) isVar = true
+            }
+            val name = expect(IDENTIFIER, "a variable name").value
             if (match(COLON)) parseType()
+            properties += if (match(ASSIGN)) expect(IDENTIFIER, "a property name").value else name
+            names += name
             if (!match(COMMA)) break
         }
-        expect(RPAREN, "')'")
-        names
+        expect(close, if (close == RPAREN) "')'" else "']'")
+        Destructured(names, properties.takeIf { byName }, isVar)
     }
 
     private fun parseWhile(): WhileStmt {
@@ -757,6 +834,7 @@ public class Parser(private val tokens: List<Token>) {
                     val callee = Member(id(), spanFrom(start), left, op.value, isSafe = false)
                     Call(id(), spanFrom(start), callee, listOf(Arg(null, right)), null)
                 }
+
                 else -> {
                     skipNewlines()
                     val right = parseExpression(power + 1)
@@ -789,28 +867,31 @@ public class Parser(private val tokens: List<Token>) {
                 advance()
                 Unary(id(), spanFrom(start), start.text, parsePrefix(), isPrefix = true)
             }
+
             AT -> {
                 parseAnnotation()
                 skipNewlines()
                 parsePrefix()
             }
+
             else -> parsePostfix(parsePrimary())
         }
     }
 
     private fun parsePostfix(primary: Expr): Expr {
         var expr = primary
-        val start = expr.span
-        fun span() = Span(start.start, maxOf(lastEnd, start.end), start.line, start.column)
+        (val start1 = start, val end1 = end, val line, val column) = expr.span
+        fun span() = Span(start1, maxOf(lastEnd, end1), line, column)
         while (true) {
             continueOnNextLine(DOT, SAFE_DOT)
-            val t = cur()
-            expr = when (t.type) {
+            (val type, val text) = cur()
+            expr = when (type) {
                 DOT, SAFE_DOT -> {
                     advance()
                     skipNewlines()
-                    Member(id(), span(), expr, expect(IDENTIFIER, "a member name").value, isSafe = t.type == SAFE_DOT)
+                    Member(id(), span(), expr, expect(IDENTIFIER, "a member name").value, isSafe = type == SAFE_DOT)
                 }
+
                 LPAREN -> {
                     val args = parseCallArgs()
                     val lambda = when {
@@ -820,6 +901,7 @@ public class Parser(private val tokens: List<Token>) {
                     }
                     Call(id(), span(), expr, args, lambda)
                 }
+
                 LBRACE -> {
                     if (!isCallable(expr)) return expr
                     Call(id(), span(), expr, emptyList(), parseLambda())
@@ -829,6 +911,7 @@ public class Parser(private val tokens: List<Token>) {
                     if (!isCallable(expr) || !labeledLambdaAt()) return expr
                     Call(id(), span(), expr, emptyList(), parseLabeledLambda())
                 }
+
                 LT -> {
                     if (expr !is Ident && expr !is Member) return expr
                     val end = scanTypeArguments(pos)
@@ -836,6 +919,7 @@ public class Parser(private val tokens: List<Token>) {
                     pos = end
                     expr
                 }
+
                 LBRACKET -> {
                     val indices = inParens {
                         advance()
@@ -849,15 +933,18 @@ public class Parser(private val tokens: List<Token>) {
                     }
                     Index(id(), span(), expr, indices)
                 }
+
                 NOT_NULL, PLUS_PLUS, MINUS_MINUS -> {
                     advance()
-                    Unary(id(), span(), t.text, expr, isPrefix = false)
+                    Unary(id(), span(), text, expr, isPrefix = false)
                 }
+
                 DOUBLE_COLON -> {
                     advance()
                     val name = if (match(CLASS)) "class" else expect(IDENTIFIER, "a member name").value
                     CallableRef(id(), span(), expr, name)
                 }
+
                 else -> return expr
             }
         }
@@ -888,30 +975,37 @@ public class Parser(private val tokens: List<Token>) {
                 advance()
                 integer(t, t.text)
             }
+
             LONG -> {
                 advance()
                 LongLit(id(), spanFrom(t), parseInteger(t, t.text.dropLast(1)))
             }
+
             FLOAT -> {
                 advance()
                 FloatLit(id(), spanFrom(t), t.value.replace("_", "").dropLast(1).toFloat())
             }
+
             DOUBLE -> {
                 advance()
                 DoubleLit(id(), spanFrom(t), t.value.replace("_", "").toDouble())
             }
+
             CHAR -> {
                 advance()
                 CharLit(id(), spanFrom(t), t.value[0])
             }
+
             TRUE, FALSE -> {
                 advance()
                 BoolLit(id(), spanFrom(t), t.type == TRUE)
             }
+
             NULL -> {
                 advance()
                 NullLit(id(), spanFrom(t))
             }
+
             THIS -> {
                 advance()
                 val label = skipLabel()
@@ -931,6 +1025,7 @@ public class Parser(private val tokens: List<Token>) {
                 }
                 Call(id(), spanFrom(t), Ident(id(), spanFrom(t), "listOf"), items, null)
             }
+
             STRING_START -> parseString()
             IDENTIFIER -> {
                 when {
@@ -939,6 +1034,7 @@ public class Parser(private val tokens: List<Token>) {
                         advance()
                         ThrowExpr(id(), spanFrom(t), parseExpression())
                     }
+
                     labeledLambdaAt() -> parseLabeledLambda()
                     else -> {
                         advance()
@@ -946,12 +1042,14 @@ public class Parser(private val tokens: List<Token>) {
                     }
                 }
             }
+
             LPAREN -> inParens {
                 advance()
                 val expr = parseExpression()
                 expect(RPAREN, "')'")
                 expr
             }
+
             LBRACE -> parseLambda()
             IF -> parseIf()
             WHEN -> parseWhen()
@@ -959,37 +1057,47 @@ public class Parser(private val tokens: List<Token>) {
                 advance()
                 CallableRef(id(), spanFrom(t), null, expect(IDENTIFIER, "a function name").value)
             }
+
             RETURN -> {
                 advance()
                 val label = skipLabel()
                 val value = if (cur().type in returnEnds) null else parseExpression()
                 ReturnStmt(id(), spanFrom(t), value, label)
             }
+
             BREAK -> {
                 advance()
                 skipLabel()
                 BreakStmt(id(), spanFrom(t))
             }
+
             CONTINUE -> {
                 advance()
                 skipLabel()
                 ContinueStmt(id(), spanFrom(t))
             }
+
             ERROR -> {
                 advance()
                 ErrorExpr(id(), spanFrom(t))
             }
+
             OBJECT -> {
                 val decl = parseClass(t, Modifiers(emptyList(), emptySet()), anonymous = true)
                 ObjectExpr(id(), spanFrom(t), decl)
             }
+
             else -> throw error("Expected an expression, found ${describe(t)}")
         }
     }
 
     private fun integer(t: Token, text: String): Expr {
         val value = parseInteger(t, text)
-        return if (value in Int.MIN_VALUE..Int.MAX_VALUE) IntLit(id(), spanFrom(t), value.toInt()) else LongLit(id(), spanFrom(t), value)
+        return if (value in Int.MIN_VALUE..Int.MAX_VALUE) IntLit(id(), spanFrom(t), value.toInt()) else LongLit(
+            id(),
+            spanFrom(t),
+            value,
+        )
     }
 
     private fun parseInteger(t: Token, text: String): Long {
@@ -1004,8 +1112,8 @@ public class Parser(private val tokens: List<Token>) {
 
     /** Skips a `@label` directly attached to the previous token and returns its name. */
     private fun skipLabel(): String? {
-        val t = tokens[pos]
-        if (t.type != AT || t.start != lastEnd || tokens[pos + 1].type != IDENTIFIER) return null
+        (val type, val start) = tokens[pos]
+        if (type != AT || start != lastEnd || tokens[pos + 1].type != IDENTIFIER) return null
         advance()
         return advance().value
     }
@@ -1020,10 +1128,12 @@ public class Parser(private val tokens: List<Token>) {
                     advance()
                     parts += StringPart.Text(t.value)
                 }
+
                 TEMPLATE_IDENT -> {
                     advance()
                     parts += StringPart.Template(Ident(id(), spanFrom(t), t.value))
                 }
+
                 TEMPLATE_START -> {
                     advance()
                     parts += StringPart.Template(
@@ -1034,10 +1144,12 @@ public class Parser(private val tokens: List<Token>) {
                         },
                     )
                 }
+
                 STRING_END -> {
                     advance()
                     break
                 }
+
                 else -> break // unterminated; already reported by the lexer
             }
         }
@@ -1067,18 +1179,22 @@ public class Parser(private val tokens: List<Token>) {
         val start = expect(LBRACE, "'{'")
         return withNewlines(true) {
             skipNewlines()
-            val destructured = mutableMapOf<Int, List<String>>()
+            val destructured = mutableMapOf<Int, Destructured>()
             val params = if (hasLambdaParams()) parseLambdaParams(destructured) else emptyList()
             val statements = parseStatementsUntilRBrace()
             expect(RBRACE, "'}'")
             val span = spanFrom(start)
-            Lambda(id(), span, params, Block(id(), span, statements), destructured)
+            Lambda(
+                id(), span, params, Block(id(), span, statements),
+                destructured = destructured.mapValues { it.value.names },
+                destructuredProperties = destructured.mapNotNull { [i, d] -> d.properties?.let { i to it } }.toMap(),
+            )
         }
     }
 
     /**
-     * Checks for `a, (b, c: Type), d: Type ->` (or a bare `->`) at the start of a lambda. Parameters may span lines and
-     * end with a trailing comma.
+     * Checks for `a, (b, c: Type), [d, e], (val f, val g = h), i: Type ->` (or a bare `->`) at the start of a lambda.
+     * Parameters may span lines and end with a trailing comma.
      */
     private fun hasLambdaParams(): Boolean {
         var i = pos
@@ -1086,13 +1202,16 @@ public class Parser(private val tokens: List<Token>) {
         while (true) {
             while (tokens[i].type == NEWLINE) i++
             if (tokens[i].type == ARROW && i > pos) return true
-            if (tokens[i].type == LPAREN) {
+            if (tokens[i].type == LPAREN || tokens[i].type == LBRACKET) {
+                val close = if (tokens[i].type == LPAREN) RPAREN else RBRACKET
                 i++
-                while (tokens[i].type != RPAREN) {
+                while (tokens[i].type != close) {
+                    if (tokens[i].type == VAL || tokens[i].type == VAR) i++
                     if (tokens[i].type != IDENTIFIER) return false
                     i++
                     if (tokens[i].type == COLON) i = typeEnd(i + 1) ?: return false
-                    if (tokens[i].type == COMMA) i++ else if (tokens[i].type != RPAREN) return false
+                    if (tokens[i].type == ASSIGN && tokens[i + 1].type == IDENTIFIER) i += 2
+                    if (tokens[i].type == COMMA) i++ else if (tokens[i].type != close) return false
                 }
             } else if (tokens[i].type != IDENTIFIER) {
                 return false
@@ -1120,7 +1239,7 @@ public class Parser(private val tokens: List<Token>) {
                 LT, LPAREN -> depth++
                 GT -> depth--
                 RPAREN -> if (depth == 0) return i else depth--
-                COMMA, ARROW -> if (depth == 0) return i
+                RBRACKET, ASSIGN, COMMA, ARROW -> if (depth == 0) return i
                 NEWLINE, RBRACE, LBRACE, EOF, SEMICOLON -> return null
                 else -> Unit
             }
@@ -1129,13 +1248,13 @@ public class Parser(private val tokens: List<Token>) {
     }
 
     /** Parses lambda parameters; a destructured parameter `(a, b)` is named `_` and its names go to [destructured]. */
-    private fun parseLambdaParams(destructured: MutableMap<Int, List<String>>): List<String> {
+    private fun parseLambdaParams(destructured: MutableMap<Int, Destructured>): List<String> {
         val params = mutableListOf<String>()
         while (true) {
             skipNewlines()
             if (at(ARROW)) break
-            if (at(LPAREN)) {
-                destructured[params.size] = parseDestructuringNames()
+            if (at(LPAREN) || at(LBRACKET)) {
+                destructured[params.size] = parseDestructured()
                 params += "_"
             } else {
                 params += expect(IDENTIFIER, "a parameter name").value
@@ -1153,10 +1272,10 @@ public class Parser(private val tokens: List<Token>) {
         val start = advance()
         val body = parseBlock()
         val catches = mutableListOf<CatchClause>()
-        while (nextNonNewline().let { it.type == IDENTIFIER && it.text == "catch" }) {
+        while (nextNonNewline().let { (val type, val text) -> type == IDENTIFIER && text == "catch" }) {
             skipNewlines()
             advance()
-            val (name, type) = inParens {
+            val [name, type] = inParens {
                 expect(LPAREN, "'('")
                 val name = expect(IDENTIFIER, "an exception name").value
                 expect(COLON, "':'")
@@ -1167,7 +1286,9 @@ public class Parser(private val tokens: List<Token>) {
             skipNewlines()
             catches += CatchClause(name, type, parseBlock())
         }
-        val finallyBlock = if (nextNonNewline().let { it.type == IDENTIFIER && it.text == "finally" }) {
+        val finallyBlock = if (
+            nextNonNewline().let { (val type, val text) -> type == IDENTIFIER && text == "finally" }
+        ) {
             skipNewlines()
             advance()
             skipNewlines()
@@ -1248,10 +1369,12 @@ public class Parser(private val tokens: List<Token>) {
                 advance()
                 WhenCondition.Is(parseType(), isNegated = t.type == NOT_IS)
             }
+
             IN, NOT_IN -> {
                 advance()
                 WhenCondition.In(parseExpression(), isNegated = t.type == NOT_IN)
             }
+
             else -> WhenCondition.Value(parseExpression())
         }
     }
@@ -1274,7 +1397,9 @@ public class Parser(private val tokens: List<Token>) {
 
     private fun at(type: TokenType) = cur().type == type
 
-    private fun isSoft(word: String): Boolean = cur().let { it.type == IDENTIFIER && it.text == word }
+    private fun isSoft(word: String): Boolean = cur().let { (val type, val text) ->
+        type == IDENTIFIER && text == word
+    }
 
     private fun advance(): Token {
         val t = cur()
@@ -1428,12 +1553,12 @@ public object KotlinParser {
     public fun hasPreviews(source: String): Boolean {
         val tokens = Lexer(source).tokenize()
         for (i in tokens.indices) {
-            if (tokens[i].type != TokenType.AT) continue
+            if (tokens[i].type != AT) continue
             var j = i + 1
             var name: String? = null
-            while (j < tokens.size && tokens[j].type == TokenType.IDENTIFIER) {
+            while (j < tokens.size && tokens[j].type == IDENTIFIER) {
                 name = tokens[j].text
-                if (tokens.getOrNull(j + 1)?.type != TokenType.DOT) break
+                if (tokens.getOrNull(j + 1)?.type != DOT) break
                 j += 2
             }
             if (name != null && "Preview" in name && name != "PreviewParameter") return true

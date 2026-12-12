@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.KeyframesSpec
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
@@ -19,6 +20,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.gestures.DraggableAnchorsConfig
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -62,11 +64,12 @@ private fun Registry.specs() {
     )
     function("snap(delayMillis)") { a -> snap<Any?>(a.int("delayMillis", 0)) }
     @Suppress("UNCHECKED_CAST")
-    function("repeatable(iterations, animation, repeatMode)") { a ->
+    function("repeatable(iterations, animation, repeatMode, initialStartOffset)") { a ->
         repeatable(
             iterations = a.int("iterations", 1).coerceAtLeast(1),
             animation = a.typed<DurationBasedAnimationSpec<*>>("animation", tween<Any?>()) as DurationBasedAnimationSpec<Any?>,
             repeatMode = a.typed("repeatMode", RepeatMode.Restart),
+            initialStartOffset = a.typed("initialStartOffset", StartOffset(0)),
         )
     }
 }
@@ -82,10 +85,15 @@ private fun Registry.keyframeSpecs() {
     setter<KeyframesSpec.KeyframesSpecConfig<*>>("durationMillis") { config, v -> (v as? Number)?.let { config.durationMillis = it.toInt() } }
     setter<KeyframesSpec.KeyframesSpecConfig<*>>("delayMillis") { config, v -> (v as? Number)?.let { config.delayMillis = it.toInt() } }
     properties<KeyframesSpec.KeyframesSpecConfig<*>>("durationMillis" to { it.durationMillis }, "delayMillis" to { it.delayMillis })
-    // `value at time` is a member of the keyframes config, so it is found through the implicit receiver.
+    // `value at time` inside `keyframes { … }` and `value at position` inside `DraggableAnchors { … }` are members of
+    // the implicit receiver; the innermost of the two is used.
+    @Suppress("UNCHECKED_CAST")
     member<Any>("at(timeStamp)") { value, a ->
-        val config = a.receiver<KeyframesSpec.KeyframesSpecConfig<Any?>>()
-        if (config == null) a.report("'at' must be used inside keyframes { … }") else with(config) { value at a.int("timeStamp", 0) }
+        when (val config = a.receivers.firstOrNull { it is KeyframesSpec.KeyframesSpecConfig<*> || it is DraggableAnchorsConfig<*> }) {
+            is KeyframesSpec.KeyframesSpecConfig<*> -> with(config as KeyframesSpec.KeyframesSpecConfig<Any?>) { value at a.int("timeStamp", 0) }
+            is DraggableAnchorsConfig<*> -> with(config as DraggableAnchorsConfig<Any>) { value at a.float("timeStamp", 0f) }
+            else -> a.report("'at' must be used inside keyframes { … } or DraggableAnchors { … }")
+        }
     }
     // `using` is also a member of the config, taking the entity as its receiver.
     @Suppress("UNCHECKED_CAST")

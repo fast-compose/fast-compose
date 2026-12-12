@@ -4,7 +4,7 @@
 # Material 3 for Compose Multiplatform tracks an alpha, so it uses the latest API file.
 set -euo pipefail
 
-COMPOSE=1.12.0-beta01
+COMPOSE=1.13.0-beta01
 MATERIAL3=current
 BASE=https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose
 

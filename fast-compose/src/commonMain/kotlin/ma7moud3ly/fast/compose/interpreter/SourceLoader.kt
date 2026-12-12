@@ -1,7 +1,6 @@
 package ma7moud3ly.fast.compose.interpreter
 
 import ma7moud3ly.fast.compose.parser.Diagnostic
-import ma7moud3ly.fast.compose.parser.KotlinParser
 import ma7moud3ly.fast.compose.parser.ast.ClassDecl
 import ma7moud3ly.fast.compose.parser.ast.Decl
 import ma7moud3ly.fast.compose.parser.ast.FunDecl
@@ -76,17 +75,14 @@ public class LoadedSources(
  * provide whatever their package. Names imported from the project that no file declares are reported in
  * [LoadedSources.missing], only when a reached declaration uses them.
  *
- * Parsed files are cached by path and text, and a file with parse errors keeps its last version without errors.
- * Not thread-safe: call [load] from one coroutine at a time.
+ * Parsed files are kept in [parseCache], by path and text; pass one [ParseCache] to several loaders to parse each file
+ * once. A file with parse errors keeps its last version without errors. Call [load] from one coroutine at a time.
  */
 public class SourceLoader(
     private val provider: SourceProvider,
     private val libraryPackages: List<String> = DEFAULT_LIBRARY_PACKAGES,
+    private val parseCache: ParseCache = ParseCache(),
 ) {
-    private class Parsed(val text: String, val program: Program, val diagnostics: List<Diagnostic>)
-
-    private val parsed = mutableMapOf<String, Parsed>()
-    private val lastGood = mutableMapOf<String, Program>()
     private val projectPackages = mutableMapOf<String, Boolean>()
 
     public suspend fun load(main: Program): LoadedSources {
@@ -103,13 +99,13 @@ public class SourceLoader(
 
         reach(main, main.declarations)
         while (queue.isNotEmpty()) {
-            val (program, decl) = queue.removeFirst()
+            val [program, decl] = queue.removeFirst()
             if (decl is FunDecl && decl.isActual) {
                 // The defaults of an actual function's parameters are on its expect declaration.
                 val file = provider.findExpect(program.packageName, decl.name)
                 if (file != null && file.path != program.path && file.path != main.path) {
                     val expect = found[file.path] ?: run {
-                        val (fileProgram, errors) = parse(file)
+                        val [fileProgram, errors] = parse(file)
                         found[file.path] = fileProgram
                         if (errors.isNotEmpty()) diagnostics[file.path] = errors
                         fileProgram
@@ -138,13 +134,20 @@ public class SourceLoader(
                         if (!candidate.isImport) break
                         continue
                     }
+                    // The file imports a member of its own declaration, e.g. `import app.ui.Data.items` in `Data`'s file.
+                    val inOwnFile = candidate.isImport && candidate.packageName == program.packageName &&
+                        program.declarations.any { nameOf(it) == candidate.name }
+                    if (inOwnFile) {
+                        reach(program, program.declarations.filter { nameOf(it) == candidate.name })
+                        continue
+                    }
                     if (files.isEmpty()) {
                         if (candidate.isImport && !candidate.isLibrary) missing += MissingReference(name, candidate.packageName, program.path)
                         continue
                     }
                     for (file in files) {
                         val dependency = if (file.path == main.path) main else found[file.path] ?: run {
-                            val (fileProgram, errors) = parse(file)
+                            val [fileProgram, errors] = parse(file)
                             found[file.path] = fileProgram
                             if (errors.isNotEmpty()) diagnostics[file.path] = errors
                             fileProgram
@@ -198,15 +201,7 @@ public class SourceLoader(
         return !isProject
     }
 
-    private fun parse(file: SourceFile): Pair<Program, List<Diagnostic>> {
-        val cached = parsed[file.path]?.takeIf { it.text == file.text } ?: run {
-            val result = KotlinParser.parse(file.text, file.path)
-            Parsed(file.text, result.program, result.diagnostics).also { parsed[file.path] = it }
-        }
-        val errors = cached.diagnostics.filter { it.severity == Diagnostic.Severity.ERROR }
-        if (errors.isEmpty()) lastGood[file.path] = cached.program
-        return (if (errors.isEmpty()) cached.program else lastGood[file.path] ?: cached.program) to errors
-    }
+    private suspend fun parse(file: SourceFile): Pair<Program, List<Diagnostic>> = parseCache.parse(file)
 
     public companion object {
         /** Packages of libraries, whose declarations come from bindings rather than project files. */

@@ -43,6 +43,13 @@ val provider = FolderSources(sources, DiskFiles.pathOf(file))
 val code = rememberComposeCode(source, path = DiskFiles.pathOf(file), sources = provider)
 ```
 
+To render many previews of one project, pass them one `ParseCache`, so each file they reach is parsed once:
+
+```kotlin
+val parseCache = ParseCache() // one per project
+val code = rememberComposeCode(source, path, sources = provider, parseCache = parseCache)
+```
+
 - `ProjectFiles` is the file access: `list`, `isFolder`, `read` and `version`, by `/`-separated paths. `DiskFiles`
   reads the disk on the JVM and Android; an IDE can implement it over its own file tree, with unsaved editor text.
 - `KotlinSources` finds the file in a package that declares a top-level name, under source roots given in order,
@@ -88,6 +95,13 @@ Found files are parsed and searched the same way, until no new declaration is re
 Each file sees declarations in Kotlin's order: its own, then explicit imports, then its package, then star imports.
 Private declarations stay in their file, and code always runs with the declarations of the file it is written in.
 Only the previewed file's `@Preview` functions are shown.
+
+Project declarations hide bindings of the same name, as in Kotlin, e.g. a design system's `Button`:
+
+- A name imported from a project package uses the project's declaration; when no file declares it, it runs as a
+  stand-in rather than the binding.
+- A call qualified by a library package, `androidx.compose.material3.Button(…)`, and an alias of a library import,
+  `import androidx.compose.material3.Button as M3Button`, use the binding.
 
 ## Errors
 

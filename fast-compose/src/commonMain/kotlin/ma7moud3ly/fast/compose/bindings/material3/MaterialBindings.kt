@@ -1,59 +1,13 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package ma7moud3ly.fast.compose.bindings.material3
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridItemScope
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.AlertDialog
@@ -73,7 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalButton
@@ -92,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -111,6 +65,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabIndicatorScope
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -124,24 +80,14 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.state.ToggleableState
@@ -149,19 +95,22 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.zIndex
 import ma7moud3ly.fast.compose.bindings.foundation.TEXT_SIGNATURE
 import ma7moud3ly.fast.compose.bindings.foundation.textStyle
 import ma7moud3ly.fast.compose.interpreter.Args
@@ -175,6 +124,10 @@ public object Material3Bindings : BindingPack {
 }
 
 private fun Registry.material3() {
+    // Before the bindings they overload: a call fits the first binding whose parameters it matches.
+    expressive()
+    stateComponents()
+    material313Extras()
     materialCore()
     materialExtras()
     icons3()
@@ -187,10 +140,13 @@ private fun Registry.material3() {
     chips()
     bars()
     pickers()
+    pickerExtras()
+    expressiveComponents()
     tooltips()
     themes()
     componentExtras()
     materialMore()
+    commonDefaults()
 }
 
 private fun Registry.icons3() {
@@ -219,19 +175,23 @@ private fun Registry.icons3() {
             Icon(bitmap, a.stringOrNull("contentDescription"), a.modifier(), a.color("tint", LocalContentColor.current))
         }
     }
-    composable("IconButton(onClick, modifier, enabled, colors, content)") { a ->
+    composable("IconButton(onClick, modifier, enabled, colors, interactionSource, shape, content)") { a ->
         val content = a.content()
         IconButton(
             onClick = a.action("onClick"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", IconButtonDefaults.iconButtonColors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+            shape = a.typed<Shape>("shape", IconButtonDefaults.standardShape),
         ) { content() }
     }
 }
 
 private fun Registry.lists() {
     composable("ListItem(headlineContent, modifier, overlineContent, supportingContent, leadingContent, trailingContent, colors, tonalElevation, shadowElevation)") { a ->
+        // The headline overload, deprecated in Material 3 1.13; it keeps `tonalElevation`.
+        @Suppress("DEPRECATION")
         ListItem(
             headlineContent = a.content("headlineContent"),
             modifier = a.modifier(),
@@ -250,7 +210,7 @@ private fun Registry.lists() {
 }
 
 private fun Registry.navigation() {
-    composable("NavigationBar(modifier, containerColor, contentColor, tonalElevation, content)") { a ->
+    composable("NavigationBar(modifier, containerColor, contentColor, tonalElevation, windowInsets, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val containerColor = a.color("containerColor", NavigationBarDefaults.containerColor)
         NavigationBar(
@@ -258,9 +218,10 @@ private fun Registry.navigation() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             tonalElevation = a.dp("tonalElevation", NavigationBarDefaults.Elevation),
+            windowInsets = a.typed("windowInsets", NavigationBarDefaults.windowInsets),
         ) { content() }
     }
-    composable("NavigationBarItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel)") { a ->
+    composable("NavigationBarItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel, colors, interactionSource)") { a ->
         val scope = a.receiver<RowScope>()
         if (scope == null) {
             ErrorBox("NavigationBarItem must be inside NavigationBar")
@@ -274,11 +235,13 @@ private fun Registry.navigation() {
                     enabled = a.boolean("enabled", true),
                     label = a.contentOrNull("label"),
                     alwaysShowLabel = a.boolean("alwaysShowLabel", true),
+                    colors = a.typed("colors", NavigationBarItemDefaults.colors()),
+                    interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
                 )
             }
         }
     }
-    composable("TopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior)") { a ->
+    composable("TopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior, contentPadding)") { a ->
         val actions = a.scopedContent<RowScope>("actions")
         TopAppBar(
             title = a.content("title"),
@@ -289,9 +252,10 @@ private fun Registry.navigation() {
             windowInsets = a.typed("windowInsets", TopAppBarDefaults.windowInsets),
             colors = a.typed("colors", TopAppBarDefaults.topAppBarColors()),
             scrollBehavior = a.typedOrNull<TopAppBarScrollBehavior>("scrollBehavior"),
+            contentPadding = a.typed<PaddingValues>("contentPadding", TopAppBarDefaults.ContentPadding),
         )
     }
-    composable("CenterAlignedTopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior)") { a ->
+    composable("CenterAlignedTopAppBar(title, modifier, navigationIcon, actions, expandedHeight, windowInsets, colors, scrollBehavior, contentPadding)") { a ->
         val actions = a.scopedContent<RowScope>("actions")
         CenterAlignedTopAppBar(
             title = a.content("title"),
@@ -302,16 +266,20 @@ private fun Registry.navigation() {
             windowInsets = a.typed("windowInsets", TopAppBarDefaults.windowInsets),
             colors = a.typed("colors", TopAppBarDefaults.topAppBarColors()),
             scrollBehavior = a.typedOrNull<TopAppBarScrollBehavior>("scrollBehavior"),
+            contentPadding = a.typed<PaddingValues>("contentPadding", TopAppBarDefaults.ContentPadding),
         )
     }
     value("TopAppBarDefaults", TopAppBarDefaults)
-    composableMember<TopAppBarDefaults>("topAppBarColors(containerColor, scrolledContainerColor, navigationIconContentColor, titleContentColor, actionIconContentColor)") { _, a ->
+    composableMember<TopAppBarDefaults>(
+        "topAppBarColors(containerColor, scrolledContainerColor, navigationIconContentColor, titleContentColor, actionIconContentColor, subtitleContentColor)",
+    ) { _, a ->
         TopAppBarDefaults.topAppBarColors(
             containerColor = a.color("containerColor"),
             scrolledContainerColor = a.color("scrolledContainerColor"),
             navigationIconContentColor = a.color("navigationIconContentColor"),
             titleContentColor = a.color("titleContentColor"),
             actionIconContentColor = a.color("actionIconContentColor"),
+            subtitleContentColor = a.color("subtitleContentColor"),
         )
     }
     composable("BadgedBox(badge, modifier, content)") { a ->
@@ -329,9 +297,45 @@ private fun Registry.navigation() {
             content = content,
         )
     }
-    composable("TabRow(selectedTabIndex, modifier, tabs)") { a -> TabRow(a) }
-    composable("PrimaryTabRow(selectedTabIndex, modifier, tabs)") { a -> TabRow(a) }
-    composable("Tab(selected, onClick, modifier, enabled, text, icon)") { a ->
+    // `TabRow` is deprecated; its indicator takes the tab positions.
+    composable("TabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a ->
+        val tabs = a.content("tabs")
+        val indicator = a.content1("indicator")
+        val hasIndicator = a.has("indicator")
+        val selectedTabIndex = a.int("selectedTabIndex", 0)
+        val divider: @Composable () -> Unit = a.contentOrNull("divider") ?: { HorizontalDivider() }
+        @Suppress("DEPRECATION")
+        androidx.compose.material3.TabRow(
+            selectedTabIndex = selectedTabIndex,
+            modifier = a.modifier(),
+            containerColor = a.color("containerColor", TabRowDefaults.primaryContainerColor),
+            contentColor = a.color("contentColor", TabRowDefaults.primaryContentColor),
+            indicator = { positions ->
+                if (hasIndicator) {
+                    indicator(positions)
+                } else if (selectedTabIndex < positions.size) {
+                    TabRowDefaults.SecondaryIndicator(with(TabRowDefaults) { Modifier.tabIndicatorOffset(positions[selectedTabIndex]) })
+                }
+            },
+            divider = divider,
+        ) { tabs() }
+    }
+    composable("PrimaryTabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a -> TabRow(a) }
+    composable("Tab(selected, onClick, modifier, enabled, selectedContentColor, unselectedContentColor, interactionSource, content)") { a ->
+        val content = a.scopedContent<ColumnScope>()
+        val selectedContentColor = a.color("selectedContentColor", LocalContentColor.current)
+        Tab(
+            selected = a.boolean("selected", false),
+            onClick = a.action("onClick"),
+            modifier = a.modifier(),
+            enabled = a.boolean("enabled", true),
+            selectedContentColor = selectedContentColor,
+            unselectedContentColor = a.color("unselectedContentColor", selectedContentColor),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+        ) { content() }
+    }
+    composable("Tab(selected, onClick, modifier, enabled, text, icon, selectedContentColor, unselectedContentColor, interactionSource)") { a ->
+        val selectedContentColor = a.color("selectedContentColor", LocalContentColor.current)
         Tab(
             selected = a.boolean("selected", false),
             onClick = a.action("onClick"),
@@ -339,6 +343,9 @@ private fun Registry.navigation() {
             enabled = a.boolean("enabled", true),
             text = a.contentOrNull("text"),
             icon = a.contentOrNull("icon"),
+            selectedContentColor = selectedContentColor,
+            unselectedContentColor = a.color("unselectedContentColor", selectedContentColor),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     composable(
@@ -367,12 +374,24 @@ private fun Registry.navigation() {
 @Composable
 private fun TabRow(a: Args) {
     val tabs = a.content("tabs")
-    PrimaryTabRow(selectedTabIndex = a.int("selectedTabIndex", 0), modifier = a.modifier()) { tabs() }
+    val selectedTabIndex = a.int("selectedTabIndex", 0)
+    val indicator: @Composable TabIndicatorScope.() -> Unit = a.scopedContentOrNull<TabIndicatorScope>("indicator") ?: {
+        TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = true), width = Dp.Unspecified)
+    }
+    val divider: @Composable () -> Unit = a.contentOrNull("divider") ?: { HorizontalDivider() }
+    PrimaryTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = a.modifier(),
+        containerColor = a.color("containerColor", TabRowDefaults.primaryContainerColor),
+        contentColor = a.color("contentColor", TabRowDefaults.primaryContentColor),
+        indicator = indicator,
+        divider = divider,
+    ) { tabs() }
 }
 
 private fun Registry.inputs() {
-    composable("TextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, *, shape, colors)") { a -> MaterialTextField(a, outlined = false) }
-    composable("OutlinedTextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, *, shape, colors)") { a -> MaterialTextField(a, outlined = true) }
+    composable("TextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, interactionSource, *, shape, colors)") { a -> MaterialTextField(a, outlined = false) }
+    composable("OutlinedTextField(value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, interactionSource, *, shape, colors)") { a -> MaterialTextField(a, outlined = true) }
     value("TextFieldDefaults", TextFieldDefaults)
     composableMember<TextFieldDefaults>(
         "colors(focusedTextColor, unfocusedTextColor, disabledTextColor, errorTextColor, focusedContainerColor, " +
@@ -401,7 +420,9 @@ private fun Registry.inputs() {
             "focusedPrefixColor, unfocusedPrefixColor, disabledPrefixColor, errorPrefixColor, " +
             "focusedSuffixColor, unfocusedSuffixColor, disabledSuffixColor, errorSuffixColor)",
     ) { _, a -> a.textFieldColors(OutlinedTextFieldDefaults.colors()) }
-    composable("Slider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors)") { a ->
+    composable("Slider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors, interactionSource)") { a ->
+        // The value overload, deprecated in Material 3 1.13; it keeps the slider in sync with `value`.
+        @Suppress("DEPRECATION")
         Slider(
             value = a.float("value", 0f),
             onValueChange = a.action1("onValueChange"),
@@ -411,10 +432,12 @@ private fun Registry.inputs() {
             steps = a.int("steps", 0),
             onValueChangeFinished = a.actionOrNull("onValueChangeFinished"),
             colors = a.typed("colors", SliderDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource") ?: remember { MutableInteractionSource() },
         )
     }
     composable("RangeSlider(value, onValueChange, modifier, enabled, valueRange, steps, onValueChangeFinished, colors)") { a ->
         val onValueChange = a.action1("onValueChange")
+        @Suppress("DEPRECATION")
         RangeSlider(
             value = a.floatRange("value"),
             onValueChange = { range: ClosedFloatingPointRange<Float> -> onValueChange(range) },
@@ -426,19 +449,20 @@ private fun Registry.inputs() {
             colors = a.typed("colors", SliderDefaults.colors()),
         )
     }
-    composable("RadioButton(selected, onClick, modifier, enabled, colors)") { a ->
+    composable("RadioButton(selected, onClick, modifier, enabled, colors, interactionSource)") { a ->
         RadioButton(
             selected = a.boolean("selected", false),
             onClick = a.actionOrNull("onClick"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", RadioButtonDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 }
 
 private fun Registry.buttons() {
-    composable("ElevatedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("ElevatedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         ElevatedButton(
             onClick = a.action("onClick"),
@@ -449,9 +473,10 @@ private fun Registry.buttons() {
             elevation = a.nullable("elevation", ButtonDefaults.elevatedButtonElevation()),
             border = a.nullable<BorderStroke>("border", null),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("FilledTonalButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("FilledTonalButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         FilledTonalButton(
             onClick = a.action("onClick"),
@@ -462,9 +487,24 @@ private fun Registry.buttons() {
             elevation = a.nullable("elevation", ButtonDefaults.filledTonalButtonElevation()),
             border = a.nullable<BorderStroke>("border", null),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("ExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation)") { a ->
+    // The content form first: a trailing lambda would otherwise fill the text form's last parameter.
+    composable("ExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
+        val content = a.scopedContent<RowScope>()
+        val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
+        ExtendedFloatingActionButton(
+            onClick = a.action("onClick"),
+            modifier = a.modifier(),
+            shape = a.typed<Shape>("shape", FloatingActionButtonDefaults.extendedFabShape),
+            containerColor = containerColor,
+            contentColor = a.color("contentColor", contentColorFor(containerColor)),
+            elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+        ) { content() }
+    }
+    composable("ExtendedFloatingActionButton(text, icon, onClick, modifier, expanded, shape, containerColor, contentColor, elevation, interactionSource)") { a ->
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         ExtendedFloatingActionButton(
             text = a.content("text"),
@@ -476,19 +516,8 @@ private fun Registry.buttons() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
-    }
-    composable("ExtendedFloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
-        val content = a.scopedContent<RowScope>()
-        val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
-        ExtendedFloatingActionButton(
-            onClick = a.action("onClick"),
-            modifier = a.modifier(),
-            shape = a.typed<Shape>("shape", FloatingActionButtonDefaults.extendedFabShape),
-            containerColor = containerColor,
-            contentColor = a.color("contentColor", contentColorFor(containerColor)),
-            elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
-        ) { content() }
     }
     value("ButtonDefaults", ButtonDefaults)
     composableMember<ButtonDefaults>("buttonColors(containerColor, contentColor, disabledContainerColor, disabledContentColor)") { _, a ->
@@ -524,24 +553,39 @@ private fun Registry.cards() {
         ) { content() }
     }
     value("CardDefaults", CardDefaults)
-    composableMember<CardDefaults>("cardColors(containerColor, contentColor)") { _, a ->
+    composableMember<CardDefaults>(
+        "cardColors(containerColor, contentColor, disabledContainerColor, disabledContentColor)",
+    ) { _, a ->
         CardDefaults.cardColors(
             containerColor = a.color("containerColor"),
             contentColor = a.color("contentColor"),
+            disabledContainerColor = a.color("disabledContainerColor"),
+            disabledContentColor = a.color("disabledContentColor"),
         )
     }
-    composableMember<CardDefaults>("cardElevation(defaultElevation)") { _, a ->
-        CardDefaults.cardElevation(defaultElevation = a.dp("defaultElevation", 1.dp))
+    composableMember<CardDefaults>(
+        "cardElevation(defaultElevation, pressedElevation, focusedElevation, hoveredElevation, draggedElevation, disabledElevation)",
+    ) { _, a ->
+        CardDefaults.cardElevation(
+            defaultElevation = a.dp("defaultElevation", 0.dp),
+            pressedElevation = a.dp("pressedElevation", 0.dp),
+            focusedElevation = a.dp("focusedElevation", 0.dp),
+            hoveredElevation = a.dp("hoveredElevation", 1.dp),
+            draggedElevation = a.dp("draggedElevation", 6.dp),
+            disabledElevation = a.dp("disabledElevation", 0.dp),
+        )
     }
     composableMember<CardDefaults>("shape") { _, _ -> CardDefaults.shape }
 }
 
 private fun Registry.progress() {
     composable("LinearProgressIndicator(progress, modifier, color, trackColor, strokeCap)") { a -> LinearProgress(a) }
-    composable("CircularProgressIndicator(progress, modifier, color, strokeWidth)") { a -> CircularProgress(a) }
+    composable("CircularProgressIndicator(progress, modifier, color, strokeWidth, trackColor, strokeCap)") { a -> CircularProgress(a) }
 }
 
 /** A Material text field that passes on every declared parameter; [outlined] picks `OutlinedTextField`. */
+// The value-based fields and `VisualTransformation`, deprecated in Material 3 1.13, are what preview code calls.
+@Suppress("DEPRECATION")
 @Composable
 private fun MaterialTextField(a: Args, outlined: Boolean) {
     val onValueChange = a.action1("onValueChange")
@@ -563,6 +607,7 @@ private fun MaterialTextField(a: Args, outlined: Boolean) {
             supportingText = a.contentOrNull("supportingText"), isError = a.boolean("isError", false),
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
             singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             shape = a.typed<Shape>("shape", OutlinedTextFieldDefaults.shape),
             colors = a.typed("colors", OutlinedTextFieldDefaults.colors()),
         )
@@ -576,13 +621,13 @@ private fun MaterialTextField(a: Args, outlined: Boolean) {
             supportingText = a.contentOrNull("supportingText"), isError = a.boolean("isError", false),
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
             singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
             shape = a.typed<Shape>("shape", TextFieldDefaults.shape),
             colors = a.typed("colors", TextFieldDefaults.colors()),
         )
     }
 }
 
-/** [base] with the colors passed by name; colors that are not passed keep their value in [base]. */
 /** [base] with the colors passed to `TextFieldDefaults.colors` or `OutlinedTextFieldDefaults.colors` (borders are indicators). */
 private fun Args.textFieldColors(base: TextFieldColors): TextFieldColors = base.copy(
     focusedTextColor = color("focusedTextColor"),
@@ -632,11 +677,11 @@ private fun Args.textFieldColors(base: TextFieldColors): TextFieldColors = base.
 
 /** A `0f..1f`-style range argument, or `0f..1f` when it is missing. */
 @Suppress("UNCHECKED_CAST")
-private fun Args.floatRange(name: String): ClosedFloatingPointRange<Float> =
+internal fun Args.floatRange(name: String): ClosedFloatingPointRange<Float> =
     this[name] as? ClosedFloatingPointRange<Float> ?: 0f..1f
 
 /** `progress` may be a lambda (`{ 0.5f }`), a number, or missing for an indeterminate indicator. */
-private fun progressOf(a: Args): (() -> Float)? {
+internal fun progressOf(a: Args): (() -> Float)? {
     return when (val progress = a["progress"]) {
         null -> null
         is Number -> ({ progress.toFloat() })
@@ -671,9 +716,22 @@ private fun CircularProgress(a: Args) {
     val color = a.color("color", ProgressIndicatorDefaults.circularColor)
     val strokeWidth = a.dp("strokeWidth", ProgressIndicatorDefaults.CircularStrokeWidth)
     if (progress == null) {
-        CircularProgressIndicator(modifier = modifier, color = color, strokeWidth = strokeWidth)
+        CircularProgressIndicator(
+            modifier = modifier,
+            color = color,
+            strokeWidth = strokeWidth,
+            trackColor = a.color("trackColor", ProgressIndicatorDefaults.circularIndeterminateTrackColor),
+            strokeCap = a.typed("strokeCap", ProgressIndicatorDefaults.CircularIndeterminateStrokeCap),
+        )
     } else {
-        CircularProgressIndicator(progress = progress, modifier = modifier, color = color, strokeWidth = strokeWidth)
+        CircularProgressIndicator(
+            progress = progress,
+            modifier = modifier,
+            color = color,
+            strokeWidth = strokeWidth,
+            trackColor = a.color("trackColor", ProgressIndicatorDefaults.circularDeterminateTrackColor),
+            strokeCap = a.typed("strokeCap", ProgressIndicatorDefaults.CircularDeterminateStrokeCap),
+        )
     }
 }
 
@@ -706,7 +764,7 @@ private fun Registry.materialCore() {
             interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("OutlinedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("OutlinedButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         val enabled = a.boolean("enabled", true)
         OutlinedButton(
@@ -718,9 +776,10 @@ private fun Registry.materialCore() {
             elevation = a.nullable<ButtonElevation>("elevation", null),
             border = a.nullable("border", ButtonDefaults.outlinedButtonBorder(enabled)),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.ContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("TextButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, content)") { a ->
+    composable("TextButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)") { a ->
         val content = a.scopedContent<RowScope>()
         TextButton(
             onClick = a.action("onClick"),
@@ -731,9 +790,10 @@ private fun Registry.materialCore() {
             elevation = a.nullable<ButtonElevation>("elevation", null),
             border = a.nullable<BorderStroke>("border", null),
             contentPadding = a.typed<PaddingValues>("contentPadding", ButtonDefaults.TextButtonContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("FloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, content)") { a ->
+    composable("FloatingActionButton(onClick, modifier, shape, containerColor, contentColor, elevation, interactionSource, content)") { a ->
         val content = a.content()
         val containerColor = a.color("containerColor", FloatingActionButtonDefaults.containerColor)
         FloatingActionButton(
@@ -743,6 +803,7 @@ private fun Registry.materialCore() {
             containerColor = containerColor,
             contentColor = a.color("contentColor", contentColorFor(containerColor)),
             elevation = a.typed("elevation", FloatingActionButtonDefaults.elevation()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("Card(modifier, shape, colors, elevation, border, content)") { a ->
@@ -755,7 +816,7 @@ private fun Registry.materialCore() {
             border = a.typedOrNull<BorderStroke>("border"),
         ) { content() }
     }
-    composable("Card(onClick, modifier, enabled, shape, colors, elevation, border, content)") { a ->
+    composable("Card(onClick, modifier, enabled, shape, colors, elevation, border, interactionSource, content)") { a ->
         val content = a.scopedContent<ColumnScope>()
         Card(
             onClick = a.action("onClick"),
@@ -765,6 +826,7 @@ private fun Registry.materialCore() {
             colors = a.typed("colors", CardDefaults.cardColors()),
             elevation = a.typed("elevation", CardDefaults.cardElevation()),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     // Plain, clickable, selectable and toggleable surfaces; named arguments such as `onClick` pick the overload.
@@ -781,7 +843,7 @@ private fun Registry.materialCore() {
             border = a.typedOrNull<BorderStroke>("border"),
         ) { content() }
     }
-    composable("Surface(onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, content)") { a ->
+    composable("Surface(onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, interactionSource, content)") { a ->
         val content = a.content()
         val color = a.color("color", MaterialTheme.colorScheme.surface)
         Surface(
@@ -794,9 +856,10 @@ private fun Registry.materialCore() {
             tonalElevation = a.dp("tonalElevation", 0.dp),
             shadowElevation = a.dp("shadowElevation", 0.dp),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("Surface(selected, onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, content)") { a ->
+    composable("Surface(selected, onClick, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, interactionSource, content)") { a ->
         val content = a.content()
         val color = a.color("color", MaterialTheme.colorScheme.surface)
         Surface(
@@ -810,9 +873,10 @@ private fun Registry.materialCore() {
             tonalElevation = a.dp("tonalElevation", 0.dp),
             shadowElevation = a.dp("shadowElevation", 0.dp),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
-    composable("Surface(checked, onCheckedChange, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, content)") { a ->
+    composable("Surface(checked, onCheckedChange, modifier, enabled, shape, color, contentColor, tonalElevation, shadowElevation, border, interactionSource, content)") { a ->
         val content = a.content()
         val color = a.color("color", MaterialTheme.colorScheme.surface)
         val onCheckedChange = a.action1("onCheckedChange")
@@ -827,18 +891,10 @@ private fun Registry.materialCore() {
             tonalElevation = a.dp("tonalElevation", 0.dp),
             shadowElevation = a.dp("shadowElevation", 0.dp),
             border = a.typedOrNull<BorderStroke>("border"),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         ) { content() }
     }
     composable("MaterialTheme(colorScheme, shapes, typography, content)") { a ->
-        val content = a.content()
-        MaterialTheme(
-            colorScheme = a.typed("colorScheme", MaterialTheme.colorScheme),
-            shapes = a.typed("shapes", MaterialTheme.shapes),
-            typography = a.typed("typography", MaterialTheme.typography),
-        ) { content() }
-    }
-    // Material 3 Expressive's theme: previews don't animate, so the motion scheme is left out.
-    composable("MaterialExpressiveTheme(colorScheme, motionScheme, shapes, typography, content)") { a ->
         val content = a.content()
         MaterialTheme(
             colorScheme = a.typed("colorScheme", MaterialTheme.colorScheme),
@@ -874,7 +930,7 @@ private fun Registry.materialCore() {
     composable("HorizontalDivider(modifier, thickness, color)") { a ->
         HorizontalDivider(modifier = a.modifier(), thickness = a.dp("thickness", 1.dp), color = a.color("color", MaterialTheme.colorScheme.outlineVariant))
     }
-    composable("Checkbox(checked, onCheckedChange, modifier, enabled, colors)") { a ->
+    composable("Checkbox(checked, onCheckedChange, modifier, enabled, colors, interactionSource)") { a ->
         val onChange = a.action1OrNull("onCheckedChange")
         Checkbox(
             checked = a.boolean("checked", false),
@@ -882,9 +938,10 @@ private fun Registry.materialCore() {
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", CheckboxDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors)") { a ->
+    composable("Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors, interactionSource)") { a ->
         Switch(
             checked = a.boolean("checked", false),
             onCheckedChange = a.action1OrNull("onCheckedChange"),
@@ -892,15 +949,17 @@ private fun Registry.materialCore() {
             thumbContent = a.contentOrNull("thumbContent"),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", SwitchDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
-    composable("TriStateCheckbox(state, onClick, modifier, enabled, colors)") { a ->
+    composable("TriStateCheckbox(state, onClick, modifier, enabled, colors, interactionSource)") { a ->
         TriStateCheckbox(
             state = a.typed("state", ToggleableState.Off),
             onClick = a.actionOrNull("onClick"),
             modifier = a.modifier(),
             enabled = a.boolean("enabled", true),
             colors = a.typed("colors", CheckboxDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 
@@ -940,6 +999,18 @@ private fun Registry.materialCore() {
         "scrim" to { it.scrim },
         "surfaceBright" to { it.surfaceBright },
         "surfaceDim" to { it.surfaceDim },
+        "primaryFixed" to { it.primaryFixed },
+        "primaryFixedDim" to { it.primaryFixedDim },
+        "onPrimaryFixed" to { it.onPrimaryFixed },
+        "onPrimaryFixedVariant" to { it.onPrimaryFixedVariant },
+        "secondaryFixed" to { it.secondaryFixed },
+        "secondaryFixedDim" to { it.secondaryFixedDim },
+        "onSecondaryFixed" to { it.onSecondaryFixed },
+        "onSecondaryFixedVariant" to { it.onSecondaryFixedVariant },
+        "tertiaryFixed" to { it.tertiaryFixed },
+        "tertiaryFixedDim" to { it.tertiaryFixedDim },
+        "onTertiaryFixed" to { it.onTertiaryFixed },
+        "onTertiaryFixedVariant" to { it.onTertiaryFixedVariant },
         "surfaceContainer" to { it.surfaceContainer },
         "surfaceContainerHigh" to { it.surfaceContainerHigh },
         "surfaceContainerHighest" to { it.surfaceContainerHighest },
@@ -983,8 +1054,9 @@ private fun Registry.materialCore() {
         "extraLarge" to { it.extraLarge },
     )
     member<TextStyle>(
-        "copy(color, fontSize, fontWeight, fontStyle, fontFamily, letterSpacing, background, textDecoration, " +
-            "textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak)",
+        "copy(color, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, textDecoration, " +
+            "textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak, shadow, textDirection, " +
+            "fontSynthesis, fontFeatureSettings, baselineShift, textGeometricTransform, localeList, drawStyle, textIndent, hyphens, textMotion)",
     ) { style, a ->
         style.copy(
             color = a.color("color", style.color),
@@ -999,6 +1071,49 @@ private fun Registry.materialCore() {
             lineHeight = a.sp("lineHeight", style.lineHeight),
             lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle") ?: style.lineHeightStyle,
             lineBreak = a.typed("lineBreak", style.lineBreak),
+            shadow = a.typedOrNull<Shadow>("shadow") ?: style.shadow,
+            fontSynthesis = a.typedOrNull<FontSynthesis>("fontSynthesis") ?: style.fontSynthesis,
+            fontFeatureSettings = a.stringOrNull("fontFeatureSettings") ?: style.fontFeatureSettings,
+            baselineShift = a.typedOrNull<BaselineShift>("baselineShift") ?: style.baselineShift,
+            textGeometricTransform = a.typedOrNull<TextGeometricTransform>("textGeometricTransform") ?: style.textGeometricTransform,
+            localeList = a.typedOrNull<LocaleList>("localeList") ?: style.localeList,
+            drawStyle = a.typedOrNull<DrawStyle>("drawStyle") ?: style.drawStyle,
+            textIndent = a.typedOrNull<TextIndent>("textIndent") ?: style.textIndent,
+            hyphens = a.typed("hyphens", style.hyphens),
+            textMotion = a.typedOrNull<TextMotion>("textMotion") ?: style.textMotion,
+            textDirection = a.typed("textDirection", style.textDirection),
+        )
+    }
+    member<TextStyle>(
+        "copy(brush, alpha, fontSize, fontWeight, fontStyle, *, fontFamily, letterSpacing, background, textDecoration, " +
+            "shadow, textAlign, lineHeight, platformStyle, lineHeightStyle, lineBreak, textDirection, " +
+            "fontSynthesis, fontFeatureSettings, baselineShift, textGeometricTransform, localeList, drawStyle, textIndent, hyphens, textMotion)",
+    ) { style, a ->
+        style.copy(
+            brush = a.typedOrNull<Brush>("brush") ?: style.brush,
+            alpha = a.float("alpha", style.alpha),
+            fontSize = a.sp("fontSize", style.fontSize),
+            fontWeight = a.typedOrNull<FontWeight>("fontWeight") ?: style.fontWeight,
+            fontStyle = a.typedOrNull<FontStyle>("fontStyle") ?: style.fontStyle,
+            fontFamily = a.typedOrNull<FontFamily>("fontFamily") ?: style.fontFamily,
+            letterSpacing = a.sp("letterSpacing", style.letterSpacing),
+            background = a.color("background", style.background),
+            textDecoration = a.typedOrNull<TextDecoration>("textDecoration") ?: style.textDecoration,
+            shadow = a.typedOrNull<Shadow>("shadow") ?: style.shadow,
+            textAlign = a.typed<TextAlign>("textAlign", style.textAlign),
+            lineHeight = a.sp("lineHeight", style.lineHeight),
+            lineHeightStyle = a.typedOrNull<LineHeightStyle>("lineHeightStyle") ?: style.lineHeightStyle,
+            lineBreak = a.typed("lineBreak", style.lineBreak),
+            fontSynthesis = a.typedOrNull<FontSynthesis>("fontSynthesis") ?: style.fontSynthesis,
+            fontFeatureSettings = a.stringOrNull("fontFeatureSettings") ?: style.fontFeatureSettings,
+            baselineShift = a.typedOrNull<BaselineShift>("baselineShift") ?: style.baselineShift,
+            textGeometricTransform = a.typedOrNull<TextGeometricTransform>("textGeometricTransform") ?: style.textGeometricTransform,
+            localeList = a.typedOrNull<LocaleList>("localeList") ?: style.localeList,
+            drawStyle = a.typedOrNull<DrawStyle>("drawStyle") ?: style.drawStyle,
+            textIndent = a.typedOrNull<TextIndent>("textIndent") ?: style.textIndent,
+            hyphens = a.typed("hyphens", style.hyphens),
+            textMotion = a.typedOrNull<TextMotion>("textMotion") ?: style.textMotion,
+            textDirection = a.typed("textDirection", style.textDirection),
         )
     }
 }

@@ -50,7 +50,7 @@ internal data class ResourceFolder(
                     part in densities -> folder.copy(density = densities.getValue(part))
                     part == "nodpi" || part == "anydpi" || versionCode.matches(part) -> folder
                     part.startsWith("b+") -> {
-                        val (language, region) = parseLocale(part.removePrefix("b+").replace('+', '-'))
+                        val [language, region] = parseLocale(part.removePrefix("b+").replace('+', '-'))
                         folder.copy(language = language, region = region)
                     }
                     folder.language == null && languageCode.matches(part) -> {

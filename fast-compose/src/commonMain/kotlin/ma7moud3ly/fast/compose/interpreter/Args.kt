@@ -31,9 +31,17 @@ public class Args internal constructor(
         if (!has(name) || isStandIn(name)) return default
         val value = get(name)
         if (value is T) return value
+        val adapted = adapted(value)
+        if (adapted is T) return adapted
         invalid(name, value)
         return default
     }
+
+    /**
+     * [value], an object of a project class that extends a library type, as an instance of that type (see
+     * [Registry.adapter]); [value] itself otherwise.
+     */
+    public fun adapted(value: Any?): Any? = interpreter.adapted(value)
 
     public inline fun <reified T> typedOrNull(name: String): T? = typed<T?>(name, null)
 
@@ -104,6 +112,12 @@ public class Args internal constructor(
     public fun content1(name: String = "content"): @Composable (Any?) -> Unit {
         val fn = lambda(name) ?: return {}
         return { interpreter.invokeComposable(fn, NoReceiver, listOf(it)) }
+    }
+
+    /** Composable slot with three parameters, e.g. ScrollField's `field: @Composable (index, selected, enabled) -> Unit`. */
+    public fun content3(name: String): @Composable (Any?, Any?, Any?) -> Unit {
+        val fn = lambda(name) ?: return { _, _, _ -> }
+        return { first, second, third -> interpreter.invokeComposable(fn, NoReceiver, listOf(first, second, third)) }
     }
 
     /**
@@ -188,6 +202,12 @@ public class Args internal constructor(
     public fun composableFunction1(name: String): @Composable (Any?) -> Any? {
         val fn = lambda(name) ?: return { null }
         return { interpreter.invokeComposable(fn, NoReceiver, listOf(it)) }
+    }
+
+    /** Composable lambda that returns a value, e.g. BottomSheet's `contentWindowInsets: @Composable () -> WindowInsets`. */
+    public fun composableCalculation(name: String): @Composable () -> Any? {
+        val fn = lambda(name) ?: return { null }
+        return { interpreter.invokeComposable(fn, NoReceiver, emptyList()) }
     }
 
     /** Composable lambda with a receiver that returns a value, e.g. `Modifier.composed`'s `@Composable Modifier.() -> Modifier`. */

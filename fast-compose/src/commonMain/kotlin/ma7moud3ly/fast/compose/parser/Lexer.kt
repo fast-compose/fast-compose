@@ -10,8 +10,7 @@ import ma7moud3ly.fast.compose.parser.TokenType.*
 public class Lexer(private val source: String) {
 
     private val tokens = mutableListOf<Token>()
-    private val _diagnostics = mutableListOf<Diagnostic>()
-    public val diagnostics: List<Diagnostic> get() = _diagnostics
+    public val diagnostics: List<Diagnostic> field = mutableListOf<Diagnostic>()
 
     private var pos = 0
     private var line = 1
@@ -31,7 +30,7 @@ public class Lexer(private val source: String) {
 
     public fun tokenize(): List<Token> {
         tokens.clear()
-        _diagnostics.clear()
+        diagnostics.clear()
         modes.clear()
         pos = 0
         line = 1
@@ -85,8 +84,14 @@ public class Lexer(private val source: String) {
         while (depth > 0) {
             when {
                 isAtEnd -> return report("Unterminated comment")
-                peek() == '/' && peek(1) == '*' -> { advance(); advance(); depth++ }
-                peek() == '*' && peek(1) == '/' -> { advance(); advance(); depth-- }
+                peek() == '/' && peek(1) == '*' -> {
+                    advance(); advance(); depth++
+                }
+
+                peek() == '*' && peek(1) == '/' -> {
+                    advance(); advance(); depth--
+                }
+
                 else -> advance()
             }
         }
@@ -130,8 +135,14 @@ public class Lexer(private val source: String) {
             isDouble = true
         }
         when {
-            peek() == 'f' || peek() == 'F' -> { advance(); add(FLOAT) }
-            peek() == 'L' && !isDouble -> { advance(); add(LONG) }
+            peek() == 'f' || peek() == 'F' -> {
+                advance(); add(FLOAT)
+            }
+
+            peek() == 'L' && !isDouble -> {
+                advance(); add(LONG)
+            }
+
             isDouble -> add(DOUBLE)
             else -> add(INT)
         }
@@ -191,36 +202,52 @@ public class Lexer(private val source: String) {
                 (modes.lastOrNull() as? Mode.Template)?.let { it.depth++ }
                 LBRACE
             }
+
             '}' -> {
                 val template = modes.lastOrNull() as? Mode.Template
                 when {
                     template == null -> RBRACE
-                    template.depth == 0 -> { modes.removeLast(); TEMPLATE_END }
-                    else -> { template.depth--; RBRACE }
+                    template.depth == 0 -> {
+                        modes.removeLast(); TEMPLATE_END
+                    }
+
+                    else -> {
+                        template.depth--; RBRACE
+                    }
                 }
             }
-            '.' -> if (match('.')) { if (match('<')) RANGE_UNTIL else RANGE } else DOT
+
+            '.' -> if (match('.')) {
+                if (match('<')) RANGE_UNTIL else RANGE
+            } else DOT
+
             ':' -> if (match(':')) DOUBLE_COLON else COLON
             '?' -> when {
                 match('.') -> SAFE_DOT
                 match(':') -> ELVIS
                 else -> QUESTION
             }
+
             '+' -> when {
                 match('+') -> PLUS_PLUS
                 match('=') -> PLUS_EQ
                 else -> PLUS
             }
+
             '-' -> when {
                 match('-') -> MINUS_MINUS
                 match('=') -> MINUS_EQ
                 match('>') -> ARROW
                 else -> MINUS
             }
+
             '*' -> if (match('=')) STAR_EQ else STAR
             '/' -> if (match('=')) SLASH_EQ else SLASH
             '%' -> if (match('=')) PERCENT_EQ else PERCENT
-            '=' -> if (match('=')) { if (match('=')) EQ_EQ_EQ else EQ_EQ } else ASSIGN
+            '=' -> if (match('=')) {
+                if (match('=')) EQ_EQ_EQ else EQ_EQ
+            } else ASSIGN
+
             '!' -> when {
                 match('=') -> if (match('=')) NOT_EQ_EQ else NOT_EQ
                 match('!') -> NOT_NULL
@@ -228,6 +255,7 @@ public class Lexer(private val source: String) {
                 matchWord("in") -> NOT_IN
                 else -> NOT
             }
+
             '<' -> if (match('=')) LT_EQ else LT
             '>' -> if (match('=')) GT_EQ else GT
             '&' -> if (match('&')) AND_AND else null
@@ -261,15 +289,15 @@ public class Lexer(private val source: String) {
                 return
             }
             val c = peek()
-            when {
-                c == '"' && !mode.raw -> {
+            when (c) {
+                '"' if !mode.raw -> {
                     flushText(text)
                     advance()
                     add(STRING_END)
                     modes.removeLast()
                     return
                 }
-                c == '"' && peek(1) == '"' && peek(2) == '"' -> {
+                '"' if peek(1) == '"' && peek(2) == '"' -> {
                     // In raw strings, quotes before the closing three belong to the content.
                     var quotes = 3
                     while (peek(quotes) == '"') quotes++
@@ -280,24 +308,24 @@ public class Lexer(private val source: String) {
                     modes.removeLast()
                     return
                 }
-                c == '\n' && !mode.raw -> {
+                '\n' if !mode.raw -> {
                     flushText(text)
                     report("Unterminated string literal")
                     modes.removeLast()
                     return
                 }
-                c == '\\' && !mode.raw -> {
+                '\\' if !mode.raw -> {
                     advance()
                     escape(text)
                 }
-                c == '$' && isIdentStart(peek(1)) -> {
+                '$' if isIdentStart(peek(1)) -> {
                     flushText(text)
                     advance()
                     while (isIdentPart(peek())) advance()
                     add(TEMPLATE_IDENT, current().substring(1))
                     markStart()
                 }
-                c == '$' && peek(1) == '{' -> {
+                '$' if peek(1) == '{' -> {
                     flushText(text)
                     advance()
                     advance()
@@ -357,6 +385,7 @@ public class Lexer(private val source: String) {
                     report("Invalid unicode escape", escStart, escLine, escColumn)
                 }
             }
+
             else -> {
                 report("Illegal escape: '\\$e'", escStart, escLine, escColumn)
                 out.append(e)
@@ -418,7 +447,7 @@ public class Lexer(private val source: String) {
         line: Int = startLine,
         column: Int = startColumn,
     ) {
-        _diagnostics += Diagnostic(Diagnostic.Severity.ERROR, message, Span(start, maxOf(pos, start + 1), line, column))
+        diagnostics += Diagnostic(Diagnostic.Severity.ERROR, message, Span(start, maxOf(pos, start + 1), line, column))
     }
 
     private fun isIdentStart(c: Char) = c.isLetter() || c == '_'

@@ -197,13 +197,17 @@ private fun Registry.textExtras() {
     function("TextRange(start, end)") { a -> TextRange(a.int("start", 0), a.int("end", a.int("start", 0))) }
     properties<TextRange>("start" to { it.start }, "end" to { it.end }, "length" to { it.length }, "collapsed" to { it.collapsed })
     type<TextFieldValue>("TextFieldValue")
-    function("TextFieldValue(text, selection)") { a ->
+    function("TextFieldValue(text, selection, composition)") { a ->
         val text = a.string("text")
-        TextFieldValue(text, a.typed("selection", TextRange(text.length)))
+        TextFieldValue(text, a.typed("selection", TextRange(text.length)), a.typedOrNull<TextRange>("composition"))
     }
     properties<TextFieldValue>("text" to { it.text }, "selection" to { it.selection }, "annotatedString" to { it.annotatedString })
-    member<TextFieldValue>("copy(text, selection)") { value, a ->
-        value.copy(text = a.string("text", value.text), selection = a.typed("selection", value.selection))
+    member<TextFieldValue>("copy(text, selection, composition)") { value, a ->
+        value.copy(
+            text = a.string("text", value.text),
+            selection = a.typed("selection", value.selection),
+            composition = if (a.has("composition")) a.typedOrNull<TextRange>("composition") else value.composition,
+        )
     }
 
     type<TextLayoutResult>("TextLayoutResult")
@@ -396,7 +400,7 @@ private fun Registry.keyEvents() {
 }
 
 private fun Registry.easings() {
-    for ((name, easing) in listOf(
+    for ([name, easing] in listOf(
         "Ease" to Ease, "EaseIn" to EaseIn, "EaseOut" to EaseOut, "EaseInOut" to EaseInOut,
         "EaseInSine" to EaseInSine, "EaseOutSine" to EaseOutSine, "EaseInOutSine" to EaseInOutSine,
         "EaseInQuad" to EaseInQuad, "EaseOutQuad" to EaseOutQuad, "EaseInOutQuad" to EaseInOutQuad,
@@ -442,7 +446,7 @@ internal fun Modifier.intrinsicSize(size: IntrinsicSize, height: Boolean, requir
                 size == IntrinsicSize.Min -> measurable.minIntrinsicWidth(constraints.maxHeight)
                 else -> measurable.maxIntrinsicWidth(constraints.maxHeight)
             }
-        } catch (e: IllegalStateException) {
+        } catch (_: IllegalStateException) {
             null
         }
         val fitted = when {

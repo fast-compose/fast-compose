@@ -150,6 +150,22 @@ class JarResolverTest {
     }
 
     @Test
+    fun jdkPropertiesThroughPublicGetters() {
+        val code = """
+            import java.time.ZoneId
+
+            fun test() = listOf(ZoneId.of("Europe/Paris").id, ZoneId.of("UTC").id)
+        """.trimIndent()
+        val problems = mutableListOf<RuntimeError>()
+        JarResolver(listOf(classes)).use { resolver ->
+            val program = KotlinParser.parse(code).program
+            val result = Interpreter(program, Registry(), onError = { problems += it }, externals = resolver).call("test")
+            assertEquals(emptyList(), problems)
+            assertEquals(listOf("Europe/Paris", "UTC"), result)
+        }
+    }
+
+    @Test
     fun projectObjectsImplementLibraryInterfaces() {
         val code = """
             import ma7moud3ly.fast.compose.interpreter.jvm.fixtures.Store

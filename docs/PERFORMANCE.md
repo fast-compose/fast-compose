@@ -9,13 +9,13 @@ run on a GitHub-hosted cloud runner by the [Benchmark workflow](../.github/workf
 
 | Operation | Cost |
 |---|---|
-| Parsing a 59-line preview file | 0.33 ms (5.5 µs per line) |
-| Call to a function binding, e.g. `Text(…)` | 0.32 µs |
-| Call to a member binding, e.g. `Modifier.padding(…)` | 0.27 µs |
-| Call to an interpreted function, including its body | 0.70 µs |
-| Loop iteration with local variables and a condition | 0.35 µs |
+| Parsing a 59-line preview file | 0.21 ms (3.6 µs per line) |
+| Call to a function binding, e.g. `Text(…)` | 0.18 µs |
+| Call to a member binding, e.g. `Modifier.padding(…)` | 0.16 µs |
+| Call to an interpreted function, including its body | 0.46 µs |
+| Loop iteration with local variables and a condition | 0.26 µs |
 
-Numbers are for version 0.3.0. At these costs, a 16.7 ms frame (60 Hz) fits about 50,000 binding calls. Typical previews make hundreds, so the
+Numbers are for version 0.4.0. At these costs, a 16.7 ms frame (60 Hz) fits about 90,000 binding calls. Typical previews make hundreds, so the
 interpreter takes a small share of a frame; Compose's own measuring, layout and drawing take longer. Parsing a file
 takes less than a millisecond, far below the 150 ms pause after which edits are parsed.
 
@@ -39,14 +39,14 @@ Both loops run 100,000 iterations. After warming up both, they are timed in alte
 median of the 15 paired differences, divided by 100,000, is the cost of one call. Timing in pairs cancels drift in
 JIT compilation and machine speed, which affects both loops of a pair alike.
 
-**Repetition.** The workflow runs the whole benchmark 6 times, each in a new JVM. Results are the median of the 6
+**Repetition.** The workflow runs the whole benchmark 3 times, each in a new JVM. Results are the median of the 3
 runs, with the lowest and highest value.
 
 **Environment.**
 
 | | |
 |---|---|
-| Machine | GitHub-hosted runner `ubuntu-latest`: 4 vCPUs of an AMD EPYC 7763, 15 GB of memory |
+| Machine | GitHub-hosted runner `ubuntu-latest`: 4 vCPUs of an AMD EPYC 9V74, 15 GB of memory |
 | OS | Linux 7.0 (Azure), x86-64 |
 | JVM | OpenJDK 64-Bit Server VM 21.0.11, heap limited to 512 MB |
 
@@ -66,36 +66,34 @@ summary.
 
 ## Results
 
-Median of 6 runs, with the range across runs:
+Median of 3 runs, with the range across runs:
 
 | Workload | Median time | Per operation | Range per operation |
 |---|---|---|---|
-| Parsing | 0.33 ms per parse | 5.46 µs per line | 5.02 – 6.28 |
-| Recursion | 15.34 ms | 0.701 µs per call | 0.670 – 0.722 |
-| Loops and locals | 17.51 ms | 0.350 µs per iteration | 0.329 – 0.379 |
-| Classes and collections | 8.97 ms | 1.794 µs per item | 1.051 – 2.037 |
-| Function binding loop | 53.00 ms | 0.530 µs per iteration | 0.514 – 0.549 |
-| Function binding baseline | 21.20 ms | 0.212 µs per iteration | 0.199 – 0.222 |
-| Member binding loop | 42.91 ms | 0.430 µs per iteration | 0.408 – 0.436 |
-| Member binding baseline | 15.36 ms | 0.154 µs per iteration | 0.135 – 0.166 |
+| Parsing | 0.21 ms per parse | 3.611 µs per line | 3.474 – 4.071 |
+| Recursion | 10.17 ms | 0.464 µs per call | 0.457 – 0.480 |
+| Loops and locals | 13.09 ms | 0.262 µs per iteration | 0.252 – 0.262 |
+| Classes and collections | 3.82 ms | 0.763 µs per item | 0.712 – 0.769 |
+| Function binding loop | 32.92 ms | 0.329 µs per iteration | 0.312 – 0.335 |
+| Function binding baseline | 14.55 ms | 0.146 µs per iteration | 0.140 – 0.148 |
+| Member binding loop | 26.97 ms | 0.270 µs per iteration | 0.251 – 0.270 |
+| Member binding baseline | 10.44 ms | 0.104 µs per iteration | 0.103 – 0.107 |
 
 Binding calls, from the paired differences:
 
 | | Median | Range | Per run |
 |---|---|---|---|
-| Function binding call | 0.320 µs | 0.305 – 0.331 | 0.322, 0.309, 0.331, 0.317, 0.329, 0.305 |
-| Member binding call | 0.272 µs | 0.266 – 0.293 | 0.270, 0.275, 0.266, 0.293, 0.267, 0.273 |
+| Function binding call | 0.179 µs | 0.170 – 0.195 | 0.195, 0.179, 0.170 |
+| Member binding call | 0.162 µs | 0.148 – 0.166 | 0.166, 0.162, 0.148 |
 
 A binding call costs about half of an interpreted function call: it looks up the binding, matches the arguments to
 its signature and calls compiled Compose code, while an interpreted call also creates a scope and evaluates a body.
 
-Most workloads vary by less than 10% between runs. The collections workload varies more: it took either about 1.1 µs
-or about 1.7 – 2.0 µs per item, in two groups, which points to differences in JIT compilation or CPU frequency between
-runs rather than to the interpreter.
+Workloads vary by up to 17% between runs; parsing varies the most.
 
-Compared with 0.2.0, on the same CPU model, loops cost the same, while calls cost more: interpreted function calls
-about 35%, binding calls about 20%. Calls now also pick overloads by argument types and check whether a property can
-be called. Parsing and collections are faster.
+The 0.3.0 numbers came from a runner with an older CPU (AMD EPYC 7763), so the times can't be compared directly.
+Measured against the recursion workload of the same run, binding calls are 10 – 15% cheaper than in 0.3.0 and
+collections about 35% cheaper, parsing is the same, and loops are about 13% more expensive.
 
 ## Recomposition
 
@@ -131,7 +129,7 @@ stops code that runs for more than 2 seconds without a pause:
 - **JVM only.** The numbers are for the JVM after warm-up. Android (ART), JavaScript and WebAssembly have different
   compilers and are not measured yet.
 - **Microbenchmarks.** The harness is a simple timed loop, not JMH; garbage collection and JIT activity are not
-  controlled. Repeating the benchmark 5 times, and timing binding calls in pairs, limits but does not remove their
+  controlled. Repeating the benchmark 3 times, and timing binding calls in pairs, limits but does not remove their
   effect.
 - **Shared cloud hardware.** GitHub-hosted runners are virtual machines on shared hosts, and the CPU model differs
   between runs of the workflow. An earlier run landed on a newer CPU (AMD EPYC 9V45) and measured the direct
@@ -142,7 +140,7 @@ stops code that runs for more than 2 seconds without a pause:
 ## Reproducing
 
 Start the [Benchmark workflow](../.github/workflows/benchmark.yml) from the repository's Actions tab, choosing the
-number of runs; 6 were used here. The runner's hardware and every run's results appear in the run summary and are
+number of runs; 3 were used here. The runner's hardware and every run's results appear in the run summary and are
 saved as the `benchmark-results` artifact.
 
 The same benchmark runs locally with:

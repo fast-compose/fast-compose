@@ -191,17 +191,16 @@ public class KotlinSources(private val files: ProjectFiles) {
     }
 
     private fun parse(path: String, version: Long, text: String): KotlinFile {
-        val result = KotlinParser.parse(text, path)
-        val program = result.program
+        (val program, val diagnostics) = KotlinParser.parse(text, path)
         // After a parse error the parser recovers, and may read a class's remaining members as top-level declarations.
         // Indented declarations after the first error are such members and are skipped, so their names don't pull this
         // file into previews; real top-level declarations start at column 1 and are kept.
-        val firstError = result.diagnostics.filter { it.severity == Diagnostic.Severity.ERROR }.minOfOrNull { it.span.start }
+        val firstError = diagnostics.filter { it.severity == Diagnostic.Severity.ERROR }.minOfOrNull { it.span.start }
         val declarations = HashMap<String, KotlinDeclaration>()
         val expects = HashMap<String, MutableList<IntRange>>()
         for (declaration in program.declarations) {
             if (firstError != null && declaration.span.start > firstError && declaration.span.column > 1) continue
-            val (name, hasBody, isPrivate) = when (declaration) {
+            val [name, hasBody, isPrivate] = when (declaration) {
                 is FunDecl -> Triple(declaration.name, declaration.body != null, declaration.isPrivate)
                 is ClassDecl -> Triple(declaration.name, true, declaration.isPrivate)
                 is PropertyDecl -> Triple(declaration.name, true, declaration.isPrivate)

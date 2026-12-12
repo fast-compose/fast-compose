@@ -2,22 +2,30 @@
 
 package ma7moud3ly.fast.compose.bindings.material3
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerFormatter
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import androidx.compose.material3.MultiChoiceSegmentedButtonRowScope
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonColors
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.window.DialogProperties
 import ma7moud3ly.fast.compose.interpreter.Args
@@ -32,7 +40,7 @@ internal fun Registry.pickers() {
 
 private fun Registry.datePickers() {
     type<DatePickerState>("DatePickerState")
-    composable("rememberDatePickerState(initialSelectedDateMillis, initialDisplayedMonthMillis, yearRange, initialDisplayMode)") { a ->
+    composable("rememberDatePickerState(initialSelectedDateMillis, initialDisplayedMonthMillis, yearRange, initialDisplayMode, selectableDates)") { a ->
         val selected = a.typedOrNull<Number>("initialSelectedDateMillis")?.toLong()
         val displayedMonth = if (a.has("initialDisplayedMonthMillis")) a.typedOrNull<Number>("initialDisplayedMonthMillis")?.toLong() else selected
         rememberDatePickerState(
@@ -40,6 +48,7 @@ private fun Registry.datePickers() {
             initialDisplayedMonthMillis = displayedMonth,
             yearRange = a.typed("yearRange", DatePickerDefaults.YearRange),
             initialDisplayMode = a.typed("initialDisplayMode", DisplayMode.Picker),
+            selectableDates = a.typed<SelectableDates>("selectableDates", DatePickerDefaults.AllDates),
         )
     }
     properties<DatePickerState>(
@@ -50,7 +59,7 @@ private fun Registry.datePickers() {
     value("DisplayMode", DisplayMode.Companion)
     constants<DisplayMode.Companion>("Picker" to DisplayMode.Picker, "Input" to DisplayMode.Input)
     value("DatePickerDefaults", DatePickerDefaults)
-    composable("DatePicker(state, modifier, colors, title, headline, showModeToggle)") { a ->
+    composable("DatePicker(state, modifier, dateFormatter, colors, title, headline, showModeToggle, focusRequester)") { a ->
         val state = a.typedOrNull<DatePickerState>("state")
         if (state == null) ErrorBox("DatePicker needs a DatePickerState, e.g. rememberDatePickerState()") else DatePickerWithSlots(a, state)
     }
@@ -77,12 +86,21 @@ private fun DatePickerWithSlots(a: Args, state: DatePickerState) {
     val showModeToggle = a.boolean("showModeToggle", true)
     val title = a.contentOrNull("title")
     val headline = a.contentOrNull("headline")
+    val dateFormatter = a.typedOrNull<DatePickerFormatter>("dateFormatter") ?: remember { DatePickerDefaults.dateFormatter() }
+    val focusRequester = a.typedOrNull<FocusRequester>("focusRequester") ?: remember { FocusRequester() }
     when {
-        a.has("title") && a.has("headline") ->
-            DatePicker(state, modifier, colors = colors, title = title, headline = headline, showModeToggle = showModeToggle)
-        a.has("title") -> DatePicker(state, modifier, colors = colors, title = title, showModeToggle = showModeToggle)
-        a.has("headline") -> DatePicker(state, modifier, colors = colors, headline = headline, showModeToggle = showModeToggle)
-        else -> DatePicker(state, modifier, colors = colors, showModeToggle = showModeToggle)
+        a.has("title") && a.has("headline") -> DatePicker(
+            state, modifier, dateFormatter, colors = colors, title = title, headline = headline, showModeToggle = showModeToggle,
+            focusRequester = focusRequester,
+        )
+        a.has("title") -> DatePicker(
+            state, modifier, dateFormatter, colors = colors, title = title, showModeToggle = showModeToggle, focusRequester = focusRequester,
+        )
+        a.has("headline") -> DatePicker(
+            state, modifier, dateFormatter, colors = colors, headline = headline, showModeToggle = showModeToggle,
+            focusRequester = focusRequester,
+        )
+        else -> DatePicker(state, modifier, dateFormatter, colors = colors, showModeToggle = showModeToggle, focusRequester = focusRequester)
     }
 }
 
@@ -95,11 +113,11 @@ private fun Registry.segmentedButtons() {
         val content = a.scopedContent<MultiChoiceSegmentedButtonRowScope>()
         MultiChoiceSegmentedButtonRow(modifier = a.modifier(), space = a.dp("space", SegmentedButtonDefaults.BorderWidth)) { content() }
     }
-    composable("SegmentedButton(selected, onClick, shape, modifier, enabled, colors, icon, label)") { a ->
+    composable("SegmentedButton(selected, onClick, shape, modifier, enabled, colors, border, contentPadding, interactionSource, icon, label)") { a ->
         val scope = a.receiver<SingleChoiceSegmentedButtonRowScope>()
         if (scope == null) ErrorBox("SegmentedButton(selected, onClick, …) must be inside SingleChoiceSegmentedButtonRow") else scope.SingleChoiceButton(a)
     }
-    composable("SegmentedButton(checked, onCheckedChange, shape, modifier, enabled, colors, icon, label)") { a ->
+    composable("SegmentedButton(checked, onCheckedChange, shape, modifier, enabled, colors, border, contentPadding, interactionSource, icon, label)") { a ->
         val scope = a.receiver<MultiChoiceSegmentedButtonRowScope>()
         if (scope == null) ErrorBox("SegmentedButton(checked, onCheckedChange, …) must be inside MultiChoiceSegmentedButtonRow") else scope.MultiChoiceButton(a)
     }
@@ -114,6 +132,14 @@ private fun Registry.segmentedButtons() {
     }
 }
 
+/** The border color of a segmented button, as Material 3 picks it from [SegmentedButtonColors]. */
+private fun SegmentedButtonColors.borderColorFor(enabled: Boolean, active: Boolean): Color = when {
+    enabled && active -> activeBorderColor
+    enabled -> inactiveBorderColor
+    active -> disabledActiveBorderColor
+    else -> disabledInactiveBorderColor
+}
+
 /** Keeps Compose's default check icon unless `icon` is passed. */
 @Composable
 private fun SingleChoiceSegmentedButtonRowScope.SingleChoiceButton(a: Args) {
@@ -124,10 +150,19 @@ private fun SingleChoiceSegmentedButtonRowScope.SingleChoiceButton(a: Args) {
     val selected = a.boolean("selected", false)
     val onClick = a.action("onClick")
     val enabled = a.boolean("enabled", true)
+    val border = a.typed("border", SegmentedButtonDefaults.borderStroke(colors.borderColorFor(enabled, selected)))
+    val contentPadding = a.typed<PaddingValues>("contentPadding", SegmentedButtonDefaults.ContentPadding)
+    val interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource")
     if (icon != null) {
-        SegmentedButton(selected = selected, onClick = onClick, shape = shape, modifier = a.modifier(), enabled = enabled, colors = colors, icon = icon, label = label)
+        SegmentedButton(
+            selected = selected, onClick = onClick, shape = shape, modifier = a.modifier(), enabled = enabled, colors = colors,
+            border = border, contentPadding = contentPadding, interactionSource = interactionSource, icon = icon, label = label,
+        )
     } else {
-        SegmentedButton(selected = selected, onClick = onClick, shape = shape, modifier = a.modifier(), enabled = enabled, colors = colors, label = label)
+        SegmentedButton(
+            selected = selected, onClick = onClick, shape = shape, modifier = a.modifier(), enabled = enabled, colors = colors,
+            border = border, contentPadding = contentPadding, interactionSource = interactionSource, label = label,
+        )
     }
 }
 
@@ -141,9 +176,19 @@ private fun MultiChoiceSegmentedButtonRowScope.MultiChoiceButton(a: Args) {
     val onChange = a.action1("onCheckedChange")
     val onCheckedChange = { value: Boolean -> onChange(value) }
     val enabled = a.boolean("enabled", true)
+    val border = a.typed("border", SegmentedButtonDefaults.borderStroke(colors.borderColorFor(enabled, checked)))
+    val contentPadding = a.typed<PaddingValues>("contentPadding", SegmentedButtonDefaults.ContentPadding)
+    val interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource")
     if (icon != null) {
-        SegmentedButton(checked = checked, onCheckedChange = onCheckedChange, shape = shape, modifier = a.modifier(), enabled = enabled, colors = colors, icon = icon, label = label)
+        SegmentedButton(
+            checked = checked, onCheckedChange = onCheckedChange, shape = shape, modifier = a.modifier(), enabled = enabled,
+            colors = colors, border = border, contentPadding = contentPadding, interactionSource = interactionSource, icon = icon,
+            label = label,
+        )
     } else {
-        SegmentedButton(checked = checked, onCheckedChange = onCheckedChange, shape = shape, modifier = a.modifier(), enabled = enabled, colors = colors, label = label)
+        SegmentedButton(
+            checked = checked, onCheckedChange = onCheckedChange, shape = shape, modifier = a.modifier(), enabled = enabled,
+            colors = colors, border = border, contentPadding = contentPadding, interactionSource = interactionSource, label = label,
+        )
     }
 }

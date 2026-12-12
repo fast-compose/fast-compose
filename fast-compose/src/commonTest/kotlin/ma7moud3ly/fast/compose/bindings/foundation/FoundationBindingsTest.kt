@@ -189,6 +189,12 @@ class FoundationBindingsTest {
     }
 
     @Test
+    fun providedLocale() {
+        val provided = runClean("fun test() = LocalLocale provides Locale(\"ar\")")
+        assertEquals("ar", ((provided as ProvidedValue<*>).value as androidx.compose.ui.text.intl.Locale).language)
+    }
+
+    @Test
     fun layoutDirectionAndProvidedStandIns() {
         val provided = runClean("fun test() = LocalLayoutDirection provides LayoutDirection.Rtl")
         assertEquals(LayoutDirection.Rtl, (provided as ProvidedValue<*>).value)

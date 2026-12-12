@@ -38,7 +38,12 @@ val code = rememberComposeCode(initialSource)
 ```
 
 ```kotlin
-fun rememberComposeCode(initialSource: String, path: String? = null, sources: SourceProvider? = null): ComposeCode
+fun rememberComposeCode(
+    initialSource: String,
+    path: String? = null,
+    sources: SourceProvider? = null,
+    parseCache: ParseCache? = null,
+): ComposeCode
 ```
 
 | Parameter | Description |
@@ -46,6 +51,7 @@ fun rememberComposeCode(initialSource: String, path: String? = null, sources: So
 | `initialSource` | The first source code |
 | `path` | Path of this file in a project; used with `sources` |
 | `sources` | Finds other project files the code uses; see [Multiple files](#multiple-files) |
+| `parseCache` | Parsed project files shared with other codes of the same project, so each file is parsed once |
 
 Call `update` with new source, e.g. on every change in an editor. It is parsed in the background after a 150 ms
 pause in typing.
@@ -137,7 +143,9 @@ fun GreetingPreview(@PreviewParameter(NamesProvider::class) name: String) { … 
 
 Hosts with their own preview list get the same previews from `interpreter.previews(program)`: a `PreviewEntry` per
 preview, with its function, `PreviewConfig` and arguments, rendered with
-`interpreter.Render(entry.function, entry.arguments)`.
+`interpreter.Render(entry.function, entry.arguments)`. `Render` also takes `namedArguments`, passed by name. Pass
+`onError = { code.logError(it) }` to that interpreter to show failing providers and invalid preview arguments in
+`code.logs`.
 
 ## BasicComposePreview
 
@@ -177,11 +185,23 @@ fun FastComposeContent(
     entry: String? = null,
     registry: Registry = rememberFullRegistry(),
     resources: ResourceProvider = LocalResourceProvider.current,
+    arguments: List<Any?> = emptyList(),
+    namedArguments: Map<String, Any?> = emptyMap(),
 )
 ```
 
-`entry` names a top-level `@Composable` function without parameters. When it is null, the first `@Preview` function
-is rendered. Runtime errors are shown where they occur.
+`entry` names a top-level `@Composable` function. When it is null, the first `@Preview` function is rendered.
+`arguments` are passed to it by position and `namedArguments` by name; parameters not passed take their default
+values, and unknown names are reported. Kotlin lambdas with no or one parameter can be passed and called from the
+code. Runtime errors are shown where they occur.
+
+```kotlin
+FastComposeContent(
+    code,
+    entry = "Greeting",
+    namedArguments = mapOf("title" to "Say hello", "onSend" to { text: String -> send(text) }),
+)
+```
 
 ## FastComposeLogs
 
@@ -261,7 +281,8 @@ AsyncImage(model = "https://picsum.photos/200", contentDescription = null)
 ```
 
 Images load with Coil's singleton `ImageLoader`, which the host app can configure with
-`setSingletonImageLoaderFactory`. Images that fail to load draw a placeholder and are logged.
+`setSingletonImageLoaderFactory`. SVG images are decoded too. Images that fail to load draw a placeholder and are
+logged.
 
 ## Multiple files
 
@@ -288,7 +309,8 @@ CompositionLocalProvider(LocalExternalResolver provides libraries) {
 ```
 
 It finds classes and objects, a package's top-level functions and properties, and members of the values library code
-returns, with named and default arguments. Library composables run too, with their default arguments, value class
+returns, with named and default arguments. Properties are read through public members only, so `zoneId.id` calls
+`ZoneId.getId()`. Library composables run too, with their default arguments, value class
 parameters (`Color`, `Dp`) and content lambdas written in the preview. Imported members (`import a.Settings.isDark`)
 work, and a name imported from a library wins over a binding of the same name, as in Kotlin. Project objects passed
 to a library interface parameter (`class FakeSettings : Settings`) are forwarded to their own members, and to the
