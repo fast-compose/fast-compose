@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -133,6 +134,7 @@ private fun Registry.material3() {
     themes()
     componentExtras()
     materialMore()
+    commonDefaults()
 }
 
 private fun Registry.icons3() {
@@ -204,7 +206,7 @@ private fun Registry.navigation() {
             tonalElevation = a.dp("tonalElevation", NavigationBarDefaults.Elevation),
         ) { content() }
     }
-    composable("NavigationBarItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel)") { a ->
+    composable("NavigationBarItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel, colors, interactionSource)") { a ->
         val scope = a.receiver<RowScope>()
         if (scope == null) {
             ErrorBox("NavigationBarItem must be inside NavigationBar")
@@ -218,6 +220,8 @@ private fun Registry.navigation() {
                     enabled = a.boolean("enabled", true),
                     label = a.contentOrNull("label"),
                     alwaysShowLabel = a.boolean("alwaysShowLabel", true),
+                    colors = a.typed("colors", NavigationBarItemDefaults.colors()),
+                    interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
                 )
             }
         }

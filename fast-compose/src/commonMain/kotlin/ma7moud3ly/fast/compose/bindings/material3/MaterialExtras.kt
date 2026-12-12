@@ -3,7 +3,10 @@
 package ma7moud3ly.fast.compose.bindings.material3
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -16,12 +19,15 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -62,7 +68,7 @@ private fun Registry.menus() {
             border = a.typedOrNull<BorderStroke>("border"),
         ) { content() }
     }
-    composable("DropdownMenuItem(text, onClick, modifier, leadingIcon, trailingIcon, enabled)") { a ->
+    composable("DropdownMenuItem(text, onClick, modifier, leadingIcon, trailingIcon, enabled, colors, contentPadding, interactionSource)") { a ->
         DropdownMenuItem(
             text = a.content("text"),
             onClick = a.action("onClick"),
@@ -70,6 +76,9 @@ private fun Registry.menus() {
             leadingIcon = a.contentOrNull("leadingIcon"),
             trailingIcon = a.contentOrNull("trailingIcon"),
             enabled = a.boolean("enabled", true),
+            colors = a.typed("colors", MenuDefaults.itemColors()),
+            contentPadding = a.typed<PaddingValues>("contentPadding", MenuDefaults.DropdownMenuItemContentPadding),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 }
@@ -117,9 +126,22 @@ private fun Registry.snackbars() {
         val state = a.typedOrNull<SnackbarHostState>("hostState")
         if (state == null) ErrorBox("SnackbarHost needs a SnackbarHostState") else SnackbarHost(state, a.modifier())
     }
-    composable("Snackbar(modifier, content)") { a ->
+    composable(
+        "Snackbar(modifier, action, dismissAction, actionOnNewLine, shape, containerColor, contentColor, " +
+            "actionContentColor, dismissActionContentColor, content)",
+    ) { a ->
         val content = a.content()
-        Snackbar(modifier = a.modifier()) { content() }
+        Snackbar(
+            modifier = a.modifier(),
+            action = a.contentOrNull("action"),
+            dismissAction = a.contentOrNull("dismissAction"),
+            actionOnNewLine = a.boolean("actionOnNewLine", false),
+            shape = a.typed<Shape>("shape", SnackbarDefaults.shape),
+            containerColor = a.color("containerColor", SnackbarDefaults.color),
+            contentColor = a.color("contentColor", SnackbarDefaults.contentColor),
+            actionContentColor = a.color("actionContentColor", SnackbarDefaults.actionContentColor),
+            dismissActionContentColor = a.color("dismissActionContentColor", SnackbarDefaults.dismissActionContentColor),
+        ) { content() }
     }
     suspendMember<SnackbarHostState>("showSnackbar(message, actionLabel, withDismissAction, duration)") { state, a ->
         val actionLabel = a.stringOrNull("actionLabel")
@@ -161,7 +183,7 @@ private fun Registry.drawers() {
         val content = a.scopedContent<ColumnScope>()
         ModalDrawerSheet(modifier = a.modifier()) { content() }
     }
-    composable("NavigationDrawerItem(label, selected, onClick, modifier, icon, badge)") { a ->
+    composable("NavigationDrawerItem(label, selected, onClick, modifier, icon, badge, shape, colors, interactionSource)") { a ->
         NavigationDrawerItem(
             label = a.content("label"),
             selected = a.boolean("selected", false),
@@ -169,6 +191,9 @@ private fun Registry.drawers() {
             modifier = a.modifier(),
             icon = a.contentOrNull("icon"),
             badge = a.contentOrNull("badge"),
+            shape = a.typed<Shape>("shape", CircleShape),
+            colors = a.typed("colors", NavigationDrawerItemDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
     composable("NavigationRail(modifier, containerColor, contentColor, header, windowInsets, content)") { a ->
@@ -182,7 +207,7 @@ private fun Registry.drawers() {
             windowInsets = a.typed("windowInsets", NavigationRailDefaults.windowInsets),
         ) { content() }
     }
-    composable("NavigationRailItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel)") { a ->
+    composable("NavigationRailItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel, colors, interactionSource)") { a ->
         NavigationRailItem(
             selected = a.boolean("selected", false),
             onClick = a.action("onClick"),
@@ -191,6 +216,8 @@ private fun Registry.drawers() {
             enabled = a.boolean("enabled", true),
             label = a.contentOrNull("label"),
             alwaysShowLabel = a.boolean("alwaysShowLabel", true),
+            colors = a.typed("colors", NavigationRailItemDefaults.colors()),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
         )
     }
 }

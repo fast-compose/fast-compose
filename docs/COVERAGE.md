@@ -52,9 +52,9 @@ Fast Compose runs a large, practical subset of Kotlin and Compose, not all of it
 | Category | Covered | |
 |---|---|---|
 | Composables | 182 of 182 | 100% |
-| Modifiers | 97 of 191 | 50% |
+| Modifiers | 98 of 191 | 51% |
 | `remember*` functions | 31 of 52 | 59% |
-| Members of `*Defaults` objects | 64 of 702 | 9% |
+| Members of `*Defaults` objects | 238 of 702 | 33% |
 
 ## By library
 
@@ -88,7 +88,7 @@ length limits are covered too, and `BasicSecureTextField`, `FlexBox` and `Grid` 
 | animation | 7 of 9 (77%) |
 | foundation-layout | 36 of 59 (61%) |
 | material3 | 10 of 18 (55%) |
-| ui | 26 of 54 (48%) |
+| ui | 27 of 54 (50%) |
 | foundation | 18 of 51 (35%) |
 
 The common layout, drawing, gesture, scrolling and graphics modifiers are covered, and the shared-element modifiers
@@ -109,9 +109,10 @@ The common layout, drawing, gesture, scrolling and graphics modifiers are covere
 ### Defaults
 
 `*Defaults` objects hold hundreds of design tokens, such as `AlertDialogDefaults.TonalElevation`. The bound ones are
-those previews use most: colors, shapes, elevations and content padding of buttons, cards, text fields, top app bars
-and similar components. Without a binding, a component still uses its default; only reading the token in code is not
-possible.
+those previews use most: the color functions of buttons, icon buttons, cards, text fields, navigation items, list
+items, chips, menus, segmented buttons, date pickers and search bars; elevation and border functions; and the sizes,
+paddings, shapes and colors of top app bars, dialogs, drawers, sheets, snackbars, dividers and progress indicators.
+Without a binding, a component still uses its default, and reading the token in code gives a stand-in with a warning.
 
 ## How it is measured
 

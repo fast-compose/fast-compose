@@ -535,4 +535,90 @@ class SmallBindingsTest {
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("https://example.com/a.png", "drawn"), logs)
     }
+
+    @Test
+    fun commonDefaults() {
+        val code = """
+            @Composable
+            fun Screen() {
+                Column {
+                    IconButton(onClick = {}, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.Red)) { Text("I") }
+                    IconToggleButton(
+                        checked = true,
+                        onCheckedChange = {},
+                        colors = IconButtonDefaults.iconToggleButtonColors(checkedContentColor = Color.Blue),
+                    ) { Text("T") }
+                    FilledTonalButton(
+                        onClick = {},
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 2.dp),
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                    ) { Text("Tonal") }
+                    OutlinedButton(onClick = {}, border = ButtonDefaults.outlinedButtonBorder(enabled = true), shape = ButtonDefaults.outlinedShape) {
+                        Text("Outlined")
+                    }
+                    ElevatedCard(elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)) { Text("Card") }
+                    OutlinedCard(border = CardDefaults.outlinedCardBorder()) { Text("Outlined card") }
+                    NavigationBar(containerColor = NavigationBarDefaults.containerColor) {
+                        NavigationBarItem(
+                            selected = true,
+                            onClick = {},
+                            icon = { Text("1") },
+                            colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Green),
+                        )
+                    }
+                    NavigationDrawerItem(
+                        label = { Text("Drawer") },
+                        selected = true,
+                        onClick = {},
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                        colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color.Yellow),
+                    )
+                    ListItem(
+                        headlineContent = { Text("List") },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent, headlineColor = Color.Red),
+                    )
+                    FilterChip(
+                        selected = true,
+                        onClick = {},
+                        label = { Text("Filter") },
+                        colors = FilterChipDefaults.filterChipColors(iconColor = Color.Red),
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = true),
+                    )
+                    AssistChip(
+                        onClick = {},
+                        label = { Text("Assist") },
+                        colors = AssistChipDefaults.assistChipColors(),
+                        border = AssistChipDefaults.assistChipBorder(enabled = true),
+                    )
+                    HorizontalDivider(thickness = DividerDefaults.Thickness, color = DividerDefaults.color)
+                    LinearProgressIndicator(color = ProgressIndicatorDefaults.linearColor, trackColor = ProgressIndicatorDefaults.linearTrackColor)
+                    FloatingActionButton(
+                        onClick = {},
+                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
+                        shape = FloatingActionButtonDefaults.smallShape,
+                    ) { Text("+") }
+                    DropdownMenuItem(text = { Text("Menu") }, onClick = {}, colors = MenuDefaults.itemColors(textColor = Color.Red))
+                    Surface(color = AlertDialogDefaults.containerColor, shape = AlertDialogDefaults.shape) {
+                        Text("Dialog", color = AlertDialogDefaults.titleContentColor)
+                    }
+                    Snackbar(containerColor = SnackbarDefaults.color, action = { Text("Undo") }) { Text("Snack") }
+                    println("done")
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(800, 2400) { interpreter.Render(program.functions.single()) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("done"), logs)
+    }
 }
