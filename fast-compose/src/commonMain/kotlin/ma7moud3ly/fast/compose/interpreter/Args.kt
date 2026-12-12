@@ -31,9 +31,17 @@ public class Args internal constructor(
         if (!has(name) || isStandIn(name)) return default
         val value = get(name)
         if (value is T) return value
+        val adapted = adapted(value)
+        if (adapted is T) return adapted
         invalid(name, value)
         return default
     }
+
+    /**
+     * [value], an object of a project class that extends a library type, as an instance of that type (see
+     * [Registry.adapter]); [value] itself otherwise.
+     */
+    public fun adapted(value: Any?): Any? = interpreter.adapted(value)
 
     public inline fun <reified T> typedOrNull(name: String): T? = typed<T?>(name, null)
 

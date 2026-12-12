@@ -1,6 +1,7 @@
 package ma7moud3ly.fast.compose.interpreter
 
 import androidx.compose.ui.ImageComposeScene
+import ma7moud3ly.fast.compose.bindings.coil.CoilBindings
 import ma7moud3ly.fast.compose.bindings.foundation.FoundationBindings
 import ma7moud3ly.fast.compose.bindings.icons.IconBindings
 import ma7moud3ly.fast.compose.bindings.material3.Material3Bindings
@@ -467,5 +468,71 @@ class SmallBindingsTest {
         }
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("3", "6.0"), logs)
+    }
+
+    @Test
+    fun projectSubclassesOfLibraryTypes() {
+        val code = """
+            class GlowBrush(private val color: Color) : ShaderBrush() {
+                override fun createShader(size: Size): Shader = RadialGradientShader(
+                    center = size.center.copy(y = size.height / 4),
+                    colors = listOf(color, Color.Transparent),
+                    radius = size.maxDimension / 2,
+                    colorStops = listOf(0f, 0.9f),
+                )
+            }
+
+            class TicketShape : Shape {
+                override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+                    RoundedCornerShape(8.dp).createOutline(size, layoutDirection, density)
+            }
+
+            data class ThumbElement(val color: Color) : ModifierNodeElement<ThumbNode>() {
+                override fun create(): ThumbNode = ThumbNode(color)
+
+                override fun update(node: ThumbNode) {
+                    node.color = color
+                    node.invalidateDraw()
+                }
+            }
+
+            class ThumbNode(var color: Color) : DrawModifierNode, Modifier.Node() {
+                private val shape = RoundedCornerShape(4.dp)
+
+                override fun ContentDrawScope.draw() {
+                    drawOutline(shape.createOutline(size, layoutDirection, this), color = color)
+                    drawContent()
+                    println("drawn")
+                }
+            }
+
+            @Composable
+            fun Screen() {
+                Column {
+                    Box(Modifier.size(40.dp).background(GlowBrush(Color.Red)))
+                    Box(Modifier.size(40.dp).clip(TicketShape()).background(Color.Blue))
+                    Box(Modifier.size(40.dp) then ThumbElement(Color.Green)) { Text("T") }
+                    val movable = remember { movableContentOf { Text("Movable") } }
+                    movable()
+                    val labeled = remember { movableContentOf { label: String -> Text(label) } }
+                    labeled("Labeled")
+                    val model = ImageRequest.Builder(null).data("https://example.com/a.png").crossfade(true).build()
+                    println(model)
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings, CoilBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(400, 600) { interpreter.Render(program.functions.single { it.name == "Screen" }) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(listOf("https://example.com/a.png", "drawn"), logs)
     }
 }

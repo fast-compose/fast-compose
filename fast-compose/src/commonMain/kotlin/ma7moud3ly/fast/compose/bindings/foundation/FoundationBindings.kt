@@ -141,6 +141,7 @@ public object FoundationBindings : BindingPack {
         modifierExtras()
         foundation113()
         foundation113Layouts()
+        projectSubclasses()
         unicode()
         values()
         drawing()
@@ -298,6 +299,9 @@ private fun Registry.state() {
         val calculation = a.calculation()
         remember(a.varargs("keys")) { calculation() }
     }
+    // A preview doesn't move content between places, so the lambda runs as it is.
+    function("movableContentOf(content)") { a -> a.lambda("content") }
+    function("movableContentWithReceiverOf(content)") { a -> a.lambda("content") }
     composable("rememberScrollState(initial)") { a -> rememberScrollState(a.int("initial", 0)) }
     function("mutableStateOf(value)") { a -> mutableStateOf(a["value"]) }
     function("mutableIntStateOf(value)") { a -> mutableIntStateOf(a.int("value", 0)) }
@@ -354,7 +358,7 @@ private fun Registry.modifiers() {
     }
     // `background(color, shape)` and `background(brush, shape, alpha)` share one binding; the first argument decides.
     member<Modifier>("background(color, shape, *, brush, alpha)") { m, a ->
-        val brush = a["brush"] as? Brush ?: a["color"] as? Brush
+        val brush = a.adapted(a["brush"]) as? Brush ?: a.adapted(a["color"]) as? Brush
         val shape = a.typed("shape", RectangleShape)
         if (brush != null) m.background(brush, shape, a.float("alpha", 1f)) else m.background(a.color("color"), shape)
     }
@@ -441,9 +445,10 @@ private fun Registry.modifiers() {
     member<Modifier>("zIndex(zIndex)") { m, a -> m.zIndex(a.float("zIndex", 0f)) }
     member<Modifier>("requiredSize(size)") { m, a -> m.requiredSize(a.dp("size")) }
     member<Modifier>("defaultMinSize(minWidth, minHeight)") { m, a -> m.defaultMinSize(a.dp("minWidth"), a.dp("minHeight")) }
-    // A modifier the preview can't build, e.g. a custom `ModifierNodeElement`, is left out with a warning.
+    // A modifier the preview can't build is left out with a warning. A project `ModifierNodeElement` runs through
+    // its adapter (`ProjectSubclasses.kt`).
     member<Modifier>("then(other)") { m, a ->
-        when (val other = a["other"]) {
+        when (val other = a.adapted(a["other"])) {
             is Modifier -> m.then(other)
             else -> m.also { if (other != null && !a.isStandIn("other")) a.warn("Modifier.then(${other::class.simpleName}) is not supported in previews; it is left out") }
         }

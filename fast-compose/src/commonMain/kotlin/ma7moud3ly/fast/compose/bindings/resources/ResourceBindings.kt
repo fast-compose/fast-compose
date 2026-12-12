@@ -155,8 +155,11 @@ private fun resourceEnvironment(): ResourceEnvironment =
  * The bytes are read on every composition, so a replaced file is decoded again.
  */
 @Composable
-private fun image(a: Args): Any? {
-    val ref = a.resourceRef()
+private fun image(a: Args): Any? = imageOf(a, a.resourceRef())
+
+/** The decoded image of resource [ref], as [image] does for the resource argument. */
+@Composable
+private fun imageOf(a: Args, ref: ResourceRef?): Any? {
     val density = LocalDensity.current
     val provider = LocalResourceProvider.current
     val environment = resourceEnvironment()
@@ -279,6 +282,10 @@ internal fun xmlRoot(bytes: ByteArray): String? {
 /** How much of a file [xmlRoot] reads; license comments are a few hundred bytes. */
 private const val XML_HEAD_BYTES = 16 * 1024
 private val XML_NAME = Regex("""[A-Za-z_][\w:.-]*""")
+
+/** The painter of drawable [ref], e.g. for `AsyncImage(model = R.drawable.logo)`; missing, a placeholder. */
+@Composable
+internal fun resourcePainter(ref: ResourceRef, a: Args): Painter = painterOf(imageOf(a, ref))
 
 /** A painter for [image], or a placeholder when it is missing. */
 @Composable

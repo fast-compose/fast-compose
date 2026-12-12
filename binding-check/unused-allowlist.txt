@@ -53,3 +53,4 @@ Provider.providerAuthority             # previews download from Google Fonts, no
 Provider.providerPackage               # previews download from Google Fonts, not through a provider
 Provider.certificates                  # previews download from Google Fonts, not through a provider
 Font.fontProvider                      # previews download from Google Fonts, not through a provider
+Builder.context                        # previews keep only the image request's data

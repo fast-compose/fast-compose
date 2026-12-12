@@ -104,7 +104,7 @@ private val autoMirrored: Set<String> = setOf(
 )
 
 private fun placeholder(name: String, a: Args): ImageVector {
-    a.report("Icon '$name' is not bundled in the preview; showing a placeholder")
+    a.warn("Icon '$name' is not bundled in the preview; showing a placeholder")
     return Icons.Outlined.Category
 }
 

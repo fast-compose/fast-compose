@@ -115,6 +115,9 @@ internal class StandIn(val name: String) {
 public abstract class UserValue internal constructor(public val decl: ClassDecl) {
     internal val fields = mutableMapOf<String, Any?>()
 
+    /** The library-type instance that stands for it, see [Registry.adapter]; [Unresolved] when there is none. */
+    internal var adapter: Any? = null
+
     internal fun hasField(name: String) = name in fields
 
     /** True while the lazy property [name] is being initialized, e.g. while its initializer calls a function of its name. */

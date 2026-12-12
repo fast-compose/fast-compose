@@ -1195,6 +1195,10 @@ public class Interpreter(
                         }
                     }
                 }
+                // A member of the library class it extends, through its adapter, e.g. a node's `invalidateDraw()`.
+                receiver.adapter?.takeIf { it !== Unresolved }?.let { adapter ->
+                    resolveMemberCall(adapter, name, args, env)?.let { return it }
+                }
             }
 
             is ClassRef -> {
@@ -1577,6 +1581,11 @@ public class Interpreter(
                 outerClassOf(receiver.decl)?.let { outer -> staticMember(outer, name)?.let { return it } }
                 // Inside an enum's members, its entries need no qualifier, e.g. `this == Expanded`.
                 if (receiver.decl.kind == ClassKind.ENUM) staticMember(receiver.decl, name)?.let { return it }
+                // A property of the library class it extends, through its adapter, e.g. a node's `coroutineScope`.
+                receiver.adapter?.takeIf { it !== Unresolved }?.let { adapter ->
+                    val value = tryGetMember(adapter, name)
+                    if (value !== Unresolved) return value
+                }
             }
 
             is ClassRef -> {
@@ -1837,6 +1846,37 @@ public class Interpreter(
         val method = findMethod(obj.decl, name, CallArgs(args))
             ?: return entry { fail("'${obj.decl.name}' has no function '$name' that library code can call") }
         return invokeSafely(FunctionRef(method, obj, memberClosure(obj, method)), NoReceiver, args)
+    }
+
+    /** Calls member extension [name] of [obj], such as `override fun ContentDrawScope.draw()`, with [receiver] as `this`. */
+    internal fun objectCallOn(obj: UserValue, name: String, receiver: Any?, args: List<Any?>): Any? {
+        val method = findMethod(obj.decl, name, CallArgs(args))
+            ?: return entry { fail("'${obj.decl.name}' has no function '$name' that library code can call") }
+        val closure = (memberClosure(obj, method) ?: scopeOf(method).root).child(obj)
+        return entry { guard { callFunction(method, receiver, CallArgs(args), closure) } }
+    }
+
+    /**
+     * [value] as an instance of the library type its class extends or implements, built by the adapter registered for
+     * that type (see [Registry.adapter]) and kept on the object; [value] itself when there is none.
+     */
+    internal fun adapted(value: Any?): Any? {
+        if (value !is UserValue) return value
+        value.adapter?.let { return if (it === Unresolved) value else it }
+        val adapter = adapterFor(value.decl, mutableSetOf())?.invoke(InterpretedObject(this, value))
+        value.adapter = adapter ?: Unresolved
+        return adapter ?: value
+    }
+
+    /** The adapter of the first library supertype of [decl] that has one, looking through project supertypes. */
+    private fun adapterFor(decl: ClassDecl, seen: MutableSet<ClassDecl>): ((InterpretedObject) -> Any)? {
+        if (!seen.add(decl)) return null
+        for (superType in decl.superTypes) {
+            val name = baseTypeName(superType.text)
+            val project = scopeOf(decl).classes[name]
+            if (project != null) adapterFor(project, seen)?.let { return it } else registry.findAdapter(name)?.let { return it }
+        }
+        return null
     }
 
     internal fun objectHasProperty(obj: UserValue, name: String): Boolean =

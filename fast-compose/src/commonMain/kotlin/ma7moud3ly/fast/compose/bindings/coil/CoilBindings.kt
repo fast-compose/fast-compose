@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.bindings.coil
 
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -17,13 +18,15 @@ import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
+import ma7moud3ly.fast.compose.bindings.resources.ResourceRef
+import ma7moud3ly.fast.compose.bindings.resources.resourcePainter
 import ma7moud3ly.fast.compose.interpreter.Args
 import ma7moud3ly.fast.compose.interpreter.BindingPack
 import ma7moud3ly.fast.compose.interpreter.Registry
 
 /**
- * Network images with Coil: `AsyncImage` and `rememberAsyncImagePainter`. The model is passed to Coil unchanged and
- * loaded by Coil's singleton `ImageLoader`, which hosts configure with `setSingletonImageLoaderFactory`. Images that
+ * Network images with Coil: `AsyncImage` and `rememberAsyncImagePainter`, with an `ImageRequest` or `onState`. The
+ * model is passed to Coil unchanged and loaded by Coil's singleton `ImageLoader`, which hosts configure with `setSingletonImageLoaderFactory`. Images that
  * fail to load draw a placeholder unless `error` is passed, and the failure is logged as a warning.
  *
  * Coil loads on its own dispatchers even though previews set `LocalInspectionMode`: in inspection mode Coil loads
@@ -38,6 +41,20 @@ private fun Registry.coil() {
         "AsyncImage(model, contentDescription, modifier, placeholder, error, fallback, onLoading, onSuccess, onError, " +
             "alignment, contentScale, alpha, colorFilter, filterQuality, clipToBounds)",
     ) { a ->
+        val model = a["model"]
+        // A drawable resource, `R.drawable.logo`, is drawn from the project's resources.
+        if (model is ResourceRef) {
+            Image(
+                painter = resourcePainter(model, a),
+                contentDescription = a.stringOrNull("contentDescription"),
+                modifier = a.modifier(),
+                alignment = a.typed<Alignment>("alignment", Alignment.Center),
+                contentScale = a.typed<ContentScale>("contentScale", ContentScale.Fit),
+                alpha = a.float("alpha", DefaultAlpha),
+                colorFilter = a.typedOrNull<ColorFilter>("colorFilter"),
+            )
+            return@composable Unit
+        }
         val error = a.typedOrNull<Painter>("error") ?: remember { FailedImagePainter() }
         CompositionLocalProvider(LocalInspectionMode provides false) {
             AsyncImage(
@@ -60,6 +77,7 @@ private fun Registry.coil() {
         }
     }
     composable("rememberAsyncImagePainter(model, placeholder, error, fallback, onLoading, onSuccess, onError, contentScale, filterQuality)") { a ->
+        (a["model"] as? ResourceRef)?.let { return@composable resourcePainter(it, a) }
         val error = a.typedOrNull<Painter>("error") ?: remember { FailedImagePainter() }
         var painter: Painter? = null
         CompositionLocalProvider(LocalInspectionMode provides false) {
@@ -77,6 +95,48 @@ private fun Registry.coil() {
         }
         painter
     }
+    imageRequests()
+}
+
+/** `ImageRequest.Builder(context)…build()`: previews load the request's data as the model; its other options are left out. */
+private object ImageRequests
+
+/** An `ImageRequest.Builder` that keeps only its data. */
+private class PreviewImageRequestBuilder {
+    var data: Any? = null
+}
+
+private fun Registry.imageRequests() {
+    composable("rememberAsyncImagePainter(model, transform, onState, contentScale, filterQuality)") { a ->
+        (a["model"] as? ResourceRef)?.let { return@composable resourcePainter(it, a) }
+        val transform = a.function1("transform")
+        val onState = a.action1OrNull("onState")
+        val onError = a.onError()
+        var painter: Painter? = null
+        CompositionLocalProvider(LocalInspectionMode provides false) {
+            painter = rememberAsyncImagePainter(
+                model = a["model"],
+                transform = if (a.has("transform")) {
+                    { state: AsyncImagePainter.State -> transform(state) as? AsyncImagePainter.State ?: state }
+                } else {
+                    AsyncImagePainter.DefaultTransform
+                },
+                onState = { state ->
+                    if (state is AsyncImagePainter.State.Error) onError(state)
+                    onState?.invoke(state)
+                },
+                contentScale = a.typed<ContentScale>("contentScale", ContentScale.Fit),
+                filterQuality = a.typed<FilterQuality>("filterQuality", DrawScope.DefaultFilterQuality),
+            )
+        }
+        painter
+    }
+    value("ImageRequest", ImageRequests)
+    member<ImageRequests>("Builder(context)") { _, _ -> PreviewImageRequestBuilder() }
+    member<PreviewImageRequestBuilder>("data(data)") { builder, a -> builder.apply { data = a["data"] } }
+    member<PreviewImageRequestBuilder>("build()") { builder, _ -> builder.data }
+    // `crossfade(true)`, `size(…)`, `placeholder(…)` and the other options keep the builder as it is.
+    fallbackMember<PreviewImageRequestBuilder> { builder, _, _ -> builder }
 }
 
 /** Logs a failed load, then calls the `onError` argument if there is one. */

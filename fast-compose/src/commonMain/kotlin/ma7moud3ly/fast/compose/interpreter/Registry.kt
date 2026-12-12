@@ -59,6 +59,7 @@ public class Registry(private val parent: Registry? = null) {
     private val types = mutableMapOf<String, (Any?) -> Boolean>()
     private val fallbacks = mutableListOf<FallbackEntry>()
     private val hints = mutableMapOf<String, String>()
+    private val adapters = mutableMapOf<String, (InterpretedObject) -> Any>()
     private val setters = mutableMapOf<String, MutableList<Entry<SetterBinding>>>()
 
     // ---------- Registration ----------
@@ -185,6 +186,18 @@ public class Registry(private val parent: Registry? = null) {
     public fun findValue(name: String): Any? = if (name in values) values[name] else parent?.findValue(name)
 
     public fun findType(name: String): ((Any?) -> Boolean)? = types[name] ?: parent?.findType(name)
+
+    /**
+     * Makes objects of project classes that extend or implement library type [typeName] usable as that type, e.g. a
+     * project `ShaderBrush` passed to `Modifier.background`: [adapter] builds an instance of the library type that
+     * forwards to the interpreted object.
+     */
+    public fun adapter(typeName: String, adapter: (InterpretedObject) -> Any) {
+        adapters[typeName] = adapter
+    }
+
+    /** The [adapter] registered for library type [typeName], here or in the parents. */
+    public fun findAdapter(typeName: String): ((InterpretedObject) -> Any)? = adapters[typeName] ?: parent?.findAdapter(typeName)
 
     public fun findHint(name: String): String? = hints[name] ?: parent?.findHint(name)
 
