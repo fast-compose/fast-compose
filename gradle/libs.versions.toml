@@ -8,6 +8,7 @@ project-versionCode = "4"
 project-versionName = "0.4.0"
 java-version = "17"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-targetSdk = "37"
 android-minSdk = "24"
 #plugins
