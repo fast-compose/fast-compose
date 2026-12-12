@@ -297,9 +297,43 @@ private fun Registry.navigation() {
             content = content,
         )
     }
-    // `TabRow`, deprecated for `PrimaryTabRow`, runs as one; its indicator takes the tab positions, which aren't passed.
-    composable("TabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a -> TabRow(a) }
+    // `TabRow` is deprecated; its indicator takes the tab positions.
+    composable("TabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a ->
+        val tabs = a.content("tabs")
+        val indicator = a.content1("indicator")
+        val hasIndicator = a.has("indicator")
+        val selectedTabIndex = a.int("selectedTabIndex", 0)
+        val divider: @Composable () -> Unit = a.contentOrNull("divider") ?: { HorizontalDivider() }
+        @Suppress("DEPRECATION")
+        androidx.compose.material3.TabRow(
+            selectedTabIndex = selectedTabIndex,
+            modifier = a.modifier(),
+            containerColor = a.color("containerColor", TabRowDefaults.primaryContainerColor),
+            contentColor = a.color("contentColor", TabRowDefaults.primaryContentColor),
+            indicator = { positions ->
+                if (hasIndicator) {
+                    indicator(positions)
+                } else if (selectedTabIndex < positions.size) {
+                    TabRowDefaults.SecondaryIndicator(with(TabRowDefaults) { Modifier.tabIndicatorOffset(positions[selectedTabIndex]) })
+                }
+            },
+            divider = divider,
+        ) { tabs() }
+    }
     composable("PrimaryTabRow(selectedTabIndex, modifier, containerColor, contentColor, indicator, divider, tabs)") { a -> TabRow(a) }
+    composable("Tab(selected, onClick, modifier, enabled, selectedContentColor, unselectedContentColor, interactionSource, content)") { a ->
+        val content = a.scopedContent<ColumnScope>()
+        val selectedContentColor = a.color("selectedContentColor", LocalContentColor.current)
+        Tab(
+            selected = a.boolean("selected", false),
+            onClick = a.action("onClick"),
+            modifier = a.modifier(),
+            enabled = a.boolean("enabled", true),
+            selectedContentColor = selectedContentColor,
+            unselectedContentColor = a.color("unselectedContentColor", selectedContentColor),
+            interactionSource = a.typedOrNull<MutableInteractionSource>("interactionSource"),
+        ) { content() }
+    }
     composable("Tab(selected, onClick, modifier, enabled, text, icon, selectedContentColor, unselectedContentColor, interactionSource)") { a ->
         val selectedContentColor = a.color("selectedContentColor", LocalContentColor.current)
         Tab(

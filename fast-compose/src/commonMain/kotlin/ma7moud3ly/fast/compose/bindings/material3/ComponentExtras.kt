@@ -227,7 +227,30 @@ private fun Registry.clickableCards() {
 private fun Registry.tabs() {
     // ScrollableTabRow is the older name; both use the current PrimaryScrollableTabRow.
     // `ScrollableTabRow`, deprecated for `PrimaryScrollableTabRow`, runs as one; its indicator takes tab positions.
-    composable("ScrollableTabRow(selectedTabIndex, modifier, containerColor, contentColor, edgePadding, indicator, divider, tabs)") { a -> ScrollableTabs(a) }
+    // `ScrollableTabRow` is deprecated; its indicator takes the tab positions.
+    composable("ScrollableTabRow(selectedTabIndex, modifier, containerColor, contentColor, edgePadding, indicator, divider, tabs)") { a ->
+        val tabs = a.content("tabs")
+        val indicator = a.content1("indicator")
+        val hasIndicator = a.has("indicator")
+        val selectedTabIndex = a.int("selectedTabIndex", 0)
+        val divider: @Composable () -> Unit = a.contentOrNull("divider") ?: { HorizontalDivider() }
+        @Suppress("DEPRECATION")
+        androidx.compose.material3.ScrollableTabRow(
+            selectedTabIndex = selectedTabIndex,
+            modifier = a.modifier(),
+            containerColor = a.color("containerColor", TabRowDefaults.primaryContainerColor),
+            contentColor = a.color("contentColor", TabRowDefaults.primaryContentColor),
+            edgePadding = a.dp("edgePadding", TabRowDefaults.ScrollableTabRowEdgeStartPadding),
+            indicator = { positions ->
+                if (hasIndicator) {
+                    indicator(positions)
+                } else if (selectedTabIndex < positions.size) {
+                    TabRowDefaults.SecondaryIndicator(with(TabRowDefaults) { Modifier.tabIndicatorOffset(positions[selectedTabIndex]) })
+                }
+            },
+            divider = divider,
+        ) { tabs() }
+    }
     composable(
         "PrimaryScrollableTabRow(selectedTabIndex, modifier, scrollState, containerColor, contentColor, edgePadding, indicator, " +
             "divider, minTabWidth, tabs)",

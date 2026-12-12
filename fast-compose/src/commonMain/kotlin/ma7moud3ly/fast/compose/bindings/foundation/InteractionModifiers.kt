@@ -86,15 +86,7 @@ private fun Registry.anchoredDraggables() {
         val builder = a.scopedAction<DraggableAnchorsConfig<Any>>("builder")
         DraggableAnchors<Any> { builder() }
     }
-    // `value at position`, inside `DraggableAnchors { … }`.
-    member<Any>("at(position)") { value, a ->
-        val config = a.receivers.firstOrNull { it is DraggableAnchorsConfig<*> } as DraggableAnchorsConfig<Any>?
-        if (config == null) {
-            a.report("'at' is only available inside DraggableAnchors { … }")
-        } else {
-            with(config) { value at a.float("position", 0f) }
-        }
-    }
+    // `value at position` inside `DraggableAnchors { … }` is bound with keyframes' `at`, in MotionBindings.
     properties<AnchoredDraggableState<*>>(
         "currentValue" to { it.currentValue },
         "targetValue" to { it.targetValue },

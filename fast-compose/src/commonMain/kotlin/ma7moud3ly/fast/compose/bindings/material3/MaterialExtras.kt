@@ -233,6 +233,22 @@ private fun Registry.drawers() {
             windowInsets = a.typed("windowInsets", DrawerDefaults.windowInsets),
         ) { content() }
     }
+    composable(
+        "ModalDrawerSheet(drawerState: DrawerState, modifier, drawerShape, drawerContainerColor, drawerContentColor, " +
+            "drawerTonalElevation, windowInsets, content)",
+    ) { a ->
+        val content = a.scopedContent<ColumnScope>()
+        val containerColor = a.color("drawerContainerColor", DrawerDefaults.modalContainerColor)
+        ModalDrawerSheet(
+            drawerState = a.typed("drawerState", rememberDrawerState(DrawerValue.Closed)),
+            modifier = a.modifier(),
+            drawerShape = a.typed<Shape>("drawerShape", DrawerDefaults.shape),
+            drawerContainerColor = containerColor,
+            drawerContentColor = a.color("drawerContentColor", contentColorFor(containerColor)),
+            drawerTonalElevation = a.dp("drawerTonalElevation", DrawerDefaults.ModalDrawerElevation),
+            windowInsets = a.typed("windowInsets", DrawerDefaults.windowInsets),
+        ) { content() }
+    }
     composable("NavigationDrawerItem(label, selected, onClick, modifier, icon, badge, shape, colors, interactionSource)") { a ->
         NavigationDrawerItem(
             label = a.content("label"),

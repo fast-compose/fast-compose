@@ -65,6 +65,7 @@ import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.TabIndicatorScope
+import androidx.compose.material3.TabPosition
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimePickerState
@@ -757,7 +758,12 @@ private fun Registry.buttonsAndTabs() {
     member<Modifier>("tabIndicatorOffset(selectedTabIndex, matchContentSize)") { modifier, a ->
         val scope = a.receiver<TabIndicatorScope>()
         val index = a["selectedTabIndex"] as? Number
-        if (scope == null || index == null) {
+        val position = a["selectedTabIndex"] as? TabPosition
+        if (position != null) {
+            // `TabRowDefaults.tabIndicatorOffset(currentTabPosition)`, deprecated, in the indicator of `TabRow`.
+            @Suppress("DEPRECATION")
+            with(TabRowDefaults) { modifier.tabIndicatorOffset(position) }
+        } else if (scope == null || index == null) {
             modifier.also { a.warn("Modifier.tabIndicatorOffset(selectedTabIndex) is only available in a tab row's indicator; it is left out") }
         } else {
             with(scope) { modifier.tabIndicatorOffset(index.toInt(), a.boolean("matchContentSize", false)) }

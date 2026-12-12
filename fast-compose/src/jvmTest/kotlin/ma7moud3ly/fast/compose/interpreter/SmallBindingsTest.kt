@@ -743,4 +743,49 @@ class SmallBindingsTest {
         assertEquals(emptyList(), errors.map { it.message })
         assertEquals(listOf("End 100.0", "painted"), logs)
     }
+
+    @Test
+    fun tabContentTabPositionsSharedAtAndDrawerSheetState() {
+        val code = """
+            @Composable
+            fun Screen() {
+                Column {
+                    val spec = keyframes {
+                        durationMillis = 300
+                        0.5f at 100 using LinearEasing
+                    }
+                    val anchors = DraggableAnchors { "a" at 0f }
+                    println("anchors " + anchors.size)
+                    TabRow(
+                        selectedTabIndex = 0,
+                        indicator = { tabPositions ->
+                            println("positions " + tabPositions.size)
+                            TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(tabPositions[0]))
+                        },
+                    ) {
+                        Tab(selected = true, onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) {
+                            println("tab content")
+                            Text("Topics")
+                        }
+                    }
+                    ModalDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Open)) {
+                        println("drawer")
+                    }
+                }
+            }
+        """.trimIndent()
+        val errors = mutableListOf<RuntimeError>()
+        val logs = mutableListOf<String>()
+        val program = KotlinParser.parse(code).program
+        val registry = Registry().apply { install(FoundationBindings, Material3Bindings, IconBindings) }
+        val interpreter = Interpreter(program, registry, onError = { errors += it }, onLog = { logs += it })
+        val scene = ImageComposeScene(400, 800) { interpreter.Render(program.functions.single { it.name == "Screen" }) }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(emptyList(), errors.map { it.message })
+        assertEquals(setOf("anchors 1", "tab content", "positions 1", "drawer"), logs.toSet())
+    }
 }
