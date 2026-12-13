@@ -151,7 +151,8 @@ public object FoundationBindings : BindingPack {
         foundation113Layouts()
         projectSubclasses()
         interactionModifiers()
-        unicode()
+        // Kotlin 2.5's `CodePoint` is missing from older standard libraries, such as an IDE's; it then stays unbound.
+        runCatching { unicode() }
         values()
         drawing()
         effects()

@@ -10,7 +10,7 @@ import kotlin.math.abs
 internal object ResourceSelection {
 
     /** Folder types that previews read; other folders, such as `raw` or `layout`, are skipped. */
-    private val previewTypes = setOf("drawable", "mipmap", "values", "font", "files")
+    private val previewTypes = setOf("drawable", "mipmap", "values", "font", "files", "raw")
 
     /** True for folders such as `drawable-night` or `values-ar` that previews read. */
     fun isPreviewFolder(folder: String): Boolean = ResourceFolder.parse(folder).type in previewTypes

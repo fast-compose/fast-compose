@@ -4,8 +4,8 @@ project-name = "Fast Compose"
 project-packageName = "ma7moud3ly.fast.compose"
 project-vendor = "github.com/fast-compose"
 project-description = "Instant Jetpack Compose previews without compilation"
-project-versionCode = "4"
-project-versionName = "0.4.0"
+project-versionCode = "5"
+project-versionName = "0.4.1"
 java-version = "17"
 android-compileSdk = "37"
 android-compileSdkMinor = "1"
@@ -23,6 +23,7 @@ kotlinx-coroutines = "1.11.0"
 nemoEditor = "2.0.1"
 materialIcons = "1.7.3"
 coil = "3.7.0"
+javamp3 = "1.0.1"
 ktor = "3.6.2"
 #web
 kotlin-wrappers = "2026.12.1"
@@ -51,6 +52,7 @@ androidx-lifecycle-runtimeCompose = { module = "org.jetbrains.androidx.lifecycle
 nemo-editor = { module = "io.github.ma7moud3ly:nemo-editor", version.ref = "nemoEditor" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
+javamp3 = { module = "fr.delthas:javamp3", version.ref = "javamp3" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }

@@ -5,13 +5,14 @@ import androidx.compose.runtime.remember
 import ma7moud3ly.fast.compose.bindings.coil.CoilBindings
 import ma7moud3ly.fast.compose.bindings.foundation.FoundationBindings
 import ma7moud3ly.fast.compose.bindings.icons.IconBindings
+import ma7moud3ly.fast.compose.bindings.media.SoundBindings
 import ma7moud3ly.fast.compose.bindings.material3.Material3Bindings
 import ma7moud3ly.fast.compose.bindings.resources.ResourceBindings
 import ma7moud3ly.fast.compose.interpreter.BindingPack
 import ma7moud3ly.fast.compose.interpreter.Registry
 
 /** Packs added on top of the basic API by the full API. */
-private val fullPacks = arrayOf(Material3Bindings, IconBindings, ResourceBindings, CoilBindings)
+private val fullPacks = arrayOf(Material3Bindings, IconBindings, ResourceBindings, CoilBindings, SoundBindings)
 
 /**
  * Shared preset with the basic API; built once and never modified.
@@ -38,7 +39,7 @@ public fun rememberBasicRegistry(vararg packs: BindingPack, extensions: Registry
 
 /**
  * Remembers a registry with the full API: everything in [rememberBasicRegistry] plus Material 3, Material icons,
- * resources (`R`/`Res`, `painterResource`, `stringResource`) and network images (`AsyncImage`).
+ * resources (`R`/`Res`, `painterResource`, `stringResource`), network images (`AsyncImage`) and sound (`rememberSound`).
  * [packs] and [extensions] add your own APIs; they are layered on a shared preset, so nothing is copied.
  */
 @Composable

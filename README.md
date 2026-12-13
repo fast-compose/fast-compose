@@ -198,6 +198,7 @@ flowchart BT
 | `bindings.icons` | Material icons (`Icons.Default.*`, `Icons.Filled.*`, `Icons.Outlined.*`, `Icons.AutoMirrored.*`) |
 | `bindings.resources` | `R`/`Res`, `painterResource`, `stringResource`, `colorResource`, resource providers |
 | `bindings.coil` | Network images: Coil `AsyncImage` and `rememberAsyncImagePainter` |
+| `bindings.media` | Sound: `rememberSound` plays WAV and MP3 files and URLs on every platform |
 | `ui` | `FastComposePreview`, `BasicComposePreview`, `FastComposeContent`, `FastComposeLogs`, presets |
 
 Not published: [`binding-check`](binding-check) checks every binding against the AndroidX API files and measures

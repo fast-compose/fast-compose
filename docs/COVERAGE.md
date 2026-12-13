@@ -15,7 +15,7 @@ and their common operations, delegated properties (`by remember`), and coroutine
 
 **Compose.** Layouts, `Text` and text fields, lazy lists and grids, pagers, state and effects, modifiers, drawing,
 gestures, animations and transitions, `CompositionLocal`, Material 3 components, theming and icons, and network
-images with Coil's `AsyncImage`.
+images with Coil's `AsyncImage`, and WAV and MP3 sound with `rememberSound`.
 
 No imports are needed: bound APIs work without `import` lines.
 

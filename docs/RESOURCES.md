@@ -100,6 +100,30 @@ Variants follow the preview's `@Preview` settings and screen density:
   name, once per process. The provider is ignored. A font that can't be downloaded uses the default font, with a
   warning.
 
+## Sound
+
+`rememberSound(source, loop, volume)` loads a WAV or MP3 file, from the project or from a URL:
+
+```kotlin
+val music = rememberSound("files/theme.mp3", loop = true, volume = 0.5f)
+val jump = rememberSound(Res.files.jump)
+val radio = rememberSound("https://example.com/stream.mp3")
+
+Button(onClick = { music.play() }) { Text("Start") }
+```
+
+- **Sources:** a path such as `"files/theme.mp3"`, `Res.files.theme` or `R.raw.theme` from the resource provider, or
+  an `http`/`https` URL. Browsers stream URLs; Android, iOS and the desktop download them first.
+- **Members:** `play()` resumes a paused sound and otherwise plays it from the beginning; `pause()`, `stop()`,
+  `loop`, `volume` (0 to 1), `isPlaying` and `isLoaded`. `play()` before the file has loaded plays it once it has. These properties are Compose
+  state, so UI that reads them updates when they change, also when a sound ends.
+- **Players:** an `Audio` element in browsers, `MediaPlayer` on Android, `AVAudioPlayer` on iOS, and Java Sound on
+  the desktop, with MP3 decoded by [javamp3](https://github.com/Delthas/JavaMP3). The desktop streams the sound as it
+  decodes it, so long music doesn't fill memory.
+- **Browsers** play sound only after the user has clicked or tapped the page, so start music from an `onClick`.
+- The sound stops when it leaves the composition. A missing file, or a file that is neither WAV nor MP3, stays
+  silent, with a warning. Without an audio device, e.g. on a server, the desktop plays nothing.
+
 ## Missing files
 
 - A missing image draws a placeholder, and a missing string shows its name; both are logged as warnings.
