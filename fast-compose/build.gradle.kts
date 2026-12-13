@@ -87,6 +87,8 @@ kotlin {
             implementation(kotlin("reflect"))
             // Kotlin metadata for library composables: parameter names and defaults before the Compose compiler's changes.
             implementation(libs.kotlin.metadata.jvm)
+            // Decodes MP3 for `rememberSound`; Java Sound plays only WAV by itself.
+            implementation(libs.javamp3)
         }
         jsMain.dependencies {
             implementation(libs.ktor.client.js)
