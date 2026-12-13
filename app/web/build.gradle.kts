@@ -7,17 +7,21 @@ plugins {
 }
 
 kotlin {
-    // The page loads webApp.js; the name is fixed so it does not depend on the project path.
+    // The page loads webApp.js, so the module and the webpack bundle both use that name.
     js {
         outputModuleName.set("webApp")
-        browser()
+        browser {
+            commonWebpackConfig { outputFileName = "webApp.js" }
+        }
         binaries.executable()
     }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         outputModuleName.set("webApp")
-        browser()
+        browser {
+            commonWebpackConfig { outputFileName = "webApp.js" }
+        }
         binaries.executable()
     }
 
