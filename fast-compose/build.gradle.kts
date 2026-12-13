@@ -32,7 +32,12 @@ val generateBuildInfo = tasks.register<GenerateBuildInfo>("generateBuildInfo") {
 kotlin {
     android {
         namespace = "$projectPackageName.preview"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        // Compose 1.13 needs Android API 37.1 or later.
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {
