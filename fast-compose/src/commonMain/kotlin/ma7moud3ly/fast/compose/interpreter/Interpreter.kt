@@ -92,6 +92,10 @@ internal sealed interface Target {
  *
  * Library names without a binding run through [externals] when the host gives one, e.g. real library code on the JVM,
  * and as stand-ins otherwise.
+ *
+ * Calls nest at most [maxCallDepth] deep; deeper ones fail with "Stack overflow" instead of overflowing the thread.
+ * Each interpreted call takes far more native stack than a compiled one, so a host that runs code on a thread with a
+ * small stack, e.g. a 512 KiB background thread on iOS, passes a lower limit.
  */
 public class Interpreter(
     public val program: Program,
@@ -101,6 +105,7 @@ public class Interpreter(
     dependencies: List<Program> = emptyList(),
     private val maxRunTime: Duration = DEFAULT_MAX_RUN_TIME,
     private val externals: ExternalResolver? = null,
+    private val maxCallDepth: Int = DEFAULT_MAX_CALL_DEPTH,
 ) {
     private val main = FileScope(program)
     private val scopes: List<FileScope> =
@@ -543,8 +548,9 @@ public class Interpreter(
     }
 
     private fun enter(name: String) {
-        if (++depth > MAX_DEPTH) {
-            depth = 0
+        if (++depth > maxCallDepth) {
+            // Undo only this call's count: the callers' finally blocks undo theirs while the error unwinds.
+            depth--
             throw InterpreterException("Stack overflow in '$name'")
         }
     }
@@ -677,7 +683,7 @@ public class Interpreter(
     @Composable
     private fun runFunctionC(decl: FunDecl, receiver: Any?, args: CallArgs, closure: Env?): Any? {
         val body = decl.body ?: return showIfError(guard { callWithoutBody(decl) })
-        if (depth >= MAX_DEPTH) return showIfError(fail("Stack overflow in '${decl.name}'"))
+        if (depth >= maxCallDepth) return showIfError(fail("Stack overflow in '${decl.name}'"))
         val env = (closure ?: scopeOf(decl).root).child(receiver, decl.name)
         val missing = guard { bindParams(paramsOf(decl), args, env, decl.name, decl.isActual) }
         if (missing is ErrorValue) return showIfError(missing)
@@ -3625,7 +3631,8 @@ public class Interpreter(
     }
 
     private companion object {
-        const val MAX_DEPTH = 200
+        /** Default for [maxCallDepth], for threads with the usual 1 MiB or larger stack. */
+        const val DEFAULT_MAX_CALL_DEPTH = 200
         const val MAX_ITERATIONS = 100_000
         const val YIELD_EVERY = 1_000
         const val CHECK_EVERY = 4_096
