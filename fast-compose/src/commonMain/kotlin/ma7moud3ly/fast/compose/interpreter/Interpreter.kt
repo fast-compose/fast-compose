@@ -762,7 +762,7 @@ public class Interpreter(
             val initializer = member.initializer
             val compute: (() -> Any?)? = when {
                 delegate != null -> {
-                    { Delegated(eval(delegate, env)) }
+                    { delegated(eval(delegate, env), member.name, value) }
                 }
 
                 initializer != null -> {
@@ -891,7 +891,7 @@ public class Interpreter(
         val delegate = decl.delegate
         val initializer = decl.initializer
         propertyValues[decl.name] = when {
-            delegate != null -> Delegated(eval(delegate, scope.root))
+            delegate != null -> delegated(eval(delegate, scope.root), decl.name, null)
             initializer != null -> eval(initializer, scope.root)
             decl.isVar -> Uninitialized
             else -> null
@@ -1838,6 +1838,21 @@ public class Interpreter(
         else -> value
     }
 
+    /** The property [name] of [thisRef] (null for a local or top-level property) backed by [delegate]. */
+    private fun delegated(delegate: Any?, name: String, thisRef: Any?): Delegated =
+        Delegated(delegate, DelegatedProperty(name), thisRef, this)
+
+    /**
+     * Calls a script delegate's `operator fun getValue(thisRef, property)` or `setValue(thisRef, property, value)`, as
+     * Kotlin does for `by`; an error when its class declares none.
+     */
+    internal fun callDelegateOperator(delegate: UserValue, name: String, args: List<Any?>): Any? {
+        val callArgs = CallArgs(args)
+        val method = findMethod(delegate.decl, name, callArgs)
+            ?: throw InterpreterException("Property delegate ${delegate.decl.name} has no operator '$name'")
+        return callFunction(method, delegate, callArgs, memberClosure(delegate, method))
+    }
+
     internal fun objectHasFunction(obj: UserValue, name: String): Boolean =
         findMethod(obj.decl, name, CallArgs.Empty) != null
 
@@ -2187,7 +2202,7 @@ public class Interpreter(
                 delegate != null -> eval(
                     delegate,
                     env,
-                ).let { it as? Jump ?: env.defineDelegated(stmt.name, it) }
+                ).let { it as? Jump ?: env.define(stmt.name, delegated(it, stmt.name, null), stmt.isVar) }
 
                 initializer != null -> eval(
                     initializer,
@@ -2284,7 +2299,7 @@ public class Interpreter(
         if (value is Jump) return value
         when {
             value is ErrorValue -> env.define(stmt.name, value, stmt.isVar)
-            delegate != null -> env.defineDelegated(stmt.name, value)
+            delegate != null -> env.define(stmt.name, delegated(value, stmt.name, null), stmt.isVar)
             // `val x: T` assigned later, e.g. in the branches of a `when`, as in plain code.
             initializer == null -> env.define(stmt.name, null, mutable = true)
             else -> env.define(stmt.name, value, stmt.isVar)
@@ -3247,7 +3262,7 @@ public class Interpreter(
             val initializer = stmt.initializer
             when {
                 delegate != null -> evalS(delegate, env,).let {
-                    it as? Jump ?: env.defineDelegated(stmt.name, it)
+                    it as? Jump ?: env.define(stmt.name, delegated(it, stmt.name, null), stmt.isVar)
                 }
 
                 initializer != null -> evalS(initializer, env,).let {

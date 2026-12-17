@@ -51,20 +51,60 @@ internal class Jump(val kind: Kind, val value: Any? = null, val label: String? =
 }
 
 /**
- * Property backed by a delegate: Compose [State] or [Lazy]. A stand-in delegate, e.g. `by unboundApi()`, makes the
- * property a stand-in: reads give it and writes are skipped.
+ * The property a delegate serves, as Kotlin's `KProperty` is to `getValue`: a script's `operator fun getValue(thisRef:
+ * Any?, property: KProperty<*>)` reads `property.name`, and a [PropertyDelegate] gets it as its [name].
  */
-internal class Delegated(private val delegate: Any?) {
+public class DelegatedProperty(public val name: String) {
+    override fun toString(): String = "property $name"
+}
+
+/**
+ * Host value a script property can be delegated to: `val x by hostValue()`, where `hostValue()` is a binding that
+ * returns one. Kotlin's `ReadOnlyProperty` takes a `KProperty`, which common code cannot implement, so a binding
+ * returns this instead. [thisRef] is the instance for a class member and null for a local or top-level property.
+ */
+public interface PropertyDelegate {
+    public fun getValue(thisRef: Any?, property: DelegatedProperty): Any?
+}
+
+/** A [PropertyDelegate] a `var` can also be assigned through: `var x by hostValue()`, then `x = 1`. */
+public interface MutablePropertyDelegate : PropertyDelegate {
+    public fun setValue(thisRef: Any?, property: DelegatedProperty, value: Any?)
+}
+
+/**
+ * Property backed by a delegate: Compose [State], [Lazy], a host [PropertyDelegate] or [MutablePropertyDelegate], or
+ * a value of a script class with an `operator fun getValue` (and `setValue` for a `var`). The last two are called
+ * with [thisRef] and the property's [DelegatedProperty], as Kotlin does. A stand-in delegate, e.g. `by unboundApi()`,
+ * makes the property a stand-in: reads give it and writes are skipped.
+ */
+internal class Delegated(
+    private val delegate: Any?,
+    private val property: DelegatedProperty,
+    private val thisRef: Any?,
+    private val interpreter: Interpreter,
+) {
     fun get(): Any? = when (delegate) {
         is State<*> -> delegate.value
         is Lazy<*> -> delegate.value
         is StandIn -> delegate
-        else -> throw InterpreterException("Property delegate must be a State or Lazy, found ${typeName(delegate)}")
+        is PropertyDelegate -> delegate.getValue(thisRef, property)
+        is UserValue -> interpreter.callDelegateOperator(delegate, "getValue", listOf(thisRef, property))
+        else -> throw InterpreterException(
+            "Property delegate must be a State, a Lazy or have an operator 'getValue', found ${typeName(delegate)}",
+        )
     }
 
     @Suppress("UNCHECKED_CAST")
     fun set(value: Any?) {
-        if (delegate is StandIn) return
+        when (delegate) {
+            is StandIn -> return
+            is MutablePropertyDelegate -> return delegate.setValue(thisRef, property, value)
+            is UserValue -> {
+                interpreter.callDelegateOperator(delegate, "setValue", listOf(thisRef, property, value))
+                return
+            }
+        }
         if (delegate !is MutableState<*>) throw InterpreterException("Property delegate is read-only")
         // Primitive states take only numbers of their type; another value, such as a stand-in, leaves them unchanged.
         val number = value as? Number
