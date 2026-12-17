@@ -282,6 +282,7 @@ internal class Builtins(private val interpreter: Interpreter) {
 
         is State<*> -> if (name == "value") receiver.value else Unresolved
         is Lazy<*> -> if (name == "value") receiver.value else Unresolved
+        is DelegatedProperty -> if (name == "name") receiver.name else Unresolved
         is Char -> if (name == "code") receiver.code else Unresolved
         is Number -> if (name == "absoluteValue") when (receiver) {
             is Int -> abs(receiver)

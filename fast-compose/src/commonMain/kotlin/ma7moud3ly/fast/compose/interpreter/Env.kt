@@ -23,10 +23,6 @@ public class Env internal constructor(
         if (mutable) readOnly?.remove(name) else (readOnly ?: HashSet<String>().also { readOnly = it }) += name
     }
 
-    internal fun defineDelegated(name: String, delegate: Any?) {
-        define(name, Delegated(delegate))
-    }
-
     private fun owner(name: String): Env? {
         var env: Env? = this
         while (env != null) {

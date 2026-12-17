@@ -10,7 +10,8 @@ Numbers are for version 0.4.0, checked against the Jetpack Compose 1.13 API (Com
 
 **Kotlin.** Functions, default and named arguments, lambdas (also labeled), classes with secondary constructors, data
 classes, objects, enums, interfaces, type aliases, extension functions and properties (also local ones), `when`, ranges, string templates, destructuring, `try`/`catch`/`throw`, collections
-and their common operations, delegated properties (`by remember`), and coroutines (`LaunchedEffect`, `launch`,
+and their common operations, delegated properties (`by remember`, `by lazy`, classes with `operator fun getValue`/`setValue`, and host
+`PropertyDelegate` values), and coroutines (`LaunchedEffect`, `launch`,
 `delay`, `suspend` functions, `Flow`).
 
 **Compose.** Layouts, `Text` and text fields, lazy lists and grids, pagers, state and effects, modifiers, drawing,
